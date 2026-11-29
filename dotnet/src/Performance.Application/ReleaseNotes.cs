@@ -24,6 +24,13 @@ public static class ReleaseNotes
 
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
+        new(new Version(1, 10, 2),
+        [
+            "Accueil : « Cette semaine » compte maintenant les séances du lundi au dimanche, et non plus les 7 derniers jours.",
+        ],
+        [
+            "Home: “This week” now counts workouts from Monday to Sunday instead of the last 7 days.",
+        ]),
         new(new Version(1, 10, 1),
         [
             "Une séance reçue sur WhatsApp (ou depuis une autre app) s’ouvre maintenant dans Performance elle-même : tu peux revenir à WhatsApp normalement.",

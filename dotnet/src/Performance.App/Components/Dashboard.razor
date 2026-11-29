@@ -32,8 +32,8 @@
     protected override void OnParametersSet()
     {
         var now = Clock.GetUtcNow();
-        _weekCount = State.Data.History.Count(log => IsRecent(log, now, 7));
-        _weekSets = State.Data.History.Where(log => IsRecent(log, now, 7)).Sum(log => WorkoutUi.CompletedSets(log).Count());
+        var zone = Clock.LocalTimeZone;
+        _weekCount = State.Data.History.Count(log => CalendarWeek.Contains(log.Date, now, zone));
+        _weekSets = State.Data.History.Where(log => CalendarWeek.Contains(log.Date, now, zone)).Sum(log => WorkoutUi.CompletedSets(log).Count());
     }
-    private static bool IsRecent(TrainingSessionLog log, DateTimeOffset now, int days) => log.Date <= now && log.Date > now.AddDays(-days);
 }

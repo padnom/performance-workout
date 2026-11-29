@@ -47,14 +47,14 @@ public sealed class HomeTests : IDisposable
     }
 
     [Fact]
-    public async Task Home_HistoryMetrics_CountSessionsAndSetsInsideSevenDays()
+    public async Task Home_HistoryMetrics_CountSessionsAndSetsSinceMondayOfTheCurrentWeek()
     {
         var now = _clock.GetUtcNow();
         await _state.ReplaceDataAsync(new PerformanceData { History =
         [
             Log("today", now, "42,5", "10"),
-            Log("six", now.AddDays(-6), "100", "10"),
-            Log("seven", now.AddDays(-7), "100", "10"),
+            Log("monday", DateTimeOffset.Parse("2026-09-28T00:00:00Z"), "100", "10"),
+            Log("sunday-before", DateTimeOffset.Parse("2026-09-27T23:59:00Z"), "100", "10"),
             Log("twenty-nine", now.AddDays(-29), "100", "10"),
             Log("thirty", now.AddDays(-30), "100", "10"),
             Log("future", now.AddDays(1), "100", "10")
@@ -252,6 +252,7 @@ public sealed class HomeTests : IDisposable
     private sealed class Clock : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => DateTimeOffset.Parse("2026-10-02T12:00:00Z");
+        public override TimeZoneInfo LocalTimeZone => TimeZoneInfo.Utc;
     }
     private sealed class Feedback : IWorkoutFeedback { public void NotifyRestCompleted() { } }
     private sealed class Repository : IPerformanceDataRepository
