@@ -139,7 +139,9 @@
     }
     private async Task SaveExerciseAsync(Exercise exercise)
     {
-        var result = await RunAsync(() => _editing is null ? State.CreateAndAddExerciseAsync(exercise) : State.UpdateActiveExerciseAsync(exercise));
+        var result = await RunAsync(() => _editing is not null ? State.UpdateActiveExerciseAsync(exercise)
+            : _replacing is not null ? State.CreateAndReplaceExerciseAsync(_replacing.Id, exercise)
+            : State.CreateAndAddExerciseAsync(exercise));
         if (!result) { _editorError = _message; return; }
         CloseEditor(); ClosePicker();
     }

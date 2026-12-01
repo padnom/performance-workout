@@ -172,6 +172,25 @@ public sealed class WorkoutSessionEditingTests
         repository.Writes.ShouldBe(2);
     }
 
+    [Fact]
+    public async Task CreateAndReplaceExerciseAsync_WithNewDefinition_ShouldTakeReplacedPositionAndDropOldExercise()
+    {
+        // Arrange
+        var service = Create(new Repository());
+        await service.StartAsync(Session("other", "press"), "One Air");
+
+        // Act
+        var result = await service.CreateAndReplaceExerciseAsync("other", new Exercise { Id = "", Name = "Cable curl", Sets = 3, Rest = "1:15", Variants = [new GymVariant { Gym = "Toutes" }] });
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        var created = service.Data.Exercises.ShouldHaveSingleItem();
+        var plans = service.Data.ActiveWorkout!.Session!.Exercises;
+        plans.Select(plan => plan.ExerciseId).ShouldBe([created.Id, "press"]);
+        plans.Select(plan => plan.Order).ShouldBe([0, 1]);
+        service.Data.ActiveWorkout.Draft.Keys.ShouldNotContain(key => key.StartsWith("other@@", StringComparison.Ordinal));
+    }
+
     [Theory]
     [InlineData("press", "Brand new")]
     [InlineData("new", "PRÉSS")]
