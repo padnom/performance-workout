@@ -32,10 +32,11 @@
         <label class="field gym-field">@T("Workout.GymField")<select value="@Active.DefaultGym" disabled="@_busy" @onchange="ChangeGymAsync">@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
         @foreach (var plan in session.Exercises.OrderBy(exercise => exercise.Order))
         {
+            var isFirst = plan.Order == 0; var isLast = plan.Order == session.Exercises.Count - 1;
             var exercise = State.AllExercises.FirstOrDefault(item => item.Id == plan.ExerciseId);
             @if (exercise is not null)
             {
-                <WorkoutExerciseCard @key="exercise.Id" Exercise="exercise" Plan="plan" Number="@(plan.Order + 1)" Error="SetMessage" Changed="RefreshWorkout" Replace="OpenReplace" Edit="OpenEdit" Remove="OpenRemove" />
+                <WorkoutExerciseCard @key="exercise.Id" Exercise="exercise" Plan="plan" Number="@(plan.Order + 1)" IsFirst="isFirst" IsLast="isLast" Error="SetMessage" Changed="RefreshWorkout" Replace="OpenReplace" Edit="OpenEdit" Remove="OpenRemove" />
             }
             else { <p class="notice">@T("Workout.ExerciseUnavailable", plan.ExerciseId)</p> }
         }
@@ -139,7 +140,9 @@
     }
     private async Task SaveExerciseAsync(Exercise exercise)
     {
-        var result = await RunAsync(() => _editing is null ? State.CreateAndAddExerciseAsync(exercise) : State.UpdateActiveExerciseAsync(exercise));
+        var result = await RunAsync(() => _editing is not null ? State.UpdateActiveExerciseAsync(exercise)
+            : _replacing is not null ? State.CreateAndReplaceExerciseAsync(_replacing.Id, exercise)
+            : State.CreateAndAddExerciseAsync(exercise));
         if (!result) { _editorError = _message; return; }
         CloseEditor(); ClosePicker();
     }

@@ -24,6 +24,15 @@ public static class ReleaseNotes
 
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
+        new(new Version(1, 11, 0),
+        [
+            "Séance : nouveaux boutons ↑ et ↓ pour réorganiser les exercices.",
+            "Séance : remplacer un exercice en en créant un nouveau le place maintenant à l’emplacement de l’ancien et retire celui-ci.",
+        ],
+        [
+            "Workout: new ↑ and ↓ buttons to reorder exercises.",
+            "Workout: replacing an exercise by creating a new one now puts it where the old one was and removes the old one.",
+        ]),
         new(new Version(1, 10, 2),
         [
             "Accueil : « Cette semaine » compte maintenant les séances du lundi au dimanche, et non plus les 7 derniers jours.",

@@ -76,6 +76,8 @@
   <data name="ExerciseCard.GymRecord" xml:space="preserve"><value>Record dans cette salle</value></data>
   <data name="ExerciseCard.LastCol" xml:space="preserve"><value>Dernière</value></data>
   <data name="ExerciseCard.LastWorkouts" xml:space="preserve"><value>Dernières séances · {0}</value></data>
+  <data name="ExerciseCard.MoveDownLabel" xml:space="preserve"><value>Descendre {0}</value></data>
+  <data name="ExerciseCard.MoveUpLabel" xml:space="preserve"><value>Monter {0}</value></data>
   <data name="ExerciseCard.Remove" xml:space="preserve"><value>Retirer</value></data>
   <data name="ExerciseCard.RemoveSetLabel" xml:space="preserve"><value>Supprimer la série {0} {1}</value></data>
   <data name="ExerciseCard.Replace" xml:space="preserve"><value>Remplacer</value></data>

@@ -165,6 +165,9 @@ public sealed partial class WorkoutStateService(
     public Task<WorkoutResult> ReplaceExerciseAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
         MutateAsync(() => ReplaceExercise(oldId, newId), cancellationToken);
 
+    public Task<WorkoutResult> MoveExerciseAsync(string exerciseId, int offset, CancellationToken cancellationToken = default) =>
+        MutateAsync(() => MoveExercise(exerciseId, offset), cancellationToken);
+
     public Task<WorkoutResult> RemoveExerciseAsync(string exerciseId, CancellationToken cancellationToken = default) =>
         MutateAsync(() => RemoveExercise(exerciseId), cancellationToken);
 
@@ -172,7 +175,10 @@ public sealed partial class WorkoutStateService(
         MutateAsync(() => UpdateActiveExercise(exercise), cancellationToken);
 
     public Task<WorkoutResult> CreateAndAddExerciseAsync(Exercise exercise, CancellationToken cancellationToken = default) =>
-        MutateAsync(() => CreateAndAddExercise(exercise), cancellationToken);
+        MutateAsync(() => CreateAndAddExercise(exercise, null), cancellationToken);
+
+    public Task<WorkoutResult> CreateAndReplaceExerciseAsync(string replacedId, Exercise exercise, CancellationToken cancellationToken = default) =>
+        MutateAsync(() => CreateAndAddExercise(exercise, replacedId), cancellationToken);
 
     public Task<WorkoutResult> SaveExerciseAsync(Exercise exercise, CancellationToken cancellationToken = default) =>
         MutateAsync(() => SaveExercise(exercise), cancellationToken);
@@ -453,6 +459,21 @@ public sealed partial class WorkoutStateService(
         return new(Data with { ActiveWorkout = WorkoutTransforms.RemoveExercise(active, exerciseId) });
     }
 
+    private Change MoveExercise(string exerciseId, int offset)
+    {
+        var active = Data.ActiveWorkout;
+        if (active?.Session is null) return Change.Failure("NoActiveWorkout");
+        var ordered = active.Session.Exercises.OrderBy(item => item.Order).ToList();
+        var from = ordered.FindIndex(item => item.ExerciseId == exerciseId);
+        if (from < 0) return Change.Failure("UnknownExercise");
+        var to = Math.Clamp(from + offset, 0, ordered.Count - 1);
+        if (to == from) return new(Data);
+        var moved = ordered[from];
+        ordered.RemoveAt(from);
+        ordered.Insert(to, moved);
+        return new(Data with { ActiveWorkout = active with { Session = WorkoutTransforms.Reorder(active.Session, ordered) } });
+    }
+
     private Change ReplaceExercise(string oldId, string newId)
     {
         var active = Data.ActiveWorkout;
@@ -497,17 +518,32 @@ public sealed partial class WorkoutStateService(
             { Session = session, Draft = draft, ExerciseGyms = gyms, RestDurations = durations } });
     }
 
-    private Change CreateAndAddExercise(Exercise exercise)
+    private Change CreateAndAddExercise(Exercise exercise, string? replacedId)
     {
         var active = Data.ActiveWorkout;
         if (active?.Session is null) return Change.Failure("NoActiveWorkout");
+        var position = replacedId is null ? -1 : active.Session.Exercises.ToList().FindIndex(item => item.ExerciseId == replacedId);
+        if (replacedId is not null && position < 0) return Change.Failure("UnknownExercise");
         if (!IsValidEditableExercise(exercise)) return Change.Failure("InvalidExercise");
         var saved = exercise with { Id = string.IsNullOrWhiteSpace(exercise.Id) ? Guid.NewGuid().ToString("N") : exercise.Id, Name = exercise.Name.Trim(), IsCustom = true };
         if (AllExercises.Any(item => item.Id == saved.Id || WorkoutHistoryIndex.NormalizeName(item.Name) == WorkoutHistoryIndex.NormalizeName(saved.Name)))
             return Change.Failure("ExerciseAlreadyExists");
-        var appended = AppendExercise(active, saved);
+        var preferredGym = replacedId is null ? null : ResolveGym(active, replacedId);
+        var appended = AppendExercise(replacedId is null ? active : WorkoutTransforms.RemoveExercise(active, replacedId), saved);
         var durations = new Dictionary<string, int>(appended.RestDurations, StringComparer.Ordinal) { [saved.Id] = RestDuration.Parse(saved.Rest) };
-        return new(Data with { Exercises = SaveDefinition(saved), ActiveWorkout = appended with { RestDurations = durations } });
+        appended = appended with { RestDurations = durations };
+        if (replacedId is not null)
+        {
+            // Put the new exercise where the replaced one was (it was appended last).
+            var ordered = appended.Session!.Exercises.ToList();
+            var created = ordered[^1];
+            ordered.RemoveAt(ordered.Count - 1);
+            ordered.Insert(position, created);
+            var gyms = new Dictionary<string, string>(appended.ExerciseGyms, StringComparer.Ordinal);
+            if (preferredGym is not null) gyms[saved.Id] = CompatibleGym(saved, preferredGym);
+            appended = appended with { Session = WorkoutTransforms.Reorder(appended.Session, ordered), ExerciseGyms = gyms };
+        }
+        return new(Data with { Exercises = SaveDefinition(saved), ActiveWorkout = appended });
     }
 
     private IReadOnlyList<Exercise> SaveDefinition(Exercise exercise) =>

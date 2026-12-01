@@ -172,6 +172,46 @@ public sealed class WorkoutSessionEditingTests
         repository.Writes.ShouldBe(2);
     }
 
+    [Fact]
+    public async Task CreateAndReplaceExerciseAsync_WithNewDefinition_ShouldTakeReplacedPositionAndDropOldExercise()
+    {
+        // Arrange
+        var service = Create(new Repository());
+        await service.StartAsync(Session("other", "press"), "One Air");
+
+        // Act
+        var result = await service.CreateAndReplaceExerciseAsync("other", new Exercise { Id = "", Name = "Cable curl", Sets = 3, Rest = "1:15", Variants = [new GymVariant { Gym = "Toutes" }] });
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        var created = service.Data.Exercises.ShouldHaveSingleItem();
+        var plans = service.Data.ActiveWorkout!.Session!.Exercises;
+        plans.Select(plan => plan.ExerciseId).ShouldBe([created.Id, "press"]);
+        plans.Select(plan => plan.Order).ShouldBe([0, 1]);
+        service.Data.ActiveWorkout.Draft.Keys.ShouldNotContain(key => key.StartsWith("other@@", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("press", 1, "other,press")]
+    [InlineData("other", -1, "other,press")]
+    [InlineData("press", -1, "press,other")]
+    [InlineData("other", 1, "press,other")]
+    public async Task MoveExerciseAsync_ShouldSwapNeighbourAndClampAtEdges(string id, int offset, string expected)
+    {
+        // Arrange
+        var service = Create(new Repository());
+        await service.StartAsync(Session("press", "other"), "One Air");
+
+        // Act
+        var result = await service.MoveExerciseAsync(id, offset);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        var plans = service.Data.ActiveWorkout!.Session!.Exercises;
+        string.Join(',', plans.Select(plan => plan.ExerciseId)).ShouldBe(expected);
+        plans.Select(plan => plan.Order).ShouldBe([0, 1]);
+    }
+
     [Theory]
     [InlineData("press", "Brand new")]
     [InlineData("new", "PRÉSS")]

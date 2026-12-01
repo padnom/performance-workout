@@ -70,6 +70,8 @@
         <a class="action-link" href="@Exercise.Link" target="_blank" rel="noopener noreferrer">@T("ExerciseCard.SeeMovement")</a>
     }
     <div class="exercise-actions">
+        <button class="secondary-button move-exercise-up" disabled="@(_busy || IsFirst)" aria-label="@T("ExerciseCard.MoveUpLabel", Exercise.Name)" @onclick="() => MoveAsync(-1)">↑</button>
+        <button class="secondary-button move-exercise-down" disabled="@(_busy || IsLast)" aria-label="@T("ExerciseCard.MoveDownLabel", Exercise.Name)" @onclick="() => MoveAsync(1)">↓</button>
         <button class="secondary-button replace-exercise" disabled="@_busy" @onclick="() => Replace.InvokeAsync(Exercise)">↻ @T("ExerciseCard.Replace")</button>
         <button class="secondary-button edit-exercise" disabled="@_busy" @onclick="() => Edit.InvokeAsync(Exercise)">✎ @T("ExerciseCard.Edit")</button>
         <button class="danger-button remove-exercise" disabled="@_busy" @onclick="() => Remove.InvokeAsync(Exercise)">@T("ExerciseCard.Remove")</button>
@@ -81,12 +83,15 @@
     [Parameter, EditorRequired] public Exercise Exercise { get; set; } = default!;
     [Parameter, EditorRequired] public WorkoutExercise Plan { get; set; } = default!;
     [Parameter] public int Number { get; set; }
+    [Parameter] public bool IsFirst { get; set; }
+    [Parameter] public bool IsLast { get; set; }
     [Parameter] public EventCallback<string> Error { get; set; }
     [Parameter] public EventCallback Changed { get; set; }
     [Parameter] public EventCallback<Exercise> Replace { get; set; }
     [Parameter] public EventCallback<Exercise> Edit { get; set; }
     [Parameter] public EventCallback<Exercise> Remove { get; set; }
     private bool _collapsed;
+    private Task MoveAsync(int offset) => RunAsync(() => State.MoveExerciseAsync(Exercise.Id, offset));
     private int _pendingOperations;
     private bool _busy => _pendingOperations > 0;
     private long _editRevision;
