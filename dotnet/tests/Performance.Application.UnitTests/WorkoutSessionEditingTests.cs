@@ -192,6 +192,27 @@ public sealed class WorkoutSessionEditingTests
     }
 
     [Theory]
+    [InlineData("press", 1, "other,press")]
+    [InlineData("other", -1, "other,press")]
+    [InlineData("press", -1, "press,other")]
+    [InlineData("other", 1, "press,other")]
+    public async Task MoveExerciseAsync_ShouldSwapNeighbourAndClampAtEdges(string id, int offset, string expected)
+    {
+        // Arrange
+        var service = Create(new Repository());
+        await service.StartAsync(Session("press", "other"), "One Air");
+
+        // Act
+        var result = await service.MoveExerciseAsync(id, offset);
+
+        // Assert
+        result.IsSuccess.ShouldBeTrue();
+        var plans = service.Data.ActiveWorkout!.Session!.Exercises;
+        string.Join(',', plans.Select(plan => plan.ExerciseId)).ShouldBe(expected);
+        plans.Select(plan => plan.Order).ShouldBe([0, 1]);
+    }
+
+    [Theory]
     [InlineData("press", "Brand new")]
     [InlineData("new", "PRÉSS")]
     [InlineData("new", "  Press  ")]

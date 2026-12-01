@@ -165,6 +165,9 @@ public sealed partial class WorkoutStateService(
     public Task<WorkoutResult> ReplaceExerciseAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
         MutateAsync(() => ReplaceExercise(oldId, newId), cancellationToken);
 
+    public Task<WorkoutResult> MoveExerciseAsync(string exerciseId, int offset, CancellationToken cancellationToken = default) =>
+        MutateAsync(() => MoveExercise(exerciseId, offset), cancellationToken);
+
     public Task<WorkoutResult> RemoveExerciseAsync(string exerciseId, CancellationToken cancellationToken = default) =>
         MutateAsync(() => RemoveExercise(exerciseId), cancellationToken);
 
@@ -454,6 +457,21 @@ public sealed partial class WorkoutStateService(
         if (active?.Session is null) return Change.Failure("NoActiveWorkout");
         if (!active.Session.Exercises.Any(item => item.ExerciseId == exerciseId)) return Change.Failure("UnknownExercise");
         return new(Data with { ActiveWorkout = WorkoutTransforms.RemoveExercise(active, exerciseId) });
+    }
+
+    private Change MoveExercise(string exerciseId, int offset)
+    {
+        var active = Data.ActiveWorkout;
+        if (active?.Session is null) return Change.Failure("NoActiveWorkout");
+        var ordered = active.Session.Exercises.OrderBy(item => item.Order).ToList();
+        var from = ordered.FindIndex(item => item.ExerciseId == exerciseId);
+        if (from < 0) return Change.Failure("UnknownExercise");
+        var to = Math.Clamp(from + offset, 0, ordered.Count - 1);
+        if (to == from) return new(Data);
+        var moved = ordered[from];
+        ordered.RemoveAt(from);
+        ordered.Insert(to, moved);
+        return new(Data with { ActiveWorkout = active with { Session = WorkoutTransforms.Reorder(active.Session, ordered) } });
     }
 
     private Change ReplaceExercise(string oldId, string newId)
