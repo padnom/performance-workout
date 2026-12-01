@@ -9,7 +9,7 @@ public sealed class ReleaseNotesTests
     [Fact]
     public void Unseen_NothingRecorded_ShowsVersionsAfterTheLastOneWithoutNotes()
     {
-        ReleaseNotes.Unseen(null, "1.10.2").Select(note => note.Version.ToString()).ShouldBe(["1.10.2", "1.10.1", "1.10.0"]);
+        ReleaseNotes.Unseen(null, "1.11.0").Select(note => note.Version.ToString()).ShouldBe(["1.11.0", "1.10.2", "1.10.1"]);
     }
 
     [Fact]
