@@ -4,6 +4,7 @@ using Performance.Domain.Exercises;
 using Performance.Domain.History;
 using Performance.Domain.Workouts;
 using static Performance.App.Resources.Text;
+using Performance.Application.Settings;
 
 namespace Performance.App.Features.Workouts;
 

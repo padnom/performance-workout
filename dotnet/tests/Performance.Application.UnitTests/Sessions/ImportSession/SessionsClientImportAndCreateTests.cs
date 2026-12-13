@@ -7,6 +7,7 @@ using Performance.Application.Sessions.ImportSession;
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 using Shouldly;
+using Performance.Application.Sessions.Sharing;
 
 namespace Performance.Application.UnitTests.Sessions.ImportSession;
 

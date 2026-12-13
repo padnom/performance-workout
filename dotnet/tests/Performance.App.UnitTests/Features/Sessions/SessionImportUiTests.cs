@@ -15,6 +15,10 @@ using Performance.App.Features.Workouts;
 using Performance.App.Features.Workouts.Rest;
 using Performance.App.Shared;
 using Performance.App.Shared.Layout;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Programs.Sharing;
+using Performance.Application.Sessions.Sharing;
+using Performance.Application.Sharing;
 
 namespace Performance.App.UnitTests.Features.Sessions;
 

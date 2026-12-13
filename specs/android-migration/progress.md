@@ -181,7 +181,7 @@
 ## 2026-12-13 — Catch-up: releases 1.3.0 to 1.12.0
 
 This entry back-fills work that shipped after 1.2.1 but was only recorded in commits, release notes
-(`dotnet/src/Performance.Application/ReleaseNotes.cs`) and GitHub releases. It records what shipped, not fresh test runs.
+(`dotnet/src/Performance.Application/AppUpdates/ReleaseNotes.cs`) and GitHub releases. It records what shipped, not fresh test runs.
 
 - Delivery changed: work now lands on GitHub `main` (directly, then through PRs from `ccr-*` branches). `android.yml` runs
   the tests, builds the AOT Release APK, runs the emulator smoke test and publishes tagged `android-vX.Y.Z` releases used

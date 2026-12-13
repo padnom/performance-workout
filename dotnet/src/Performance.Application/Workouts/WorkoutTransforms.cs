@@ -1,6 +1,6 @@
 using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
-namespace Performance.Application;
+namespace Performance.Application.Workouts;
 
 /// <summary>Pure transformations; persistence and publication remain in WorkoutStateService.</summary>
 internal static class WorkoutTransforms

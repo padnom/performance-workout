@@ -1,6 +1,7 @@
 using Performance.Application.Common.Functional;
 using Performance.Application.Programs;
 using Performance.Application.Programs.ImportPrograms;
+using Performance.Application.Programs.Sharing;
 
 namespace Performance.Application;
 

@@ -6,6 +6,10 @@ using Performance.Application.Sessions.Categories;
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 using Shouldly;
+using Performance.Application.Backup;
+using Performance.Application.Programs.Sharing;
+using Performance.Application.Sessions.Sharing;
+using Performance.Application.Sharing;
 
 namespace Performance.Application.UnitTests;
 
@@ -20,7 +24,7 @@ public sealed class DependencyInjectionTests
             .AddSingleton<ITrainingCatalog, Catalog>()
             .AddSingleton<IProgramPackageCodec>(new Codecs())
             .AddSingleton<ISessionPackageCodec>(new Codecs())
-            .AddSingleton<IReactLocalStorageAdapter>(new Codecs())
+            .AddSingleton<IBackupCodec>(new Codecs())
             .AddSingleton(TimeProvider.System)
             .AddApplicationFeatures();
 
@@ -51,7 +55,7 @@ public sealed class DependencyInjectionTests
         public IReadOnlyList<WorkoutProgram> Programs => [];
     }
 
-    private sealed class Codecs : IProgramPackageCodec, ISessionPackageCodec, IReactLocalStorageAdapter
+    private sealed class Codecs : IProgramPackageCodec, ISessionPackageCodec, IBackupCodec
     {
         ProgramPackage IProgramPackageCodec.Decode(string json) => throw new NotSupportedException();
         string IProgramPackageCodec.Encode(ProgramPackage package) => throw new NotSupportedException();

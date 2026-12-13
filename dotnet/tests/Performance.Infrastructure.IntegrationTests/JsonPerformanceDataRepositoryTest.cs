@@ -9,6 +9,8 @@ using Performance.Infrastructure.Persistence;
 using Performance.Infrastructure.Programs;
 using Shouldly;
 using Xunit;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Programs.Sharing;
 
 namespace Performance.Infrastructure.IntegrationTests;
 

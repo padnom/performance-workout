@@ -3,6 +3,7 @@ using Performance.Domain.Programs;
 using static Performance.App.Resources.Text;
 using Performance.App.Diagnostics;
 using Performance.App.Features.Programs;
+using Performance.Application.Sessions.Sharing;
 
 namespace Performance.App.Features.Sessions;
 

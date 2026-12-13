@@ -1,5 +1,6 @@
 using System.Globalization;
 using Performance.Application.Common.Functional;
+using Performance.Application.AppUpdates;
 
 namespace Performance.Application.Settings;
 

@@ -3,7 +3,7 @@ using Performance.Domain.History;
 using System.Globalization;
 using System.Text;
 
-namespace Performance.Application;
+namespace Performance.Application.History;
 
 /// <summary>Immutable-history lookups, rebuilt only when history or catalogue definitions change.</summary>
 internal sealed class WorkoutHistoryIndex

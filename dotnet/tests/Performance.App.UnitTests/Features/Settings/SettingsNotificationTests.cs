@@ -9,6 +9,8 @@ using Xunit;
 using Performance.App.Diagnostics;
 using Performance.App.Features.Settings;
 using Performance.App.Features.Workouts.Rest;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Backup;
 
 namespace Performance.App.UnitTests.Features.Settings;
 
@@ -86,7 +88,7 @@ public sealed class SettingsNotificationTests
             Context.Services.AddSingleton(_coordinator);
             Context.Services.AddSingleton<IAppDiagnostics>(Diagnostics);
             Context.Services.AddSingleton<IBackupFiles>(new Files());
-            Context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
+            Context.Services.AddSingleton<IBackupCodec>(new ReactLocalStorageMigrationAdapter(catalog));
             Context.Services.AddTransient<ImportPerformanceBackupUseCase>();
             Context.Services.AddTransient<ExportPerformanceBackupUseCase>();
         }

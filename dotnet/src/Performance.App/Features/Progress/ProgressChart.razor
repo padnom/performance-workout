@@ -1,6 +1,8 @@
 @using System.Globalization
 @using Performance.Application
 @using Microsoft.AspNetCore.Components.Web
+@using Performance.Application.History
+@using Performance.Application.Settings
 
 <section class="panel progress-chart" aria-label="@T("Chart.Label", ExerciseName, WorkoutUi.GymName(Gym))">
     <div class="chart-head"><div><p class="eyebrow">@T("Chart.MaxWeightEyebrow")</p><h3 class="chart-latest">@WorkoutUi.Decimal(Latest) <small>kg</small></h3></div><span class="count">@T("Chart.WorkoutCount", _points.Length)</span></div>

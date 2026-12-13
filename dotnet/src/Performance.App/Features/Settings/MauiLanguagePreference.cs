@@ -1,4 +1,4 @@
-using Performance.Application;
+using Performance.Application.Settings;
 
 namespace Performance.App.Features.Settings;
 

@@ -3,6 +3,7 @@ using Performance.Application.Sessions;
 using Performance.Application.Sessions.CreateSession;
 using Performance.Application.Sessions.ImportSession;
 using Performance.Domain.Programs;
+using Performance.Application.Sessions.Sharing;
 
 namespace Performance.Application;
 

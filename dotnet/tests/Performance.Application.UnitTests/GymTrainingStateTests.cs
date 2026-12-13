@@ -5,6 +5,8 @@ using Performance.Domain.History;
 using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 using Shouldly;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Sessions.Sharing;
 
 namespace Performance.Application.UnitTests;
 

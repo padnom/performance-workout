@@ -4,6 +4,7 @@ using Performance.Application;
 using Shouldly;
 using Xunit;
 using Performance.App.Features.Workouts;
+using Performance.Application.Settings;
 
 namespace Performance.App.UnitTests.Localization;
 

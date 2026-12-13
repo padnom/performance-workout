@@ -4,6 +4,7 @@ using Performance.Domain.History;
 using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 using Shouldly;
+using Performance.Application.Progress;
 
 namespace Performance.Application.UnitTests;
 

@@ -55,7 +55,7 @@ Domain records and `PerformanceData` schemaVersion 1 stay unchanged; « Mes séa
 ## Progress
 - [x] #1 T-41 and #4 T-44 — uncommitted
   decision: implemented sequentially by one implementer agent instead of parallel waves (shared working tree on main: concurrent builds would invalidate each other's runs). FromPlan keeps optional exercises optional (agent first flattened them; fixed with a red test). ReadSharedFileUseCase routing tests live in Infrastructure.UnitTests (Application tests do not reference Infrastructure).
-  files: Application/SessionPackage.cs, Application/ProgramPackage.cs, Infrastructure/JsonSessionPackageCodec.cs, SessionPackageTests.cs, JsonSessionPackageCodecTests.cs
+  files: Application/Sessions/Sharing/SessionPackage.cs, Application/Programs/Sharing/ProgramPackage.cs, Infrastructure/JsonSessionPackageCodec.cs, SessionPackageTests.cs, JsonSessionPackageCodecTests.cs
   proof: Application 386/386, Infrastructure 116/116. Whole-solution build needs AndroidSdkDirectory (XA5300); test projects build their own dependencies.
 - [x] #2 T-42, #3 T-43, #5 T-45, #6 T-46; [~] #7 T-47 (code written, Android compilation pending); [~] #8 T-48 (review done, device QA pending)
   decision: four sequential Sonnet implementer agents, root review between batches. FromPlan keeps optional exercises optional. Default gym from plans only for « Mes séances » sessions. Incoming share never leaves the workout screen; history relaunches and non-content URIs ignored; shared files routed by kind so a broken session file keeps its specific error. SessionPackage split into SessionPackage/SharedFile/SessionPackageValidation/SessionExport/SessionText; SharedFile is a SharedSession/SharedPrograms union; SessionSharer shared by history and SessionStart.

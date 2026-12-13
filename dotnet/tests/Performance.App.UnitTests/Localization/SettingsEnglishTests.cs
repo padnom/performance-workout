@@ -8,6 +8,9 @@ using Shouldly;
 using Xunit;
 using Performance.App.Diagnostics;
 using Performance.App.Features.Settings;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Backup;
+using Performance.Application.Settings;
 
 namespace Performance.App.UnitTests.Localization;
 
@@ -61,7 +64,7 @@ public sealed class SettingsEnglishTests
             Context.Services.AddSingleton(new WorkoutStateService(new Repository(), catalog, TimeProvider.System));
             Context.Services.AddSingleton<IAppDiagnostics>(new Diagnostics());
             Context.Services.AddSingleton<IBackupFiles>(new Files());
-            Context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
+            Context.Services.AddSingleton<IBackupCodec>(new ReactLocalStorageMigrationAdapter(catalog));
             Context.Services.AddTransient<ImportPerformanceBackupUseCase>();
             Context.Services.AddTransient<ExportPerformanceBackupUseCase>();
         }

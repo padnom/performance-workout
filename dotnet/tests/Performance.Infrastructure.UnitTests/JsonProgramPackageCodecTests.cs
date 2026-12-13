@@ -7,6 +7,8 @@ using Performance.Domain.Programs;
 using Shouldly;
 using Performance.Infrastructure.Exercises;
 using Performance.Infrastructure.Programs;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Programs.Sharing;
 
 namespace Performance.Infrastructure.UnitTests;
 

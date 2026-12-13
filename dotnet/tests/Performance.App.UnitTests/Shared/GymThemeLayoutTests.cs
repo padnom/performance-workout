@@ -8,6 +8,7 @@ using Xunit;
 using Performance.App.Features.Workouts;
 using Performance.App.Shared;
 using Performance.App.Shared.Layout;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.App.UnitTests.Shared;
 

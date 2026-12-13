@@ -1,4 +1,5 @@
 using Performance.Application.Common.Functional;
+using Performance.Application.Workouts;
 
 namespace Performance.Application.Sessions.RenameSession;
 
