@@ -15,14 +15,15 @@ public sealed class JsonSessionPackageCodec : ISessionPackageCodec
             throw new FormatException("Le fichier de séance est vide ou dépasse 1 Mo.");
         try
         {
-            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 32 });
+            var documentOptions = new JsonDocumentOptions { MaxDepth = 32 };
+            using var document = JsonDocument.Parse(json, documentOptions);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("kind", out var kind)
                 || kind.ValueKind != JsonValueKind.String || kind.GetString() != SessionPackage.DocumentKind
                 || !root.TryGetProperty("schemaVersion", out var version) || version.ValueKind != JsonValueKind.Number
                 || !version.TryGetInt32(out var number) || number != 1)
                 throw new FormatException("Ce fichier n'est pas un partage de séance compatible.");
-            var package = JsonSerializer.Deserialize(json, SessionPackageJsonContext.Default.SessionPackage)
+            var package = JsonMissingMemberDefaults.Deserialize(json, SessionPackageJsonContext.Default.SessionPackage, documentOptions)
                 ?? throw new FormatException("Fichier de séance invalide.");
             SessionPackageValidation.Validate(package);
             return package;

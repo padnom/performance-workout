@@ -15,14 +15,15 @@ public sealed class JsonProgramPackageCodec : IProgramPackageCodec
             throw new FormatException("Le fichier de programmes est vide ou dépasse 1 Mo.");
         try
         {
-            using var document = JsonDocument.Parse(json, new JsonDocumentOptions { MaxDepth = 32 });
+            var documentOptions = new JsonDocumentOptions { MaxDepth = 32 };
+            using var document = JsonDocument.Parse(json, documentOptions);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("kind", out var kind)
                 || kind.ValueKind != JsonValueKind.String || kind.GetString() != ProgramPackage.DocumentKind
                 || !root.TryGetProperty("schemaVersion", out var version) || version.ValueKind != JsonValueKind.Number
                 || !version.TryGetInt32(out var number) || number != 1)
                 throw new FormatException("Ce fichier n'est pas un partage de programmes compatible.");
-            var package = JsonSerializer.Deserialize(json, ProgramPackageJsonContext.Default.ProgramPackage)
+            var package = JsonMissingMemberDefaults.Deserialize(json, ProgramPackageJsonContext.Default.ProgramPackage, documentOptions)
                 ?? throw new FormatException("Fichier de programmes invalide.");
             ProgramPackageValidation.Validate(package);
             return package;
