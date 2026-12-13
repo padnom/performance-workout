@@ -1,5 +1,6 @@
 using Performance.Application;
-using Performance.Domain;
+using Performance.Domain.Exercises;
+using Performance.Domain.Programs;
 using Shouldly;
 
 namespace Performance.Application.UnitTests;

@@ -1,6 +1,5 @@
-using Performance.Domain;
 
-namespace Performance.Application;
+namespace Performance.Domain.Programs;
 
 /// <summary>The built-in program families, whose base session (named like the program) is hidden in favor of its variants.</summary>
 public static class ProgramFamilies

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Performance.Domain;
+using Performance.Domain.Workouts;
 using Performance.Application;
 using static Performance.App.Resources.Text;
 

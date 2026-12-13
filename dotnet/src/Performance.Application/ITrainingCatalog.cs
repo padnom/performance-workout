@@ -1,5 +1,5 @@
-using Performance.Domain;
-
+using Performance.Domain.Exercises;
+using Performance.Domain.Programs;
 namespace Performance.Application;
 
 public interface ITrainingCatalog

@@ -1,6 +1,8 @@
 using JetBrains.Annotations;
 using Microsoft.Extensions.Time.Testing;
-using Performance.Domain;
+using Performance.Domain.Exercises;
+using Performance.Domain.Programs;
+using Performance.Domain.Workouts;
 using Shouldly;
 
 namespace Performance.Application.UnitTests;

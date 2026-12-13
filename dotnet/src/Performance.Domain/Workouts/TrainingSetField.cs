@@ -1,4 +1,4 @@
-namespace Performance.Application;
+namespace Performance.Domain.Workouts;
 
 public enum TrainingSetField
 {

@@ -1,6 +1,8 @@
 using System.Globalization;
 using Performance.Application;
-using Performance.Domain;
+using Performance.Domain.Exercises;
+using Performance.Domain.History;
+using Performance.Domain.Workouts;
 using static Performance.App.Resources.Text;
 
 namespace Performance.App.Features.Workouts;
@@ -29,7 +31,7 @@ public static class WorkoutUi
     public static string Decimal(decimal value) => value.ToString("0.##", DisplayLanguage.Culture);
     public static string NormalizeName(string name) => string.Concat(name.Trim().ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD).Where(character => CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark && char.IsLetterOrDigit(character)));
     public static string Gym(ExercisePerformance performance) => performance.Gym ?? "One Air";
-    public static int RestSeconds(string? rest) => Performance.Application.RestDuration.Parse(rest);
+    public static int RestSeconds(string? rest) => Performance.Domain.Workouts.RestDuration.Parse(rest);
     public static bool HasData(TrainingSet set) => !string.IsNullOrWhiteSpace(set.Weight) || !string.IsNullOrWhiteSpace(set.Reps);
     public static bool IsWorkoutSetCompleted(TrainingSet set) => !string.IsNullOrWhiteSpace(set.Weight) && Number(set.Reps) > 0;
     public static IEnumerable<string> ExerciseGyms(Exercise exercise) => exercise.Variants.Count == 0 || exercise.Variants.Any(variant => variant.Gym == "Toutes") ? Gyms : exercise.Variants.Select(variant => variant.Gym).Distinct();

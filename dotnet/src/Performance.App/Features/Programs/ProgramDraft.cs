@@ -1,5 +1,6 @@
 using System.Globalization;
-using Performance.Domain;
+using Performance.Domain.Exercises;
+using Performance.Domain.Programs;
 using static Performance.App.Resources.Text;
 
 namespace Performance.App.Features.Programs;

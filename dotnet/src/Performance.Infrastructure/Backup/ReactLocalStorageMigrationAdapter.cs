@@ -3,8 +3,10 @@ using Performance.Infrastructure.Persistence;
 using System.Globalization;
 using System.Text.Json;
 using Performance.Application;
-using Performance.Domain;
-
+using Performance.Domain.Exercises;
+using Performance.Domain.History;
+using Performance.Domain.Programs;
+using Performance.Domain.Workouts;
 namespace Performance.Infrastructure.Backup;
 
 /// <summary>Compatibility bridge for the React PWA's known localStorage keys plus opaque preservation of unknown keys.</summary>

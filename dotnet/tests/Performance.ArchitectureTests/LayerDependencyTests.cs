@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Performance.Application;
-using Performance.Domain;
+using Performance.Domain.Exercises;
 using Performance.Infrastructure.Persistence;
 using Shouldly;
 using Xunit;

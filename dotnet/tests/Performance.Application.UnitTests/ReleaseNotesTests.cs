@@ -59,8 +59,8 @@ public sealed class ReleaseNotesTests
 
     private sealed class EmptyCatalog : ITrainingCatalog
     {
-        public IReadOnlyList<Performance.Domain.Exercise> Exercises { get; } = [];
-        public IReadOnlyList<Performance.Domain.WorkoutProgram> Programs { get; } = [];
+        public IReadOnlyList<Performance.Domain.Exercises.Exercise> Exercises { get; } = [];
+        public IReadOnlyList<Performance.Domain.Programs.WorkoutProgram> Programs { get; } = [];
     }
 
     private sealed class Repository : IPerformanceDataRepository

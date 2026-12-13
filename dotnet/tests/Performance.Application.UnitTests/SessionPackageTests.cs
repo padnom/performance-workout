@@ -1,6 +1,9 @@
 using System.Text.Json;
 using JetBrains.Annotations;
-using Performance.Domain;
+using Performance.Domain.Exercises;
+using Performance.Domain.History;
+using Performance.Domain.Programs;
+using Performance.Domain.Workouts;
 using Shouldly;
 
 namespace Performance.Application.UnitTests;
