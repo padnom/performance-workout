@@ -11,6 +11,14 @@
             <button type="button" class="secondary-button library-filter" data-filter="@filter.Key" aria-pressed="@Pressed(_filter == filter.Key)" disabled="@Disabled" @onclick="() => _filter = filter.Key">@filter.Label</button>
         }
     </div>
+    <div class="library-filters library-categories" role="group" aria-label="@T("Categories.FilterLabel")">
+        <button type="button" class="icon-button manage-categories" aria-label="@T("Categories.Manage")" title="@T("Categories.Manage")" disabled="@Disabled" @onclick="() => _manager?.Open()"><Icon Name="pencil" /></button>
+        @foreach (var category in State.SessionCategories)
+        {
+            <button type="button" class="secondary-button category-filter" data-category="@category.Id" aria-pressed="@Pressed(_category == category.Id)" disabled="@Disabled" @onclick="() => _category = _category == category.Id ? null : category.Id">@category.DisplayName</button>
+        }
+    </div>
+    <CategoryManager @ref="_manager" Changed="CategoriesChangedAsync" />
     @{ var favorites = State.FavoriteSessionIds; var groups = VisibleGroups(favorites).ToArray(); }
     @if (_error.Length > 0) { <p class="notice favorite-error" role="alert">@_error</p> }
     @if (groups.Length == 0)
@@ -37,6 +45,10 @@
                         {
                             <small class="library-specific">@specific</small>
                         }
+                        @if (CategoryNames(session.Id) is { Length: > 0 } categoryNames)
+                        {
+                            <small class="library-category-names">@categoryNames</small>
+                        }
                         <small>@Summary(session)</small>
                     </button>
                     @{ var isFavorite = favorites.Contains(session.Id); var favoriteLabel = isFavorite ? T("Favorite.Remove", session.Name) : T("Favorite.Add", session.Name); var startLabel = T("Library.Start", session.Name); }
@@ -60,6 +72,8 @@
     private static IReadOnlySet<string> TargetedIds => ProgramFamilies.TargetedIds;
     private static readonly HashSet<string> HiddenIds = ["react-week-plan", "gym-one-air", "gym-basic-fit"];
     private string _filter = AllFilter;
+    private string? _category;
+    private CategoryManager? _manager;
     private string _search = "";
     private string _error = "";
     private bool _busy;
@@ -123,7 +137,8 @@
         foreach (var group in Groups(State))
         {
             if (_filter is not (AllFilter or FavoritesFilter) && group.Family != _filter) continue;
-            var sessions = group.Sessions.Where(session => (_filter != FavoritesFilter || favorites.Contains(session.Id)) && (search.Length == 0 || SearchText(group, session).Contains(search, StringComparison.Ordinal))).ToArray();
+            var sessions = group.Sessions.Where(session => (_filter != FavoritesFilter || favorites.Contains(session.Id))
+                && (_category is null || State.GetSessionCategoryIds(session.Id).Contains(_category)) && (search.Length == 0 || SearchText(group, session).Contains(search, StringComparison.Ordinal))).ToArray();
             if (sessions.Length > 0) yield return (group, sessions);
         }
     }
@@ -160,7 +175,20 @@
         return string.Join(" · ", muscles.Append(T("Library.ExerciseCount", session.Exercises.Count)));
     }
 
-    private string EmptyMessage => _filter == FavoritesFilter && _search.Length == 0
+    private string CategoryNames(string sessionId)
+    {
+        var ids = State.GetSessionCategoryIds(sessionId);
+        return string.Join(" · ", State.SessionCategories.Where(category => ids.Contains(category.Id)).Select(category => category.DisplayName));
+    }
+
+    private async Task CategoriesChangedAsync()
+    {
+        if (_category is not null && State.SessionCategories.All(category => category.Id != _category)) _category = null;
+        await Changed.InvokeAsync();
+    }
+
+    private string EmptyMessage => _category is not null && _search.Length == 0 ? T("Categories.Empty")
+        : _filter == FavoritesFilter && _search.Length == 0
         ? T("Library.NoFavorites")
         : T("Library.NoMatch");
 

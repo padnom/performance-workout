@@ -63,30 +63,33 @@
   <data name="Error.UnknownProgram" xml:space="preserve"><value>This program is no longer available.</value></data>
   <data name="Error.UnknownSession" xml:space="preserve"><value>This workout is no longer available.</value></data>
   <data name="ExerciseCard.Add30Label" xml:space="preserve"><value>Add 30 seconds {0}</value></data>
+  <data name="ExerciseCard.ActionsLabel" xml:space="preserve"><value>Actions for {0}</value></data>
   <data name="ExerciseCard.AddSet" xml:space="preserve"><value>Add a set</value></data>
   <data name="ExerciseCard.AddSetLabel" xml:space="preserve"><value>Add a set {0}</value></data>
   <data name="ExerciseCard.Alternative" xml:space="preserve"><value>Alternative: {0}</value></data>
   <data name="ExerciseCard.Collapse" xml:space="preserve"><value>Collapse {0}</value></data>
   <data name="ExerciseCard.Completion" xml:space="preserve"><value>{0} / {1} sets filled in</value></data>
-  <data name="ExerciseCard.Edit" xml:space="preserve"><value>Edit</value></data>
+  <data name="ExerciseCard.Edit" xml:space="preserve"><value>Edit {0}</value></data>
   <data name="ExerciseCard.Expand" xml:space="preserve"><value>Expand {0}</value></data>
   <data name="ExerciseCard.Eyebrow" xml:space="preserve"><value>EXERCISE {0}</value></data>
   <data name="ExerciseCard.Gym" xml:space="preserve"><value>Gym</value></data>
   <data name="ExerciseCard.GymOf" xml:space="preserve"><value>Gym for {0}</value></data>
-  <data name="ExerciseCard.GymRecord" xml:space="preserve"><value>Record in this gym</value></data>
-  <data name="ExerciseCard.LastCol" xml:space="preserve"><value>Last</value></data>
+  <data name="ExerciseCard.GymRecord" xml:space="preserve"><value>Best</value></data>
+  <data name="ExerciseCard.LastCol" xml:space="preserve"><value>Prev.</value></data>
+  <data name="ExerciseCard.GymRecordTitle" xml:space="preserve"><value>Record in this gym</value></data>
+  <data name="ExerciseCard.HistoryLabel" xml:space="preserve"><value>History of {0}</value></data>
   <data name="ExerciseCard.LastWorkouts" xml:space="preserve"><value>Recent workouts · {0}</value></data>
   <data name="ExerciseCard.MoveDownLabel" xml:space="preserve"><value>Move {0} down</value></data>
   <data name="ExerciseCard.MoveUpLabel" xml:space="preserve"><value>Move {0} up</value></data>
-  <data name="ExerciseCard.Remove" xml:space="preserve"><value>Remove</value></data>
+  <data name="ExerciseCard.Remove" xml:space="preserve"><value>Remove {0}</value></data>
   <data name="ExerciseCard.RemoveSetLabel" xml:space="preserve"><value>Delete set {0} {1}</value></data>
-  <data name="ExerciseCard.Replace" xml:space="preserve"><value>Replace</value></data>
+  <data name="ExerciseCard.Replace" xml:space="preserve"><value>Replace {0}</value></data>
   <data name="ExerciseCard.RepsCol" xml:space="preserve"><value>Reps</value></data>
   <data name="ExerciseCard.RepsLabel" xml:space="preserve"><value>Reps set {0} {1}</value></data>
   <data name="ExerciseCard.Rest" xml:space="preserve"><value>Rest</value></data>
   <data name="ExerciseCard.RestDurationLabel" xml:space="preserve"><value>Rest duration {0}</value></data>
-  <data name="ExerciseCard.SeeMovement" xml:space="preserve"><value>See the movement ↗</value></data>
-  <data name="ExerciseCard.SetCol" xml:space="preserve"><value>Set</value></data>
+  <data name="ExerciseCard.SeeMovement" xml:space="preserve"><value>See how to do {0}</value></data>
+  <data name="ExerciseCard.SetCol" xml:space="preserve"><value>#</value></data>
   <data name="ExerciseCard.SetDone" xml:space="preserve"><value>Set filled in</value></data>
   <data name="ExerciseCard.SetTodo" xml:space="preserve"><value>Set to fill in</value></data>
   <data name="ExerciseCard.StartRest" xml:space="preserve"><value>Start rest</value></data>
@@ -540,4 +543,25 @@
   <data name="Workout.TotalTime" xml:space="preserve"><value>Total time</value></data>
   <data name="Workout.TwoAbs" xml:space="preserve"><value>Two ab exercises</value></data>
   <data name="Workout.YesAbandon" xml:space="preserve"><value>Yes, abandon</value></data>
+  <data name="Categories.FilterLabel" xml:space="preserve"><value>Filter by category</value></data>
+  <data name="Categories.Manage" xml:space="preserve"><value>Manage categories</value></data>
+  <data name="Categories.Empty" xml:space="preserve"><value>No workout in this category yet. Open a workout to file it.</value></data>
+  <data name="Categories.Title" xml:space="preserve"><value>Categories</value></data>
+  <data name="Categories.Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Categories.Hint" xml:space="preserve"><value>File your workouts to find them quickly. A workout can be in several categories.</value></data>
+  <data name="Categories.RenameLabel" xml:space="preserve"><value>New name for {0}</value></data>
+  <data name="Categories.Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Categories.Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Categories.Rename" xml:space="preserve"><value>Rename {0}</value></data>
+  <data name="Categories.Delete" xml:space="preserve"><value>Delete {0}</value></data>
+  <data name="Categories.NewPlaceholder" xml:space="preserve"><value>E.g. Upper + back</value></data>
+  <data name="Categories.NewLabel" xml:space="preserve"><value>Name of the new category</value></data>
+  <data name="Categories.Add" xml:space="preserve"><value>Add</value></data>
+  <data name="Categories.OfSession" xml:space="preserve"><value>Categories of {0}</value></data>
+  <data name="Categories.Label" xml:space="preserve"><value>Categories</value></data>
+  <data name="Categories.New" xml:space="preserve"><value>New</value></data>
+  <data name="Error.UnknownCategory" xml:space="preserve"><value>This category no longer exists.</value></data>
+  <data name="Error.InvalidCategoryName" xml:space="preserve"><value>Use a name of 1 to 30 characters.</value></data>
+  <data name="Error.CategoryExists" xml:space="preserve"><value>A category already has this name.</value></data>
+  <data name="Error.TooManyCategories" xml:space="preserve"><value>30 categories at most.</value></data>
 </root>

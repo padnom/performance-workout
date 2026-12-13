@@ -50,6 +50,30 @@
                 </div>
             </div>
         }
+        @if (canFavorite)
+        {
+            var assigned = State.GetSessionCategoryIds(session.Id);
+            <div class="session-categories" role="group" aria-label="@T("Categories.OfSession", session.Name)">
+                <span class="session-categories-label">@T("Categories.Label")</span>
+                <div class="category-chips">
+                    @foreach (var category in State.SessionCategories)
+                    {
+                        var on = assigned.Contains(category.Id);
+                        <button type="button" class="category-chip @(on ? "is-on" : "")" data-category="@category.Id" aria-pressed="@(on ? "true" : "false")" disabled="@_busy" @onclick="() => ToggleCategoryAsync(session, category.Id)">@category.DisplayName</button>
+                    }
+                    @if (_addingCategory)
+                    {
+                        <input class="category-chip-input" maxlength="@WorkoutStateService.MaximumCategoryNameLength" placeholder="@T("Categories.NewPlaceholder")" aria-label="@T("Categories.NewLabel")"
+                            @bind="_newCategory" @bind:event="oninput" @ref="_categoryInput" disabled="@_busy" @onkeydown="args => CategoryKeyAsync(args, session)" />
+                        <button type="button" class="icon-button is-go category-chip-save" aria-label="@T("Categories.Add")" title="@T("Categories.Add")" disabled="@(_busy || _newCategory.Trim().Length == 0)" @onclick="() => AddCategoryAsync(session)"><Icon Name="check" /></button>
+                    }
+                    else
+                    {
+                        <button type="button" class="category-chip category-chip-new" disabled="@_busy" @onclick="StartAddCategory">+ @T("Categories.New")</button>
+                    }
+                </div>
+            </div>
+        }
         <label class="field gym-field">@T("SessionStart.GymField")<select @bind="_gym" disabled="@_busy">@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
         @if (_preview)
         {
@@ -90,7 +114,7 @@
             && program.Sessions.Any(candidate => candidate.Id == session.Id))?.Gym;
         var selectedGym = programGym ?? (preferPlanGym ? PlanGym(session) : SessionsProgramGym(session)) ?? State.CurrentGym;
         _gym = selectedGym.Trim() == "Basic Fit" ? "Basic-Fit" : selectedGym;
-        _preview = !confirmOnly; _message = ""; _renaming = false;
+        _preview = !confirmOnly; _message = ""; _renaming = false; _addingCategory = false;
         StateHasChanged();
     }
     private string? SessionsProgramGym(WorkoutSession session) => State.Programs
@@ -169,11 +193,44 @@
     }
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (_focusCategory)
+        {
+            _focusCategory = false;
+            try { await _categoryInput.FocusAsync(); } catch (Exception) { /* focus is a convenience only */ }
+        }
         if (!_focusName) return;
         _focusName = false;
         try { await _nameInput.FocusAsync(); } catch (Exception) { /* focus is a convenience only */ }
     }
-    private void Close() { _pending = null; _renaming = false; }
+    private bool _addingCategory;
+    private string _newCategory = "";
+    private ElementReference _categoryInput;
+    private bool _focusCategory;
+    private void StartAddCategory() { _addingCategory = true; _newCategory = ""; _message = ""; _focusCategory = true; }
+    private Task ToggleCategoryAsync(WorkoutSession session, string categoryId) =>
+        RunCategoryAsync(() => State.ToggleSessionCategoryAsync(session.Id, categoryId));
+    private Task AddCategoryAsync(WorkoutSession session) =>
+        RunCategoryAsync(() => State.CreateSessionCategoryAsync(_newCategory, session.Id), () => { _addingCategory = false; _newCategory = ""; });
+    private async Task CategoryKeyAsync(KeyboardEventArgs args, WorkoutSession session)
+    {
+        if (args.Key == "Enter" && _newCategory.Trim().Length > 0) await AddCategoryAsync(session);
+        else if (args.Key == "Escape") _addingCategory = false;
+    }
+    private async Task RunCategoryAsync(Func<Task<WorkoutResult>> action, Action? onSuccess = null)
+    {
+        if (_busy) return;
+        _busy = true; _message = "";
+        try
+        {
+            var result = await action();
+            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
+            onSuccess?.Invoke();
+            await FavoriteChanged.InvokeAsync();
+        }
+        catch { _message = WorkoutUi.Error(null); }
+        finally { _busy = false; }
+    }
+    private void Close() { _pending = null; _renaming = false; _addingCategory = false; }
     private async Task<bool> HandleBackAsync()
     {
         if (_pending is null) return false;
