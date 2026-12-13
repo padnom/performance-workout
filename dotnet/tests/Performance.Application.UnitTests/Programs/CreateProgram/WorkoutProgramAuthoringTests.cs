@@ -5,10 +5,12 @@ using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Sessions.Favorites.ToggleFavorite;
+using Performance.Application.Programs;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Programs.CreateProgram;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(ProgramsClient))]
 public sealed class WorkoutProgramAuthoringTests
 {
     [Fact]
@@ -20,9 +22,9 @@ public sealed class WorkoutProgramAuthoringTests
         var sessions = new List<WorkoutSession> { Session with { Id = "repeated", Exercises = exercises }, Session with { Id = "repeated" } };
         var draft = Draft with { Id = "builtin", Name = "  Personal  ", Sessions = sessions };
 
-        (await service.CreateProgramAsync(draft)).IsSuccess.ShouldBeTrue();
+        (await service.Programs.CreateAsync(draft)).IsSuccess.ShouldBeTrue();
 
-        var saved = service.Data.Programs.Single();
+        var saved = service.Store.Data.Programs.Single();
         saved.Id.ShouldStartWith("custom-program-");
         saved.Name.ShouldBe("Personal");
         saved.Sessions.Select(session => session.Id).Distinct().Count().ShouldBe(2);
@@ -35,8 +37,8 @@ public sealed class WorkoutProgramAuthoringTests
         exercises.Clear();
         saved.Sessions.Count.ShouldBe(2);
         saved.Sessions[0].Exercises.Count.ShouldBe(2);
-        service.FavoriteSessionIds.ShouldBeEmpty();
-        service.Data.Settings.ShouldBeEmpty();
+        service.Sessions.FavoriteSessionIds.ShouldBeEmpty();
+        service.Store.Data.Settings.ShouldBeEmpty();
     }
 
     [Theory]
@@ -49,10 +51,10 @@ public sealed class WorkoutProgramAuthoringTests
         var service = Create(new Repository());
         var draft = Draft with { Gym = gym, Sessions = [Session with { Exercises = [Plan(exerciseId)] }] };
 
-        (await service.CreateProgramAsync(draft)).IsSuccess.ShouldBeTrue();
+        (await service.Programs.CreateAsync(draft)).IsSuccess.ShouldBeTrue();
 
-        service.Data.Programs.Single().Gym.ShouldBe(expected);
-        service.Data.Programs.Single().Sessions.Single().Exercises.Single().Gym.ShouldBe(expected);
+        service.Store.Data.Programs.Single().Gym.ShouldBe(expected);
+        service.Store.Data.Programs.Single().Sessions.Single().Exercises.Single().Gym.ShouldBe(expected);
     }
 
     [Theory]
@@ -98,15 +100,15 @@ public sealed class WorkoutProgramAuthoringTests
     {
         var repository = new Repository();
         var service = Create(repository);
-        await service.InitializeAsync();
-        var original = service.Data;
+        await service.Store.InitializeAsync();
+        var original = service.Store.Data;
         var notifications = 0;
-        service.DataChanged += _ => notifications++;
+        service.Store.DataChanged += _ => notifications++;
 
-        (await service.CreateProgramAsync(InvalidDraft(invalid), true)).Error.ShouldBe(expected);
+        (await service.Programs.CreateAsync(InvalidDraft(invalid), true)).ErrorCode().ShouldBe(expected);
 
         repository.Writes.ShouldBe(0);
-        service.Data.ShouldBeSameAs(original);
+        service.Store.Data.ShouldBeSameAs(original);
         notifications.ShouldBe(0);
     }
 
@@ -119,19 +121,19 @@ public sealed class WorkoutProgramAuthoringTests
         var repository = new Repository { Stored = original };
         var service = Create(repository);
 
-        (await service.CreateProgramAsync(Draft, favorite)).IsSuccess.ShouldBeTrue();
+        (await service.Programs.CreateAsync(Draft, favorite)).IsSuccess.ShouldBeTrue();
 
         repository.Writes.ShouldBe(1);
-        service.FavoriteSessionIds.OrderBy(id => id).ShouldBe(favorite ? service.Data.Programs.Last().Sessions.Select(session => session.Id).Order() : []);
-        service.Data.Programs[0].ShouldBeSameAs(original.Programs[0]);
-        service.Data.ActiveWorkout.ShouldBeSameAs(original.ActiveWorkout);
-        service.Data.History.ShouldBeSameAs(original.History);
-        service.Data.Exercises.ShouldBeSameAs(original.Exercises);
-        service.Data.HiddenExerciseIds.ShouldBeSameAs(original.HiddenExerciseIds);
-        service.Data.ReactLocalStorage.ShouldBeSameAs(original.ReactLocalStorage);
-        service.Data.Settings["theme"].ShouldBe("dark");
-        service.WeekSessions.ShouldBeSameAs(original.Programs[0].Sessions);
-        if (!favorite) service.Data.Settings.ShouldBeSameAs(original.Settings);
+        service.Sessions.FavoriteSessionIds.OrderBy(id => id).ShouldBe(favorite ? service.Store.Data.Programs.Last().Sessions.Select(session => session.Id).Order() : []);
+        service.Store.Data.Programs[0].ShouldBeSameAs(original.Programs[0]);
+        service.Store.Data.ActiveWorkout.ShouldBeSameAs(original.ActiveWorkout);
+        service.Store.Data.History.ShouldBeSameAs(original.History);
+        service.Store.Data.Exercises.ShouldBeSameAs(original.Exercises);
+        service.Store.Data.HiddenExerciseIds.ShouldBeSameAs(original.HiddenExerciseIds);
+        service.Store.Data.ReactLocalStorage.ShouldBeSameAs(original.ReactLocalStorage);
+        service.Store.Data.Settings["theme"].ShouldBe("dark");
+        service.Workouts.WeekSessions.ShouldBeSameAs(original.Programs[0].Sessions);
+        if (!favorite) service.Store.Data.Settings.ShouldBeSameAs(original.Settings);
     }
 
     [Theory]
@@ -141,17 +143,17 @@ public sealed class WorkoutProgramAuthoringTests
     {
         var repository = new Repository { Stored = PersonalData(), FailWrites = true };
         var service = Create(repository);
-        await service.InitializeAsync();
-        var original = service.Data;
+        await service.Store.InitializeAsync();
+        var original = service.Store.Data;
         var notifications = 0;
-        service.DataChanged += _ => notifications++;
+        service.Store.DataChanged += _ => notifications++;
 
-        var result = mutation == "create" ? await service.CreateProgramAsync(Draft, true) : await service.ToggleSessionFavoriteAsync("draft-session");
+        var result = mutation == "create" ? await service.Programs.CreateAsync(Draft, true) : await service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("draft-session"));
 
-        result.Error.ShouldBe("PersistenceFailed");
-        service.Data.ShouldBeSameAs(original);
+        result.ErrorCode().ShouldBe("PersistenceFailed");
+        service.Store.Data.ShouldBeSameAs(original);
         repository.Stored.ShouldBeSameAs(original);
-        service.FavoriteSessionIds.ShouldBeEmpty();
+        service.Sessions.FavoriteSessionIds.ShouldBeEmpty();
         notifications.ShouldBe(0);
     }
 
@@ -162,21 +164,21 @@ public sealed class WorkoutProgramAuthoringTests
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var repository = new Repository { SaveStarted = started, ReleaseSave = release };
         var service = Create(repository);
-        await service.InitializeAsync();
-        var original = service.Data;
+        await service.Store.InitializeAsync();
+        var original = service.Store.Data;
         var notifications = 0;
-        service.DataChanged += _ => notifications++;
+        service.Store.DataChanged += _ => notifications++;
 
-        var pending = service.CreateProgramAsync(Draft, true);
+        var pending = service.Programs.CreateAsync(Draft, true);
         await started.Task;
-        service.Data.ShouldBeSameAs(original);
-        service.FavoriteSessionIds.ShouldBeEmpty();
+        service.Store.Data.ShouldBeSameAs(original);
+        service.Sessions.FavoriteSessionIds.ShouldBeEmpty();
         notifications.ShouldBe(0);
         release.SetResult();
         (await pending).IsSuccess.ShouldBeTrue();
 
-        service.FavoriteSessionIds.Single().ShouldBe(service.Data.Programs.Single().Sessions.Single().Id);
-        repository.Stored.ShouldBeSameAs(service.Data);
+        service.Sessions.FavoriteSessionIds.Single().ShouldBe(service.Store.Data.Programs.Single().Sessions.Single().Id);
+        repository.Stored.ShouldBeSameAs(service.Store.Data);
         notifications.ShouldBe(1);
     }
 
@@ -190,14 +192,14 @@ public sealed class WorkoutProgramAuthoringTests
         [Draft with { Id = "p1", Sessions = [Session with { Id = "custom-existing" }] }, Draft with { Id = "p2", Sessions = [Session with { Id = "imported-existing" }] }] } };
         var service = Create(repository);
 
-        (await service.ToggleSessionFavoriteAsync(id)).IsSuccess.ShouldBeTrue();
+        (await service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest(id))).IsSuccess.ShouldBeTrue();
         var reopened = Create(repository);
-        await reopened.InitializeAsync();
+        await reopened.Store.InitializeAsync();
 
-        reopened.IsSessionFavorite(id).ShouldBeTrue();
-        reopened.FavoriteSessionIds.Single().ShouldBe(id);
-        (await reopened.ToggleSessionFavoriteAsync(id)).IsSuccess.ShouldBeTrue();
-        reopened.FavoriteSessionIds.ShouldBeEmpty();
+        reopened.Sessions.IsFavorite(id).ShouldBeTrue();
+        reopened.Sessions.FavoriteSessionIds.Single().ShouldBe(id);
+        (await reopened.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest(id))).IsSuccess.ShouldBeTrue();
+        reopened.Sessions.FavoriteSessionIds.ShouldBeEmpty();
         repository.Writes.ShouldBe(2);
     }
 
@@ -213,13 +215,13 @@ public sealed class WorkoutProgramAuthoringTests
         if (json is not null) settings[FavoriteSetting] = json;
         var repository = new Repository { Stored = new PerformanceData { Settings = settings } };
         var service = Create(repository);
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
-        service.FavoriteSessionIds.ShouldBeEmpty();
-        service.IsSessionFavorite("draft-session").ShouldBeFalse();
-        (await service.ToggleSessionFavoriteAsync("draft-session")).IsSuccess.ShouldBeTrue();
+        service.Sessions.FavoriteSessionIds.ShouldBeEmpty();
+        service.Sessions.IsFavorite("draft-session").ShouldBeFalse();
+        (await service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("draft-session"))).IsSuccess.ShouldBeTrue();
 
-        service.IsSessionFavorite("draft-session").ShouldBeTrue();
+        service.Sessions.IsFavorite("draft-session").ShouldBeTrue();
         repository.Stored.Settings["theme"].ShouldBe("dark");
         repository.Stored.Settings[FavoriteSetting].ShouldBe("[\"draft-session\"]");
     }
@@ -231,13 +233,13 @@ public sealed class WorkoutProgramAuthoringTests
         { [FavoriteSetting] = "[\"stale\",\"draft-session\",\"draft-session\",\"week-session\",null]" } };
         var repository = new Repository { Stored = original };
         var service = Create(repository);
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
-        service.FavoriteSessionIds.Single().ShouldBe("draft-session");
-        service.IsSessionFavorite("stale").ShouldBeFalse();
-        service.IsSessionFavorite("week-session").ShouldBeFalse();
+        service.Sessions.FavoriteSessionIds.Single().ShouldBe("draft-session");
+        service.Sessions.IsFavorite("stale").ShouldBeFalse();
+        service.Sessions.IsFavorite("week-session").ShouldBeFalse();
         repository.Writes.ShouldBe(0);
-        (await service.ToggleSessionFavoriteAsync("draft-session")).IsSuccess.ShouldBeTrue();
+        (await service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("draft-session"))).IsSuccess.ShouldBeTrue();
 
         repository.Stored.Settings[FavoriteSetting].ShouldBe("[]");
     }
@@ -250,10 +252,10 @@ public sealed class WorkoutProgramAuthoringTests
         var repository = new Repository { Stored = PersonalData() };
         var service = Create(repository);
 
-        (await service.ToggleSessionFavoriteAsync(id)).Error.ShouldBe("UnknownSession");
+        (await service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest(id))).ErrorCode().ShouldBe("UnknownSession");
 
         repository.Writes.ShouldBe(0);
-        service.FavoriteSessionIds.ShouldBeEmpty();
+        service.Sessions.FavoriteSessionIds.ShouldBeEmpty();
     }
 
     [Fact]
@@ -263,10 +265,10 @@ public sealed class WorkoutProgramAuthoringTests
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var repository = new Repository { SaveStarted = started, ReleaseSave = release };
         var service = Create(repository);
-        var first = service.CreateProgramAsync(Draft, true);
+        var first = service.Programs.CreateAsync(Draft, true);
         await started.Task;
-        var second = service.CreateProgramAsync(Draft, true);
-        var toggle = service.ToggleSessionFavoriteAsync("draft-session");
+        var second = service.Programs.CreateAsync(Draft, true);
+        var toggle = service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("draft-session"));
 
         repository.Writes.ShouldBe(0);
         repository.Stored.Programs.ShouldBeEmpty();
@@ -279,7 +281,7 @@ public sealed class WorkoutProgramAuthoringTests
         repository.Stored.Programs.Count.ShouldBe(2);
         repository.Stored.Programs.Select(program => program.Id).Distinct().Count().ShouldBe(2);
         repository.Stored.Programs.SelectMany(program => program.Sessions).Select(session => session.Id).Distinct().Count().ShouldBe(2);
-        service.FavoriteSessionIds.Count.ShouldBe(3);
+        service.Sessions.FavoriteSessionIds.Count.ShouldBe(3);
         repository.Writes.ShouldBe(3);
     }
 
@@ -296,9 +298,9 @@ public sealed class WorkoutProgramAuthoringTests
         var draft = Draft with { Name = new string('x', 160), Description = new string('x', 2000),
             Sessions = Enumerable.Repeat(session, 100).ToArray() };
 
-        (await service.CreateProgramAsync(draft)).IsSuccess.ShouldBeTrue();
+        (await service.Programs.CreateAsync(draft)).IsSuccess.ShouldBeTrue();
 
-        var saved = service.Data.Programs.Single();
+        var saved = service.Store.Data.Programs.Single();
         saved.Sessions.Count.ShouldBe(100);
         saved.Sessions.Select(item => item.Id).Distinct().Count().ShouldBe(100);
         saved.Sessions[0].Exercises.Count.ShouldBe(80);
@@ -313,7 +315,7 @@ public sealed class WorkoutProgramAuthoringTests
     {
         var service = Create(new Repository());
 
-        (await service.CreateProgramAsync(WithPlan(Plan("press") with { Sets = sets, Rest = rest, RepTarget = new string('x', 100) }))).IsSuccess.ShouldBeTrue();
+        (await service.Programs.CreateAsync(WithPlan(Plan("press") with { Sets = sets, Rest = rest, RepTarget = new string('x', 100) }))).IsSuccess.ShouldBeTrue();
     }
 
     [Fact]
@@ -324,8 +326,8 @@ public sealed class WorkoutProgramAuthoringTests
         using var cancellation = new CancellationTokenSource();
         cancellation.Cancel();
 
-        await Should.ThrowAsync<OperationCanceledException>(() => service.CreateProgramAsync(Draft, true, cancellation.Token));
-        await Should.ThrowAsync<OperationCanceledException>(() => service.ToggleSessionFavoriteAsync("draft-session", cancellation.Token));
+        await Should.ThrowAsync<OperationCanceledException>(() => service.Programs.CreateAsync(Draft, true, cancellation.Token));
+        await Should.ThrowAsync<OperationCanceledException>(() => service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("draft-session"), cancellation.Token));
 
         repository.Writes.ShouldBe(0);
     }
@@ -380,7 +382,7 @@ public sealed class WorkoutProgramAuthoringTests
     private static readonly WorkoutProgram Draft = new() { Id = "draft-program", Name = "Personal", Gym = "One Air", Sessions = [Session] };
     private static readonly Exercise Press = new() { Id = "press", Name = "Press", Sets = 4, RepTarget = "10", Rest = "2:00", Variants = [new GymVariant { Gym = "One Air" }] };
     private const string FavoriteSetting = "training-favorite-sessions";
-    private static WorkoutStateService Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
     private static PerformanceData PersonalData() => new()
     {
         Programs = [Draft with { Id = "react-week-plan", Sessions = [Session with { Id = "week-session" }] }], ActiveWorkout = new ActiveWorkout { Session = Session },

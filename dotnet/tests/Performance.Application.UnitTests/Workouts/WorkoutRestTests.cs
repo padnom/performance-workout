@@ -5,10 +5,11 @@ using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Workouts;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Workouts;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(WorkoutsClient))]
 public sealed class WorkoutRestTests
 {
     [Theory]
@@ -25,10 +26,10 @@ public sealed class WorkoutRestTests
     {
         // Arrange
         var service = CreateService(new FakeRepository());
-        await service.StartAsync(Session(rest), "One Air");
+        await service.Workouts.StartAsync(Session(rest), "One Air");
 
         // Act
-        var seconds = service.GetRestSeconds("press");
+        var seconds = service.Workouts.GetRestSeconds("press");
 
         // Assert
         seconds.ShouldBe(expected);
@@ -39,10 +40,10 @@ public sealed class WorkoutRestTests
     {
         // Arrange
         var service = CreateService(new FakeRepository());
-        await service.StartAsync(Session("3 min"), "One Air");
+        await service.Workouts.StartAsync(Session("3 min"), "One Air");
 
         // Act
-        var seconds = service.GetRestSeconds("press");
+        var seconds = service.Workouts.GetRestSeconds("press");
 
         // Assert
         seconds.ShouldBe(180);
@@ -53,13 +54,13 @@ public sealed class WorkoutRestTests
     {
         // Arrange
         var service = CreateService(new FakeRepository());
-        await service.StartAsync(Session() with { Exercises = [] }, "One Air");
+        await service.Workouts.StartAsync(Session() with { Exercises = [] }, "One Air");
 
         // Act
-        await service.AddExerciseAsync("press");
+        await service.Workouts.AddExerciseAsync("press");
 
         // Assert
-        service.GetRestSeconds("press").ShouldBe(90);
+        service.Workouts.GetRestSeconds("press").ShouldBe(90);
     }
 
     [Fact]
@@ -69,10 +70,10 @@ public sealed class WorkoutRestTests
         var clock = new FakeTimeProvider();
         var repository = new FakeRepository();
         var service = CreateService(repository, clock);
-        await service.StartAsync(Session("2 min"), "One Air");
+        await service.Workouts.StartAsync(Session("2 min"), "One Air");
 
         // Act
-        await service.UpdateSetAsync("press", 0, new TrainingSet { Weight = "40", Reps = "8" });
+        await service.Workouts.UpdateSetAsync("press", 0, new TrainingSet { Weight = "40", Reps = "8" });
 
         // Assert
         repository.Stored.ActiveWorkout!.RestEnd.ShouldBe(clock.GetUtcNow().AddSeconds(120));
@@ -88,13 +89,13 @@ public sealed class WorkoutRestTests
     {
         // Arrange
         var service = CreateService(new FakeRepository());
-        await service.StartAsync(Session(), "One Air");
+        await service.Workouts.StartAsync(Session(), "One Air");
 
         // Act
-        await service.UpdateSetAsync("press", 0, new TrainingSet { Weight = weight, Reps = reps });
+        await service.Workouts.UpdateSetAsync("press", 0, new TrainingSet { Weight = weight, Reps = reps });
 
         // Assert
-        service.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
+        service.Store.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
     }
 
     [Fact]
@@ -103,16 +104,16 @@ public sealed class WorkoutRestTests
         // Arrange
         var clock = new FakeTimeProvider();
         var service = CreateService(new FakeRepository(), clock);
-        await service.StartAsync(Session(), "One Air");
-        await service.UpdateSetAsync("press", 0, new TrainingSet { Reps = "8" });
-        var deadline = service.Data.ActiveWorkout!.RestEnd;
+        await service.Workouts.StartAsync(Session(), "One Air");
+        await service.Workouts.UpdateSetAsync("press", 0, new TrainingSet { Reps = "8" });
+        var deadline = service.Store.Data.ActiveWorkout!.RestEnd;
         clock.Advance(TimeSpan.FromSeconds(20));
 
         // Act
-        await service.UpdateSetAsync("press", 0, new TrainingSet { Weight = "45", Reps = "10" });
+        await service.Workouts.UpdateSetAsync("press", 0, new TrainingSet { Weight = "45", Reps = "10" });
 
         // Assert
-        service.Data.ActiveWorkout!.RestEnd.ShouldBe(deadline);
+        service.Store.Data.ActiveWorkout!.RestEnd.ShouldBe(deadline);
     }
 
     [Theory]
@@ -127,15 +128,15 @@ public sealed class WorkoutRestTests
         // Arrange
         var clock = new FakeTimeProvider();
         var service = CreateService(new FakeRepository(), clock);
-        await service.StartAsync(Session(), "One Air");
-        await service.SetRestDurationAsync("press", seconds);
+        await service.Workouts.StartAsync(Session(), "One Air");
+        await service.Workouts.SetRestDurationAsync("press", seconds);
 
         // Act
-        await service.StartRestAsync("press");
+        await service.Workouts.StartRestAsync("press");
 
         // Assert
-        service.GetRestSeconds("press").ShouldBe(seconds);
-        service.Data.ActiveWorkout!.RestEnd.ShouldBe(clock.GetUtcNow().AddSeconds(seconds));
+        service.Workouts.GetRestSeconds("press").ShouldBe(seconds);
+        service.Store.Data.ActiveWorkout!.RestEnd.ShouldBe(clock.GetUtcNow().AddSeconds(seconds));
     }
 
     [Fact]
@@ -144,16 +145,16 @@ public sealed class WorkoutRestTests
         // Arrange
         var clock = new FakeTimeProvider();
         var service = CreateService(new FakeRepository(), clock);
-        await service.StartAsync(Session(), "One Air");
-        await service.StartRestAsync("press");
-        var deadline = service.Data.ActiveWorkout!.RestEnd;
+        await service.Workouts.StartAsync(Session(), "One Air");
+        await service.Workouts.StartRestAsync("press");
+        var deadline = service.Store.Data.ActiveWorkout!.RestEnd;
         clock.Advance(TimeSpan.FromSeconds(20));
 
         // Act
-        await service.ExtendRestAsync();
+        await service.Workouts.ExtendRestAsync();
 
         // Assert
-        service.Data.ActiveWorkout!.RestEnd.ShouldBe(deadline!.Value.AddSeconds(30));
+        service.Store.Data.ActiveWorkout!.RestEnd.ShouldBe(deadline!.Value.AddSeconds(30));
     }
 
     [Fact]
@@ -162,17 +163,17 @@ public sealed class WorkoutRestTests
         // Arrange
         var clock = new FakeTimeProvider();
         var service = CreateService(new FakeRepository(), clock);
-        await service.StartAsync(Session(), "One Air");
-        await service.StartRestAsync("press");
+        await service.Workouts.StartAsync(Session(), "One Air");
+        await service.Workouts.StartRestAsync("press");
         clock.Advance(TimeSpan.FromMinutes(5));
-        var original = service.Data;
+        var original = service.Store.Data;
 
         // Act
-        var result = await service.ExtendRestAsync();
+        var result = await service.Workouts.ExtendRestAsync();
 
         // Assert
-        result.Error.ShouldBe("NoActiveRest");
-        service.Data.ShouldBeSameAs(original);
+        result.ErrorCode().ShouldBe("NoActiveRest");
+        service.Store.Data.ShouldBeSameAs(original);
     }
 
     [Fact]
@@ -184,14 +185,14 @@ public sealed class WorkoutRestTests
         {
             ActiveWorkout = new ActiveWorkout { Session = Session(), RestEnd = DateTimeOffset.MaxValue, RestExerciseId = "press" }
         });
-        var previous = service.Data;
+        var previous = service.Store.Data;
 
         // Act
-        var result = await service.ExtendRestAsync();
+        var result = await service.Workouts.ExtendRestAsync();
 
         // Assert
-        result.Error.ShouldBe("InvalidRestDuration");
-        service.Data.ShouldBeSameAs(previous);
+        result.ErrorCode().ShouldBe("InvalidRestDuration");
+        service.Store.Data.ShouldBeSameAs(previous);
     }
 
     [Fact]
@@ -199,15 +200,15 @@ public sealed class WorkoutRestTests
     {
         // Arrange
         var service = CreateService(new FakeRepository());
-        await service.StartAsync(Session(), "One Air");
-        await service.StartRestAsync("press");
+        await service.Workouts.StartAsync(Session(), "One Air");
+        await service.Workouts.StartRestAsync("press");
 
         // Act
-        await service.StopRestAsync();
+        await service.Workouts.StopRestAsync();
 
         // Assert
-        service.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
-        service.Data.ActiveWorkout.RestExerciseId.ShouldBeNull();
+        service.Store.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
+        service.Store.Data.ActiveWorkout.RestExerciseId.ShouldBeNull();
     }
 
     [Fact]
@@ -217,16 +218,16 @@ public sealed class WorkoutRestTests
         var clock = new FakeTimeProvider();
         var repository = new FakeRepository();
         var service = CreateService(repository, clock);
-        await service.StartAsync(Session(), "One Air");
-        await service.StartRestAsync("press");
+        await service.Workouts.StartAsync(Session(), "One Air");
+        await service.Workouts.StartRestAsync("press");
         clock.Advance(TimeSpan.FromMinutes(5));
 
         // Act
-        await Task.WhenAll(service.CompleteRestAsync(), service.CompleteRestAsync());
+        await Task.WhenAll(service.Workouts.CompleteRestAsync(), service.Workouts.CompleteRestAsync());
 
         // Assert
-        service.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
-        service.Data.ActiveWorkout.RestExerciseId.ShouldBeNull();
+        service.Store.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
+        service.Store.Data.ActiveWorkout.RestExerciseId.ShouldBeNull();
         repository.SuccessfulWrites.ShouldBe(3);
     }
 
@@ -236,15 +237,15 @@ public sealed class WorkoutRestTests
         // Arrange
         var repository = new FakeRepository();
         var service = CreateService(repository);
-        await service.StartAsync(Session(), "One Air");
-        await service.StartRestAsync("press");
-        var previous = service.Data;
+        await service.Workouts.StartAsync(Session(), "One Air");
+        await service.Workouts.StartRestAsync("press");
+        var previous = service.Store.Data;
 
         // Act
-        await service.CompleteRestAsync();
+        await service.Workouts.CompleteRestAsync();
 
         // Assert
-        service.Data.ShouldBeSameAs(previous);
+        service.Store.Data.ShouldBeSameAs(previous);
         repository.SuccessfulWrites.ShouldBe(2);
     }
 
@@ -254,18 +255,18 @@ public sealed class WorkoutRestTests
         // Arrange
         var repository = new FakeRepository();
         var service = CreateService(repository);
-        await service.StartAsync(Session(), "One Air");
-        var original = service.Data;
+        await service.Workouts.StartAsync(Session(), "One Air");
+        var original = service.Store.Data;
         repository.FailWrites = true;
 
         // Act
-        var result = await service.UpdateSetAsync("press", 0, new TrainingSet { Reps = "8" });
+        var result = await service.Workouts.UpdateSetAsync("press", 0, new TrainingSet { Reps = "8" });
 
         // Assert
-        result.Error.ShouldBe("PersistenceFailed");
-        service.Data.ShouldBeSameAs(original);
+        result.ErrorCode().ShouldBe("PersistenceFailed");
+        service.Store.Data.ShouldBeSameAs(original);
         repository.Stored.ShouldBeSameAs(original);
-        service.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
+        service.Store.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
     }
 
     [Fact]
@@ -274,16 +275,16 @@ public sealed class WorkoutRestTests
         // Arrange
         var repository = new FakeRepository();
         var service = CreateService(repository);
-        await service.StartAsync(Session(), "One Air");
-        var original = service.Data;
+        await service.Workouts.StartAsync(Session(), "One Air");
+        var original = service.Store.Data;
         repository.FailWrites = true;
 
         // Act
-        var result = await service.StartRestAsync("press");
+        var result = await service.Workouts.StartRestAsync("press");
 
         // Assert
-        result.Error.ShouldBe("PersistenceFailed");
-        service.Data.ShouldBeSameAs(original);
+        result.ErrorCode().ShouldBe("PersistenceFailed");
+        service.Store.Data.ShouldBeSameAs(original);
     }
 
     [Fact]
@@ -293,18 +294,18 @@ public sealed class WorkoutRestTests
         var repository = new FakeRepository();
         var clock = new FakeTimeProvider();
         var service = CreateService(repository, clock);
-        await service.StartAsync(Session(), "One Air");
-        await service.StartRestAsync("press");
+        await service.Workouts.StartAsync(Session(), "One Air");
+        await service.Workouts.StartRestAsync("press");
         clock.Advance(TimeSpan.FromMinutes(5));
-        var original = service.Data;
+        var original = service.Store.Data;
         repository.FailWrites = true;
 
         // Act
-        var result = await service.CompleteRestAsync();
+        var result = await service.Workouts.CompleteRestAsync();
 
         // Assert
-        result.Error.ShouldBe("PersistenceFailed");
-        service.Data.ShouldBeSameAs(original);
+        result.ErrorCode().ShouldBe("PersistenceFailed");
+        service.Store.Data.ShouldBeSameAs(original);
         repository.Stored.ShouldBeSameAs(original);
     }
 
@@ -315,20 +316,20 @@ public sealed class WorkoutRestTests
         var repository = new FakeRepository();
         var clock = new FakeTimeProvider();
         var service = CreateService(repository, clock);
-        await service.StartAsync(Session(), "One Air");
-        await service.SetRestDurationAsync("press", 150);
-        await service.StartRestAsync("press");
-        var deadline = service.Data.ActiveWorkout!.RestEnd;
+        await service.Workouts.StartAsync(Session(), "One Air");
+        await service.Workouts.SetRestDurationAsync("press", 150);
+        await service.Workouts.StartRestAsync("press");
+        var deadline = service.Store.Data.ActiveWorkout!.RestEnd;
         clock.Advance(TimeSpan.FromSeconds(45));
         var resumed = CreateService(repository, clock);
 
         // Act
-        await resumed.InitializeAsync();
+        await resumed.Store.InitializeAsync();
 
         // Assert
-        resumed.Data.ActiveWorkout!.RestEnd.ShouldBe(deadline);
-        resumed.Data.ActiveWorkout.RestExerciseId.ShouldBe("press");
-        resumed.GetRestSeconds("press").ShouldBe(150);
+        resumed.Store.Data.ActiveWorkout!.RestEnd.ShouldBe(deadline);
+        resumed.Store.Data.ActiveWorkout.RestExerciseId.ShouldBe("press");
+        resumed.Workouts.GetRestSeconds("press").ShouldBe(150);
     }
 
     [Theory]
@@ -340,13 +341,13 @@ public sealed class WorkoutRestTests
         // Arrange
         var repository = new FakeRepository();
         var service = CreateService(repository);
-        await service.StartAsync(Session(), "One Air");
+        await service.Workouts.StartAsync(Session(), "One Air");
 
         // Act
-        var result = await service.SetRestDurationAsync("press", seconds);
+        var result = await service.Workouts.SetRestDurationAsync("press", seconds);
 
         // Assert
-        result.Error.ShouldBe("InvalidRestDuration");
+        result.ErrorCode().ShouldBe("InvalidRestDuration");
         repository.SuccessfulWrites.ShouldBe(1);
     }
 
@@ -356,13 +357,13 @@ public sealed class WorkoutRestTests
         // Arrange
         var repository = new FakeRepository();
         var service = CreateService(repository);
-        await service.StartAsync(Session(), "One Air");
+        await service.Workouts.StartAsync(Session(), "One Air");
 
         // Act
-        var result = await service.StartRestAsync("unknown");
+        var result = await service.Workouts.StartRestAsync("unknown");
 
         // Assert
-        result.Error.ShouldBe("UnknownExercise");
+        result.ErrorCode().ShouldBe("UnknownExercise");
         repository.SuccessfulWrites.ShouldBe(1);
     }
 
@@ -371,7 +372,7 @@ public sealed class WorkoutRestTests
         Id = "upper", Name = "Upper", Exercises = [new WorkoutExercise { ExerciseId = "press", Sets = 2, Rest = rest }]
     };
 
-    private static WorkoutStateService CreateService(FakeRepository repository, FakeTimeProvider? clock = null) =>
+    private static TestApp CreateService(FakeRepository repository, FakeTimeProvider? clock = null) =>
         new(repository, new FakeCatalog(), clock ?? new FakeTimeProvider());
 
     private sealed class FakeCatalog : ITrainingCatalog

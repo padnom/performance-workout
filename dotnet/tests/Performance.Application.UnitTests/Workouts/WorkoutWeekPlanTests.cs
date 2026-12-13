@@ -5,26 +5,27 @@ using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Workouts;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Workouts;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(WorkoutsClient))]
 public sealed class WorkoutWeekPlanTests
 {
     [Fact]
     public async Task WeekSessions_WithImportedPlan_ShouldPreserveOrderDuplicatesAndMetadata()
     {
         var service = Create(new Repository(new PerformanceData { Programs = [Plan([Push, Push, Pull])] }));
-        await service.InitializeAsync();
-        service.WeekSessions.ShouldBe([Push, Push, Pull]);
+        await service.Store.InitializeAsync();
+        service.Workouts.WeekSessions.ShouldBe([Push, Push, Pull]);
     }
 
     [Fact]
     public async Task WeekSessions_WithoutPlan_ShouldNotInventDefaultWeek()
     {
         var service = Create(new Repository());
-        await service.InitializeAsync();
-        service.WeekSessions.ShouldBeEmpty();
+        await service.Store.InitializeAsync();
+        service.Workouts.WeekSessions.ShouldBeEmpty();
     }
 
     [Fact]
@@ -32,12 +33,12 @@ public sealed class WorkoutWeekPlanTests
     {
         var repository = new Repository();
         var service = Create(repository);
-        (await service.AddWeekSessionAsync("push")).IsSuccess.ShouldBeTrue();
-        (await service.AddWeekSessionAsync("push")).IsSuccess.ShouldBeTrue();
-        (await service.AddWeekSessionAsync("pull")).IsSuccess.ShouldBeTrue();
+        (await service.Workouts.AddWeekSessionAsync("push")).IsSuccess.ShouldBeTrue();
+        (await service.Workouts.AddWeekSessionAsync("push")).IsSuccess.ShouldBeTrue();
+        (await service.Workouts.AddWeekSessionAsync("pull")).IsSuccess.ShouldBeTrue();
         var reopened = Create(repository);
-        await reopened.InitializeAsync();
-        reopened.WeekSessions.ShouldBe([Push, Push, Pull]);
+        await reopened.Store.InitializeAsync();
+        reopened.Workouts.WeekSessions.ShouldBe([Push, Push, Pull]);
         repository.Stored.Programs.ShouldHaveSingleItem().Id.ShouldBe("react-week-plan");
     }
 
@@ -46,10 +47,10 @@ public sealed class WorkoutWeekPlanTests
     {
         var firstPush = Push with { Name = "First push" };
         var service = Create(new Repository(new PerformanceData { Programs = [Plan([firstPush, Pull, Push])] }));
-        (await service.MoveWeekSessionAsync(2, -1)).IsSuccess.ShouldBeTrue();
-        service.WeekSessions.ShouldBe([firstPush, Push, Pull]);
-        (await service.MoveWeekSessionAsync(0, 1)).IsSuccess.ShouldBeTrue();
-        service.WeekSessions.ShouldBe([Push, firstPush, Pull]);
+        (await service.Workouts.MoveWeekSessionAsync(2, -1)).IsSuccess.ShouldBeTrue();
+        service.Workouts.WeekSessions.ShouldBe([firstPush, Push, Pull]);
+        (await service.Workouts.MoveWeekSessionAsync(0, 1)).IsSuccess.ShouldBeTrue();
+        service.Workouts.WeekSessions.ShouldBe([Push, firstPush, Pull]);
     }
 
     [Fact]
@@ -57,12 +58,12 @@ public sealed class WorkoutWeekPlanTests
     {
         var repository = new Repository(new PerformanceData { Programs = [Plan([Push, Push])] });
         var service = Create(repository);
-        (await service.RemoveWeekSessionAsync(1)).IsSuccess.ShouldBeTrue();
-        service.WeekSessions.ShouldBe([Push]);
-        (await service.RemoveWeekSessionAsync(0)).IsSuccess.ShouldBeTrue();
+        (await service.Workouts.RemoveWeekSessionAsync(1)).IsSuccess.ShouldBeTrue();
+        service.Workouts.WeekSessions.ShouldBe([Push]);
+        (await service.Workouts.RemoveWeekSessionAsync(0)).IsSuccess.ShouldBeTrue();
         var reopened = Create(repository);
-        await reopened.InitializeAsync();
-        reopened.WeekSessions.ShouldBeEmpty();
+        await reopened.Store.InitializeAsync();
+        reopened.Workouts.WeekSessions.ShouldBeEmpty();
         repository.Stored.Programs.ShouldHaveSingleItem().Id.ShouldBe("react-week-plan");
     }
 
@@ -74,9 +75,9 @@ public sealed class WorkoutWeekPlanTests
     {
         var repository = new Repository();
         var service = Create(repository);
-        (await service.AddWeekSessionAsync(sessionId!)).Error.ShouldBe("UnknownSession");
+        (await service.Workouts.AddWeekSessionAsync(sessionId!)).ErrorCode().ShouldBe("UnknownSession");
         repository.Writes.ShouldBe(0);
-        service.WeekSessions.ShouldBeEmpty();
+        service.Workouts.WeekSessions.ShouldBeEmpty();
     }
 
     [Theory]
@@ -91,9 +92,9 @@ public sealed class WorkoutWeekPlanTests
     {
         var repository = new Repository(new PerformanceData { Programs = [Plan([Push, Push, Pull])] });
         var service = Create(repository);
-        (await service.MoveWeekSessionAsync(index, delta)).Error.ShouldBe(error);
+        (await service.Workouts.MoveWeekSessionAsync(index, delta)).ErrorCode().ShouldBe(error);
         repository.Writes.ShouldBe(0);
-        service.WeekSessions.ShouldBe([Push, Push, Pull]);
+        service.Workouts.WeekSessions.ShouldBe([Push, Push, Pull]);
     }
 
     [Theory]
@@ -102,7 +103,7 @@ public sealed class WorkoutWeekPlanTests
     public async Task RemoveWeekSessionAsync_WithInvalidPosition_ShouldRejectWithoutSaving(int index)
     {
         var repository = new Repository(new PerformanceData { Programs = [Plan([Push, Pull])] });
-        (await Create(repository).RemoveWeekSessionAsync(index)).Error.ShouldBe("InvalidWeekSessionIndex");
+        (await Create(repository).Workouts.RemoveWeekSessionAsync(index)).ErrorCode().ShouldBe("InvalidWeekSessionIndex");
         repository.Writes.ShouldBe(0);
     }
 
@@ -117,12 +118,12 @@ public sealed class WorkoutWeekPlanTests
         var service = Create(repository);
         var result = operation switch
         {
-            "add" => await service.AddWeekSessionAsync("push"),
-            "move" => await service.MoveWeekSessionAsync(0, 1),
-            _ => await service.RemoveWeekSessionAsync(0)
+            "add" => await service.Workouts.AddWeekSessionAsync("push"),
+            "move" => await service.Workouts.MoveWeekSessionAsync(0, 1),
+            _ => await service.Workouts.RemoveWeekSessionAsync(0)
         };
-        result.Error.ShouldBe("PersistenceFailed");
-        service.Data.ShouldBeSameAs(original);
+        result.ErrorCode().ShouldBe("PersistenceFailed");
+        service.Store.Data.ShouldBeSameAs(original);
         repository.Stored.ShouldBeSameAs(original);
     }
 
@@ -133,12 +134,12 @@ public sealed class WorkoutWeekPlanTests
         var data = new PerformanceData { Programs = [custom, Plan([Push])], ActiveWorkout = new ActiveWorkout { Session = Push },
             History = [new TrainingSessionLog { Id = "log", SessionId = "push" }] };
         var service = Create(new Repository(data));
-        (await service.AddWeekSessionAsync("custom-pull")).IsSuccess.ShouldBeTrue();
-        service.WeekSessions.Select(session => session.Id).ShouldBe(["push", "custom-pull"]);
-        service.Data.Programs[0].ShouldBeSameAs(custom);
-        service.Data.Programs[1].Name.ShouldBe("My imported week");
-        service.Data.ActiveWorkout.ShouldBeSameAs(data.ActiveWorkout);
-        service.Data.History.ShouldBeSameAs(data.History);
+        (await service.Workouts.AddWeekSessionAsync("custom-pull")).IsSuccess.ShouldBeTrue();
+        service.Workouts.WeekSessions.Select(session => session.Id).ShouldBe(["push", "custom-pull"]);
+        service.Store.Data.Programs[0].ShouldBeSameAs(custom);
+        service.Store.Data.Programs[1].Name.ShouldBe("My imported week");
+        service.Store.Data.ActiveWorkout.ShouldBeSameAs(data.ActiveWorkout);
+        service.Store.Data.History.ShouldBeSameAs(data.History);
     }
 
     [Fact]
@@ -146,17 +147,17 @@ public sealed class WorkoutWeekPlanTests
     {
         var repository = new Repository { YieldWrites = true };
         var service = Create(repository);
-        var results = await Task.WhenAll(service.AddWeekSessionAsync("push"), service.AddWeekSessionAsync("push"), service.AddWeekSessionAsync("pull"));
+        var results = await Task.WhenAll(service.Workouts.AddWeekSessionAsync("push"), service.Workouts.AddWeekSessionAsync("push"), service.Workouts.AddWeekSessionAsync("pull"));
         results.All(result => result.IsSuccess).ShouldBeTrue();
-        service.WeekSessions.Count.ShouldBe(3);
-        service.WeekSessions.Count(session => session.Id == "push").ShouldBe(2);
-        service.WeekSessions.Count(session => session.Id == "pull").ShouldBe(1);
+        service.Workouts.WeekSessions.Count.ShouldBe(3);
+        service.Workouts.WeekSessions.Count(session => session.Id == "push").ShouldBe(2);
+        service.Workouts.WeekSessions.Count(session => session.Id == "pull").ShouldBe(1);
     }
 
     private static readonly WorkoutSession Push = new() { Id = "push", Name = "Push · A", Color = "red", Exercises = [new WorkoutExercise { ExerciseId = "press" }] };
     private static readonly WorkoutSession Pull = new() { Id = "pull", Name = "Pull · A", Color = "blue" };
     private static WorkoutProgram Plan(IReadOnlyList<WorkoutSession> sessions) => new() { Id = "react-week-plan", Name = "My imported week", Sessions = sessions };
-    private static WorkoutStateService Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
 
     private sealed class Catalog : ITrainingCatalog
     {

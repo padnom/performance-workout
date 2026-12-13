@@ -5,6 +5,7 @@ using Performance.Domain.Programs;
 using Shouldly;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Settings;
+using Performance.Application.Sessions.Categories.ToggleCategory;
 
 namespace Performance.Application.UnitTests.Sessions.Categories;
 
@@ -25,12 +26,12 @@ public sealed class SessionCategoriesJsonCompatibilityTests
     {
         using (DisplayLanguage.Use("fr-FR"))
         {
-            var service = new WorkoutStateService(new Repository(), new Catalog(), TimeProvider.System);
-            await service.InitializeAsync();
-            (await service.ToggleSessionCategoryAsync("s1", "legs")).IsSuccess.ShouldBeTrue();
-            (await service.RenameSessionCategoryAsync("upper", "Haut")).IsSuccess.ShouldBeTrue();
+            var service = new TestApp(new Repository(), new Catalog(), TimeProvider.System);
+            await service.Store.InitializeAsync();
+            (await service.Categories.ToggleAsync(new ToggleCategoryRequest("s1", "legs"))).IsSuccess.ShouldBeTrue();
+            (await service.Categories.RenameAsync("upper", "Haut")).IsSuccess.ShouldBeTrue();
 
-            service.Data.Settings[SessionCategoryRules.Setting].ShouldBe(Written112);
+            service.Store.Data.Settings[SessionCategoryRules.Setting].ShouldBe(Written112);
         }
     }
 
