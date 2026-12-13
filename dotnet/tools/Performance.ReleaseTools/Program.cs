@@ -33,7 +33,7 @@ try
             var certificate = certificateFile is null ? null : File.ReadAllText(certificateFile).Trim();
             ReleaseChecks.VerifyPackage(options.Argument(0, "apk"), version,
                 Path.Combine(buildTools, "apksigner"), Path.Combine(buildTools, "aapt"), certificate, runner);
-            Console.WriteLine($"Release {version.Display} (code {version.Code}), signature{(certificate is null ? "" : ", existing certificate")}, arm64-v8a/x86_64 and AOT payload verified.");
+            Console.WriteLine($"Release {version.Display} (code {version.Code}), signature{(certificate is null ? "" : ", existing certificate")}, arm64-v8a/x86_64 and runtime payload verified.");
             break;
         }
         case "verify-debug-apk":
