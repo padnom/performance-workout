@@ -20,6 +20,9 @@ public sealed partial class WorkoutStateService
     private SessionCategoriesClient? _categories;
     private Sessions.SessionsClient? _sessions;
     private Performance.Application.Programs.ProgramsClient? _programs;
+    private Performance.Application.Settings.SettingsClient? _settings;
+    private Performance.Application.Exercises.ExercisesClient? _exercises;
+    private Performance.Application.History.HistoryClient? _history;
     private readonly ITrainingCatalog catalog;
     private readonly TimeProvider timeProvider;
 
@@ -36,7 +39,6 @@ public sealed partial class WorkoutStateService
     }
 
     private const string WeekProgramId = WorkoutTransforms.WeekProgramId;
-    private const string RestNotificationSetting = "training-rest-notifications-enabled";
     private readonly object _catalogCacheLock = new();
     private IReadOnlyList<Exercise>? _mergedExerciseSource;
     private IReadOnlyList<Exercise> _mergedExercises = [];
@@ -45,9 +47,6 @@ public sealed partial class WorkoutStateService
     private IReadOnlyList<Exercise> _visibleExercises = [];
     private IReadOnlyList<WorkoutProgram>? _programSource;
     private IReadOnlyList<WorkoutProgram> _mergedPrograms = [];
-    private IReadOnlyList<Exercise>? _historyExerciseSource;
-    private IReadOnlyList<TrainingSessionLog>? _historySource;
-    private WorkoutHistoryIndex? _historyIndex;
 
     public PerformanceData Data => _store.Data;
 
@@ -56,7 +55,6 @@ public sealed partial class WorkoutStateService
         add => _store.DataChanged += value;
         remove => _store.DataChanged -= value;
     }
-    public bool RestNotificationsEnabled => bool.TryParse(Data.Settings.GetValueOrDefault(RestNotificationSetting), out var enabled) && enabled;
     public IReadOnlyList<Exercise> AllExercises => GetAllExercises(Data.Exercises);
     public IReadOnlyList<Exercise> Exercises => GetVisibleExercises();
     public IReadOnlyList<WorkoutProgram> Programs => GetPrograms();
@@ -70,7 +68,6 @@ public sealed partial class WorkoutStateService
 
     public Task<WorkoutResult> RemoveWeekSessionAsync(int index, CancellationToken cancellationToken = default) =>
         MutateAsync(() => RemoveWeekSession(index), cancellationToken);
-    public string CurrentGym => Data.Settings.GetValueOrDefault("training-workout-gym") ?? Data.Settings.GetValueOrDefault("workoutGym") ?? "One Air";
 
     public Task InitializeAsync(CancellationToken cancellationToken = default) => _store.InitializeAsync(cancellationToken);
     public Task ReloadAsync(CancellationToken cancellationToken = default) => _store.ReloadAsync(cancellationToken);
@@ -97,17 +94,11 @@ public sealed partial class WorkoutStateService
             var allExercises = GetAllExercises(data.Exercises);
             if (ReferenceEquals(_visibleExerciseSource, allExercises) && ReferenceEquals(_hiddenExerciseSource, data.HiddenExerciseIds))
                 return _visibleExercises;
-            _visibleExercises = FilterVisibleExercises(allExercises, data.HiddenExerciseIds);
+            _visibleExercises = Performance.Application.Exercises.ExerciseLibrary.Visible(allExercises, data.HiddenExerciseIds);
             _visibleExerciseSource = allExercises;
             _hiddenExerciseSource = data.HiddenExerciseIds;
             return _visibleExercises;
         }
-    }
-
-    private static IReadOnlyList<Exercise> FilterVisibleExercises(IReadOnlyList<Exercise> exercises, IReadOnlyList<string> hiddenIds)
-    {
-        var hidden = hiddenIds.ToHashSet(StringComparer.Ordinal);
-        return exercises.Where(exercise => !hidden.Contains(exercise.Id)).ToArray();
     }
 
     private IReadOnlyList<WorkoutProgram> GetPrograms()
@@ -176,17 +167,7 @@ public sealed partial class WorkoutStateService
         MutateAsync(() => Data.ActiveWorkout?.RestEnd == expectedDeadline && expectedDeadline <= timeProvider.GetUtcNow()
             ? ClearRest(true) : Change.Failure("StaleRest"), cancellationToken);
 
-    public Task<WorkoutResult> SetRestNotificationsEnabledAsync(bool enabled, CancellationToken cancellationToken = default) =>
-        MutateAsync(() => new(Data with { Settings = new Dictionary<string, string>(Data.Settings, StringComparer.Ordinal)
-            { [RestNotificationSetting] = enabled.ToString(CultureInfo.InvariantCulture) } }), cancellationToken);
-
     public bool IsInitialized => _store.IsInitialized;
-    public string? ReleaseNotesSeenVersion => Data.Settings.GetValueOrDefault(ReleaseNotes.SeenSetting);
-
-    public Task<WorkoutResult> MarkReleaseNotesSeenAsync(string version, CancellationToken cancellationToken = default) =>
-        MutateAsync(() => new(Data with { Settings = new Dictionary<string, string>(Data.Settings, StringComparer.Ordinal)
-            { [ReleaseNotes.SeenSetting] = version } }), cancellationToken);
-
     public Task<WorkoutResult> FinishAsync(CancellationToken cancellationToken = default) => MutateAsync(Finish, cancellationToken);
 
     public Task<WorkoutResult> AddExerciseAsync(string exerciseId, CancellationToken cancellationToken = default) =>
@@ -210,14 +191,8 @@ public sealed partial class WorkoutStateService
     public Task<WorkoutResult> CreateAndReplaceExerciseAsync(string replacedId, Exercise exercise, CancellationToken cancellationToken = default) =>
         MutateAsync(() => CreateAndAddExercise(exercise, replacedId), cancellationToken);
 
-    public Task<WorkoutResult> SaveExerciseAsync(Exercise exercise, CancellationToken cancellationToken = default) =>
-        MutateAsync(() => SaveExercise(exercise), cancellationToken);
-
     public Task<WorkoutResult> ReplaceDataAsync(PerformanceData data, CancellationToken cancellationToken = default) =>
         MutateAsync(() => new Change(data), cancellationToken);
-
-    public Task<WorkoutResult> SetGymAsync(string gym, CancellationToken cancellationToken = default) =>
-        MutateAsync(() => SetGym(gym), cancellationToken);
 
     public Task<WorkoutResult> SetExerciseGymAsync(string exerciseId, string gym, CancellationToken cancellationToken = default) =>
         MutateAsync(() => SetExerciseGym(exerciseId, gym), cancellationToken);
@@ -553,20 +528,6 @@ public sealed partial class WorkoutStateService
         return gyms[0];
     }
 
-    private Change SaveExercise(Exercise exercise)
-    {
-        if (string.IsNullOrWhiteSpace(exercise.Name) || exercise.Sets < 1 || exercise.Sets > 20) return Change.Failure("InvalidExercise");
-        var saved = exercise with { Id = string.IsNullOrWhiteSpace(exercise.Id) ? Guid.NewGuid().ToString("N") : exercise.Id, IsCustom = true };
-        return new(Data with { Exercises = Data.Exercises.Where(item => item.Id != saved.Id).Append(saved).ToArray() });
-    }
-
-    private Change SetGym(string gym)
-    {
-        if (string.IsNullOrWhiteSpace(gym)) return Change.Failure("InvalidGym");
-        var settings = new Dictionary<string, string>(Data.Settings, StringComparer.Ordinal) { ["training-workout-gym"] = gym };
-        return new(Data with { Settings = settings });
-    }
-
     private Change SetExerciseGym(string exerciseId, string gym)
     {
         var active = Data.ActiveWorkout;
@@ -628,34 +589,6 @@ public sealed partial class WorkoutStateService
             Weight = index < previous.Count && !string.IsNullOrWhiteSpace(previous[index].Weight)
                 ? previous[index].Weight : previous.LastOrDefault()?.Weight ?? ""
         }).ToArray();
-    }
-
-    public IReadOnlyList<ExerciseHistoryEntry> GetExerciseHistory(string exerciseId, string? gym = null)
-    {
-        var data = Data;
-        lock (_catalogCacheLock)
-        {
-            return GetHistoryIndex(data).GetHistory(exerciseId, gym);
-        }
-    }
-
-    private WorkoutHistoryIndex GetHistoryIndex(PerformanceData data)
-    {
-        if (ReferenceEquals(_historyExerciseSource, data.Exercises) && ReferenceEquals(_historySource, data.History) && _historyIndex is not null)
-            return _historyIndex;
-        _historyIndex = new WorkoutHistoryIndex(catalog.Exercises.Concat(data.Exercises), data.History);
-        _historyExerciseSource = data.Exercises;
-        _historySource = data.History;
-        return _historyIndex;
-    }
-
-    public IReadOnlyList<TrainingSet> GetPreviousSets(string exerciseId, string gym) =>
-        GetExerciseHistory(exerciseId, gym).FirstOrDefault()?.Performance.Sets ?? [];
-
-    public decimal? GetExerciseRecord(string exerciseId, string gym)
-    {
-        var data = Data;
-        lock (_catalogCacheLock) { return GetHistoryIndex(data).GetRecord(exerciseId, gym); }
     }
 
     private static string DraftKey(string exerciseId, string gym) => $"{exerciseId}@@{gym}";
