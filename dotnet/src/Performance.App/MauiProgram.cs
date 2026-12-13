@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Performance.Application;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Sessions;
 using Performance.Application.Sessions.Categories;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
@@ -39,6 +40,7 @@ public static class MauiProgram
         builder.Services.AddSingleton(services => new WorkoutStateService(services.GetRequiredService<IPerformanceStore>(),
             services.GetRequiredService<ITrainingCatalog>(), services.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<ISessionCategoriesClient, SessionCategoriesClient>();
+        builder.Services.AddSingleton<ISessionsClient, SessionsClient>();
         builder.Services.AddSingleton<IBackupFiles, MauiBackupFiles>();
         builder.Services.AddSingleton<IProgramFiles, MauiProgramFiles>();
         builder.Services.AddSingleton<IProgramPackageCodec, JsonProgramPackageCodec>();
