@@ -22,7 +22,7 @@ public static class SettingsReducers
         .On<SettingsImportConfirmed>((state, action) => state.PendingImport is null ? state : Start(state, action))
         .On<SettingsCommandCompleted>((state, action) => action.Operation != state.Operation ? state : state with
         {
-            Operation = null, Message = action.Message, PendingImport = action.PendingImport,
+            Operation = null, Message = action.Message, PendingImport = action.ImportStep ? action.PendingImport : state.PendingImport,
             NotificationRevision = action.NotificationsChanged ? state.NotificationRevision + 1 : state.NotificationRevision,
         })
         .On<SettingsImportCancelled>((state, _) => state.IsBusy || state.PendingImport is null ? state : state with { PendingImport = null })

@@ -19,9 +19,11 @@ public sealed record SettingsBackupShareRequested : SettingsCommand;
 public sealed record SettingsImportPickRequested : SettingsCommand;
 public sealed record SettingsImportConfirmed : SettingsCommand;
 
-/// <summary>A command ended: its message, and for a pick the backup to confirm.</summary>
+/// <summary>A command ended: its message, and for a pick or an import the backup left to confirm.</summary>
+/// <param name="ImportStep">True for a pick or an import: <paramref name="PendingImport"/> replaces the pending backup.
+/// Other commands leave it as it is.</param>
 public sealed record SettingsCommandCompleted(Guid Operation, string Message, PerformanceData? PendingImport = null,
-    bool NotificationsChanged = false);
+    bool NotificationsChanged = false, bool ImportStep = false);
 
 public sealed record SettingsImportCancelled;
 public sealed record SettingsMessageCleared;

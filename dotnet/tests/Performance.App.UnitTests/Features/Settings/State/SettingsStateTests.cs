@@ -35,7 +35,7 @@ public sealed class SettingsStateTests
     {
         var pick = new SettingsImportPickRequested();
         var backup = new PerformanceData();
-        var pending = Reduce(SettingsState.Initial, pick, new SettingsCommandCompleted(pick.Operation, "", backup));
+        var pending = Reduce(SettingsState.Initial, pick, new SettingsCommandCompleted(pick.Operation, "", backup, ImportStep: true));
         pending.PendingImport.ShouldBeSameAs(backup);
 
         Reduce(pending, new SettingsImportCancelled()).PendingImport.ShouldBeNull();
@@ -44,6 +44,9 @@ public sealed class SettingsStateTests
         importing.Operation.ShouldBe(confirm.Operation);
         Reduce(importing, new SettingsImportCancelled()).ShouldBeSameAs(importing);
         Reduce(SettingsState.Initial, new SettingsImportConfirmed()).ShouldBeSameAs(SettingsState.Initial);
+
+        var gym = new SettingsGymChanged("Basic-Fit");
+        Reduce(pending, gym, new SettingsCommandCompleted(gym.Operation, "ok")).PendingImport.ShouldBeSameAs(backup);
     }
 
     [Fact]

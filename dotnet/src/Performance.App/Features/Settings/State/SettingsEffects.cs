@@ -66,15 +66,15 @@ public sealed class SettingsCommandEffect(IState<SettingsState> state, ISettings
                 try { await gateway.ShareBackupAsync(); return new(operation, T("Settings.Message.BackupReady")); }
                 catch { return new(operation, T("Settings.Message.ExportFailed")); }
             case SettingsImportPickRequested:
-                try { return new(operation, "", await gateway.PickBackupAsync()); }
-                catch { return new(operation, T("Settings.Message.ImportFailed")); }
+                try { return new(operation, "", await gateway.PickBackupAsync(), ImportStep: true); }
+                catch { return new(operation, T("Settings.Message.ImportFailed"), ImportStep: true); }
             case SettingsImportConfirmed when pending is not null:
                 try
                 {
                     var (error, count) = await gateway.ImportAsync(pending);
-                    return new(operation, error is null ? T("Settings.Message.ImportDone", count) : WorkoutUi.Error(error.Length == 0 ? null : error));
+                    return new(operation, error is null ? T("Settings.Message.ImportDone", count) : WorkoutUi.Error(error.Length == 0 ? null : error), ImportStep: true);
                 }
-                catch { return new(operation, WorkoutUi.Error(null)); }
+                catch { return new(operation, WorkoutUi.Error(null), ImportStep: true); }
             default:
                 return new(operation, "");
         }
