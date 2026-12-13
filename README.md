@@ -1,6 +1,6 @@
 # Performance — application Android
 
-Application de suivi de musculation en **C# / .NET 10 MAUI Blazor Hybrid**, utilisable hors connexion et sans hébergement. L’interface, le catalogue et les données sont embarqués dans l’APK.
+Application de suivi de musculation en **C# / .NET 11 MAUI Blazor Hybrid**, utilisable hors connexion et sans hébergement. L’interface, le catalogue et les données sont embarqués dans l’APK.
 
 Version actuelle : **1.12.0**, code Android **19**.
 
@@ -41,13 +41,13 @@ Les couches Domain, Application et Infrastructure sont indépendantes de l’hô
 
 ## Développer et vérifier
 
-Prérequis : SDK .NET 10, workload MAUI Android, JDK 21 et Android SDK avec plateforme/build-tools 36. Android API 23 minimum.
+Prérequis : SDK .NET 11, workload MAUI Android, JDK 21 et Android SDK avec plateforme/build-tools 36. Android API 24 (Android 7.0) minimum.
 
 Depuis la racine :
 
 ```sh
 dotnet workload restore dotnet/Performance.slnx
-dotnet build dotnet/src/Performance.App/Performance.App.csproj -f net10.0-android
+dotnet build dotnet/src/Performance.App/Performance.App.csproj -f net11.0-android
 dotnet test dotnet/tests/Performance.Application.UnitTests/Performance.Application.UnitTests.csproj -c Release
 dotnet test dotnet/tests/Performance.Infrastructure.UnitTests/Performance.Infrastructure.UnitTests.csproj -c Release
 dotnet test dotnet/tests/Performance.Infrastructure.IntegrationTests/Performance.Infrastructure.IntegrationTests.csproj -c Release
@@ -61,6 +61,6 @@ Voir [le projet Android](dotnet/README.md) et [la compilation, la signature et l
 
 L’APK de cette version se trouve dans `outputs/performance-android-1.12.0.apk` après compilation et vérification. Installer une mise à jour par-dessus l’application existante pour conserver ses données ; une désinstallation les efface.
 
-La CI vérifie les tests, les versions, un APK Release avec AOT/trimming et son lancement sur émulateur. Son APK de diagnostic utilise une clé jetable et ne met pas à jour l’installation existante. La distribution compatible nécessite les quatre secrets du certificat actuel dans l’environnement GitHub `android-release`, comme décrit dans le guide Android. Aucune clé privée ni APK n’est versionné.
+La CI vérifie les tests, les versions, un APK Release CoreCLR (ReadyToRun) avec trimming et son lancement sur émulateur. Son APK de diagnostic utilise une clé jetable et ne met pas à jour l’installation existante. La distribution compatible nécessite les quatre secrets du certificat actuel dans l’environnement GitHub `android-release`, comme décrit dans le guide Android. Aucune clé privée ni APK n’est versionné.
 
 L’ancien site React a été retiré du dépôt ; ses sources restent consultables [dans l’historique Git](https://github.com/padnom/performance-workout/tree/164650f/legacy/web) (commit `164650f`). Il servait de référence pour les comportements et le format des sauvegardes, toujours pris en charge.

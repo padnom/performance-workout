@@ -31,7 +31,7 @@ concurrency:
 
 env:
   ANDROID_PROJECT: dotnet/src/Performance.App/Performance.App.csproj
-  ANDROID_FRAMEWORK: net10.0-android
+  ANDROID_FRAMEWORK: net11.0-android
 
 jobs:
   verify:
@@ -48,7 +48,7 @@ jobs:
           java-version: "21"
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
       - name: Install workload
         run: dotnet workload install maui-android
       - name: Publish release tools
@@ -80,7 +80,7 @@ jobs:
         run: >-
           dotnet build "$ANDROID_PROJECT"
           --configuration Release --framework "$ANDROID_FRAMEWORK"
-          -p:AndroidPackageFormats=apk -p:RunAOTCompilation=true -p:PublishTrimmed=true
+          -p:AndroidPackageFormats=apk -p:PublishTrimmed=true
       - name: Verify signed Release APK
         shell: bash
         run: |
@@ -151,7 +151,7 @@ jobs:
           java-version: "21"
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "10.0.x"
+          dotnet-version: "11.0.x"
       - name: Publish release tools
         # Self-contained so the emulator step still runs it after the .NET SDK is removed to free disk space.
         shell: bash

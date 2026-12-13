@@ -15,9 +15,9 @@ L’interface est embarquée dans l’application : l’APK est autonome, utilis
 
 ## Prérequis
 
-- .NET 10 SDK
+- .NET 11 SDK
 - workload MAUI Android (`dotnet workload install maui-android`)
-- JDK et Android SDK avec plateforme/build-tools 36 ; téléphone Android API 23 minimum
+- JDK et Android SDK avec plateforme/build-tools 36 ; téléphone Android API 24 (Android 7.0) minimum
 
 ## Compilation Android
 
@@ -25,7 +25,7 @@ Depuis ce dossier :
 
 ```sh
 dotnet workload restore Performance.slnx
-dotnet build src/Performance.App/Performance.App.csproj -f net10.0-android
+dotnet build src/Performance.App/Performance.App.csproj -f net11.0-android
 dotnet test tests/Performance.Application.UnitTests/Performance.Application.UnitTests.csproj
 dotnet test tests/Performance.Infrastructure.UnitTests/Performance.Infrastructure.UnitTests.csproj
 dotnet test tests/Performance.Infrastructure.IntegrationTests/Performance.Infrastructure.IntegrationTests.csproj
