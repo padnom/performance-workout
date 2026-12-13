@@ -13,6 +13,7 @@
     <Project Path="tests/Performance.Application.UnitTests/Performance.Application.UnitTests.csproj" />
     <Project Path="tests/Performance.Infrastructure.UnitTests/Performance.Infrastructure.UnitTests.csproj" />
     <Project Path="tests/Performance.App.UnitTests/Performance.App.UnitTests.csproj" />
+    <Project Path="tests/Performance.ArchitectureTests/Performance.ArchitectureTests.csproj" />
   </Folder>
   <Folder Name="/tests/IntegrationTests/">
     <Project Path="tests/Performance.Infrastructure.IntegrationTests/Performance.Infrastructure.IntegrationTests.csproj" />
