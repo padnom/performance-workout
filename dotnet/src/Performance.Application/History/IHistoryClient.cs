@@ -11,4 +11,9 @@ public interface IHistoryClient
     IReadOnlyList<TrainingSet> GetPreviousSets(string exerciseId, string gym);
 
     decimal? GetExerciseRecord(string exerciseId, string gym);
+
+    /// <summary><see cref="GetExerciseHistory(string, string?)"/> for a given snapshot (the one a mutation is applied to).</summary>
+    IReadOnlyList<ExerciseHistoryEntry> GetExerciseHistory(PerformanceData data, string exerciseId, string? gym);
+
+    IReadOnlyList<TrainingSet> GetPreviousSets(PerformanceData data, string exerciseId, string gym);
 }

@@ -15,28 +15,26 @@ public sealed class ExercisesClient(IPerformanceStore store, ITrainingCatalog ca
     private IReadOnlyList<string>? _hiddenSource;
     private IReadOnlyList<Exercise> _visible = [];
 
-    public IReadOnlyList<Exercise> All => AllOf(store.Data);
+    public IReadOnlyList<Exercise> All => AllIn(store.Data);
 
-    public IReadOnlyList<Exercise> Visible
+    public IReadOnlyList<Exercise> Visible => VisibleIn(store.Data);
+
+    public IReadOnlyList<Exercise> VisibleIn(PerformanceData data)
     {
-        get
+        var all = AllIn(data);
+        lock (_lock)
         {
-            var data = store.Data;
-            var all = AllOf(data);
-            lock (_lock)
-            {
-                if (ReferenceEquals(_visibleSource, all) && ReferenceEquals(_hiddenSource, data.HiddenExerciseIds)) return _visible;
-                _visible = ExerciseLibrary.Visible(all, data.HiddenExerciseIds);
-                (_visibleSource, _hiddenSource) = (all, data.HiddenExerciseIds);
-                return _visible;
-            }
+            if (ReferenceEquals(_visibleSource, all) && ReferenceEquals(_hiddenSource, data.HiddenExerciseIds)) return _visible;
+            _visible = ExerciseLibrary.Visible(all, data.HiddenExerciseIds);
+            (_visibleSource, _hiddenSource) = (all, data.HiddenExerciseIds);
+            return _visible;
         }
     }
 
     public Task<Result<Unit>> SaveAsync(SaveExerciseRequest request, CancellationToken cancellationToken = default) =>
         store.MutateAsync(data => SaveExerciseHandler.Handle(data, request), cancellationToken);
 
-    private IReadOnlyList<Exercise> AllOf(PerformanceData data)
+    public IReadOnlyList<Exercise> AllIn(PerformanceData data)
     {
         lock (_lock)
         {

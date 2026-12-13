@@ -30,6 +30,7 @@ public sealed class DependencyInjectionTests
         provider.GetRequiredService<WorkoutStateService>().Data.ShouldBeSameAs(store.Data);
         provider.GetRequiredService<ISessionCategoriesClient>().ShouldNotBeNull();
         provider.GetRequiredService<ISessionsClient>().ShouldNotBeNull();
+        provider.GetRequiredService<Performance.Application.Workouts.IWorkoutsClient>().ShouldNotBeNull();
         provider.GetRequiredService<Performance.Application.Settings.ISettingsClient>().ShouldNotBeNull();
         provider.GetRequiredService<Performance.Application.Exercises.IExercisesClient>().ShouldNotBeNull();
         provider.GetRequiredService<Performance.Application.History.IHistoryClient>().ShouldNotBeNull();

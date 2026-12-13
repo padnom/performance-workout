@@ -6,6 +6,7 @@ using Performance.Application.Programs;
 using Performance.Application.Sessions;
 using Performance.Application.Sessions.Categories;
 using Performance.Application.Settings;
+using Performance.Application.Workouts;
 
 namespace Performance.Application;
 
@@ -31,6 +32,9 @@ public static class DependencyInjection
         services.AddSingleton<IHistoryClient>(provider => new HistoryClient(
             provider.GetRequiredService<IPerformanceStore>(), provider.GetRequiredService<ITrainingCatalog>()));
         services.AddSingleton<ISettingsClient>(provider => new SettingsClient(provider.GetRequiredService<IPerformanceStore>()));
+        services.AddSingleton<IWorkoutsClient>(provider => new WorkoutsClient(provider.GetRequiredService<IPerformanceStore>(),
+            provider.GetRequiredService<ITrainingCatalog>(), provider.GetRequiredService<IExercisesClient>(),
+            provider.GetRequiredService<IHistoryClient>(), provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ISessionsClient>(provider => new SessionsClient(
             provider.GetRequiredService<IPerformanceStore>(), provider.GetRequiredService<ITrainingCatalog>()));
 

@@ -13,14 +13,18 @@ public sealed class HistoryClient(IPerformanceStore store, ITrainingCatalog cata
     private IReadOnlyList<TrainingSessionLog>? _historySource;
     private WorkoutHistoryIndex? _index;
 
-    public IReadOnlyList<ExerciseHistoryEntry> GetExerciseHistory(string exerciseId, string? gym = null)
+    public IReadOnlyList<ExerciseHistoryEntry> GetExerciseHistory(string exerciseId, string? gym = null) =>
+        GetExerciseHistory(store.Data, exerciseId, gym);
+
+    public IReadOnlyList<ExerciseHistoryEntry> GetExerciseHistory(PerformanceData data, string exerciseId, string? gym)
     {
-        var data = store.Data;
         lock (_lock) { return Index(data).GetHistory(exerciseId, gym); }
     }
 
-    public IReadOnlyList<TrainingSet> GetPreviousSets(string exerciseId, string gym) =>
-        GetExerciseHistory(exerciseId, gym).FirstOrDefault()?.Performance.Sets ?? [];
+    public IReadOnlyList<TrainingSet> GetPreviousSets(string exerciseId, string gym) => GetPreviousSets(store.Data, exerciseId, gym);
+
+    public IReadOnlyList<TrainingSet> GetPreviousSets(PerformanceData data, string exerciseId, string gym) =>
+        GetExerciseHistory(data, exerciseId, gym).FirstOrDefault()?.Performance.Sets ?? [];
 
     public decimal? GetExerciseRecord(string exerciseId, string gym)
     {
