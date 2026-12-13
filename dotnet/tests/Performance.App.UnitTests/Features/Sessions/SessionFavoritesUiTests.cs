@@ -1,3 +1,4 @@
+using Performance.App.Shared;
 using Bunit;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,7 @@ public sealed class SessionFavoritesUiTests : IDisposable
     {
         _state = new WorkoutStateService(new MemoryRepository(), new DefaultTrainingCatalog(), TimeProvider.System);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
     }
 
     [Fact]

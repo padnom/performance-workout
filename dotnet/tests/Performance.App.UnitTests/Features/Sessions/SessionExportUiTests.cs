@@ -30,6 +30,7 @@ public sealed class SessionExportUiTests : IDisposable
     {
         _state = new(new Repository(), new DefaultTrainingCatalog(), TimeProvider.System);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton(new AppNavigationService());
         _context.Services.AddSingleton<IWorkoutFeedback>(new Feedback());

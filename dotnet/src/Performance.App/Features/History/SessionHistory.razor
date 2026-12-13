@@ -1,36 +1,43 @@
+@using Performance.App.Features.History.State
+@using Performance.App.Features.Sessions
+@using Performance.App.Shared.Store
 @using Performance.Application
 @using Performance.Domain.History
 @using Performance.Domain.Programs
 @using Performance.Domain.Workouts
+@inherits StoreComponent
 @inject WorkoutStateService State
+@inject IHistoryGateway Gateway
 @inject IServiceProvider Services
 
+@if (History.Value.View is { } view)
+{
 <div class="card-list">
-    @{ var favorites = State.FavoriteSessionIds; }
-    @foreach (var log in Logs)
+    @foreach (var entry in HistorySelectors.Entries(view, Gym, RecentLimit))
     {
-        var favorite = favorites.Contains(FavoriteTarget(log));
-        var performances = Performances(log).ToArray();
+        var log = entry.Log;
+        var favorite = entry.IsFavorite;
+        var performances = HistorySelectors.Performances(log, Gym);
         <section class="panel history-card" @key="log.Id">
-            @{ var name = DisplayName(log); var favoriteLabel = favorite ? T("Favorite.Remove", name) : T("Favorite.Add", name); var replayLabel = T("SessionHistory.Replay"); var exportLabel = T("SessionHistory.Export"); var textLabel = T("SessionHistory.ShareText"); }
+            @{ var name = DisplayName(entry); var favoriteLabel = favorite ? T("Favorite.Remove", name) : T("Favorite.Add", name); var replayLabel = T("SessionHistory.Replay"); var exportLabel = T("SessionHistory.Export"); var textLabel = T("SessionHistory.ShareText"); }
             <div class="card-heading">
-                <div class="card-heading-text"><p class="eyebrow">@log.Date.ToLocalTime().ToString(T("SessionHistory.DateTimeFormat"), DisplayLanguage.Culture) · @T("SessionHistory.Minutes", log.DurationMinutes)</p><h2>@name</h2><p class="muted">@T("SessionHistory.Summary", performances.Length, performances.SelectMany(performance => performance.Sets).Count(set => WorkoutUi.Number(set.Reps) > 0))</p></div>
+                <div class="card-heading-text"><p class="eyebrow">@log.Date.ToLocalTime().ToString(T("SessionHistory.DateTimeFormat"), DisplayLanguage.Culture) · @T("SessionHistory.Minutes", log.DurationMinutes)</p><h2>@name</h2><p class="muted">@T("SessionHistory.Summary", performances.Count, performances.SelectMany(performance => performance.Sets).Count(set => WorkoutUi.Number(set.Reps) > 0))</p></div>
                 <div class="card-heading-actions">
-                    <button type="button" class="icon-button session-favorite @(favorite ? "is-on" : "")" data-favorite-log="@log.Id" aria-pressed="@(favorite ? "true" : "false")" aria-label="@favoriteLabel" title="@favoriteLabel" disabled="@_busy" @onclick="() => ToggleFavoriteAsync(log)"><Icon Name="@(favorite ? "star-filled" : "star")" /></button>
+                    <button type="button" class="icon-button session-favorite @(favorite ? "is-on" : "")" data-favorite-log="@log.Id" aria-pressed="@(favorite ? "true" : "false")" aria-label="@favoriteLabel" title="@favoriteLabel" disabled="@Busy" @onclick="() => Dispatch(new HistoryFavoriteToggled(log.Id, ExportName(entry)))"><Icon Name="@(favorite ? "star-filled" : "star")" /></button>
                     @if (Replay.HasDelegate)
                     {
-                        <button type="button" class="icon-button is-go replay-session" data-log="@log.Id" aria-label="@replayLabel" title="@replayLabel" disabled="@(_busy || State.Data.ActiveWorkout is not null)" @onclick="() => ReplayAsync(log)"><Icon Name="play" /></button>
+                        <button type="button" class="icon-button is-go replay-session" data-log="@log.Id" aria-label="@replayLabel" title="@replayLabel" disabled="@(Busy || view.HasActiveWorkout)" @onclick="() => ReplayAsync(entry, view)"><Icon Name="play" /></button>
                     }
                 </div>
             </div>
-            @if (Replay.HasDelegate && State.Data.ActiveWorkout is not null) { <p class="muted replay-blocked">@T("SessionHistory.ReplayBlocked")</p> }
+            @if (Replay.HasDelegate && view.HasActiveWorkout) { <p class="muted replay-blocked">@T("SessionHistory.ReplayBlocked")</p> }
             <div class="history-card-footer">
                 <details class="history-details">
                     <summary>@T("SessionHistory.ShowSets")</summary>
                     @foreach (var performance in performances)
                     {
                         <div class="history-exercise">
-                            <h3>@ExerciseName(performance.ExerciseId) <small>· @WorkoutUi.GymName(WorkoutUi.Gym(performance))</small></h3>
+                            <h3>@ExerciseName(view, performance.ExerciseId) <small>· @WorkoutUi.GymName(WorkoutUi.Gym(performance))</small></h3>
                             <div class="history-set-header"><span>@T("SessionHistory.SetColumn")</span><span>@T("SessionHistory.Weight")</span><span>@T("SessionHistory.Reps")</span></div>
                             @foreach (var item in performance.Sets.Select((set, index) => new { Set = set, Index = index }).Where(item => HasData(item.Set)))
                             {
@@ -43,16 +50,17 @@
                         </div>
                     }
                 </details>
-                <button type="button" class="icon-button export-session" data-log="@log.Id" aria-label="@exportLabel" title="@exportLabel" disabled="@_busy" @onclick="() => ShareAsync(log, Sharer.ShareFileAsync)"><Icon Name="export" /></button>
-                <button type="button" class="icon-button share-session-text" data-log="@log.Id" aria-label="@textLabel" title="@textLabel" disabled="@_busy" @onclick="() => ShareAsync(log, Sharer.ShareTextAsync)"><Icon Name="text" /></button>
+                <button type="button" class="icon-button export-session" data-log="@log.Id" aria-label="@exportLabel" title="@exportLabel" disabled="@Busy" @onclick="() => ShareAsync(entry, Sharer.ShareFileAsync)"><Icon Name="export" /></button>
+                <button type="button" class="icon-button share-session-text" data-log="@log.Id" aria-label="@textLabel" title="@textLabel" disabled="@Busy" @onclick="() => ShareAsync(entry, Sharer.ShareTextAsync)"><Icon Name="text" /></button>
             </div>
-            @if (_messageLogId == log.Id && _message.Length > 0) { <p class="notice" role="status">@_message</p> }
+            @if (History.Value.Notice is { } notice && notice.LogId == log.Id) { <p class="notice" role="status">@notice.Text</p> }
         </section>
     }
 </div>
-@if (!Logs.Any())
+@if (HistorySelectors.Entries(view, Gym, RecentLimit).Count == 0)
 {
     <section class="panel empty-state"><div class="empty-icon">◷</div><h3>@T("SessionHistory.EmptyTitle")</h3><p class="muted">@T("SessionHistory.EmptyHint")</p></section>
+}
 }
 
 @code {
@@ -60,74 +68,34 @@
     [Parameter] public int? RecentLimit { get; set; }
     [Parameter] public EventCallback<WorkoutSession> Replay { get; set; }
 
-    private bool _busy;
-    private string _message = "";
-    private string _messageLogId = "";
+    private IState<HistoryState> History = default!;
+    private bool Busy => History.Value.IsBusy;
 
-    private IEnumerable<TrainingSessionLog> Logs
+    protected override void OnInitialized()
     {
-        get
-        {
-            var history = State.Data.History.Reverse()
-                .Where(log => string.IsNullOrEmpty(Gym) || log.Exercises.Any(performance => WorkoutUi.Gym(performance) == Gym))
-                .OrderByDescending(log => log.Date);
-            return RecentLimit is > 0 ? history.Take(RecentLimit.Value) : history;
-        }
+        History = Use<HistoryState>();
+        Dispatch(new HistoryOpened());
     }
-    private IEnumerable<ExercisePerformance> Performances(TrainingSessionLog log) => log.Exercises
-        .Where(performance => string.IsNullOrEmpty(Gym) || WorkoutUi.Gym(performance) == Gym);
-    private string SessionName(TrainingSessionLog log) => string.IsNullOrWhiteSpace(log.Name) ? SessionName(log.SessionId) : log.Name.Trim();
-    private string SessionName(string id) => State.Programs.SelectMany(program => program.Sessions)
-        .FirstOrDefault(session => session.Id == id)?.Name ?? (id == "free" ? "Séance libre" : "Séance");
-    private string DisplayName(TrainingSessionLog log) => SessionName(log) switch { "Séance libre" => T("SessionHistory.FreeWorkout"), "Séance" => T("SessionHistory.Workout"), var name => name };
-    private string ExerciseName(string id) => State.AllExercises.FirstOrDefault(exercise => exercise.Id == id)?.Name ?? T("SessionHistory.UnknownExercise");
-    private WorkoutSession ExportSession(TrainingSessionLog log) => SessionFromLog(log, $"{DisplayName(log)} · {log.Date.ToLocalTime().ToString(T("SessionHistory.ShortDateFormat"), DisplayLanguage.Culture)}");
-    private WorkoutSession SessionFromLog(TrainingSessionLog log, string name)
+
+    private string DisplayName(HistoryEntry entry) => entry.SessionName switch { "Séance libre" => T("SessionHistory.FreeWorkout"), "Séance" => T("SessionHistory.Workout"), var name => name };
+    private static string ExerciseName(HistoryView view, string id) => HistorySelectors.ExerciseName(view, id) is { Length: > 0 } name ? name : T("SessionHistory.UnknownExercise");
+    private string ExportName(HistoryEntry entry) => $"{DisplayName(entry)} · {entry.Log.Date.ToLocalTime().ToString(T("SessionHistory.ShortDateFormat"), DisplayLanguage.Culture)}";
+    private async Task ReplayAsync(HistoryEntry entry, HistoryView view)
     {
-        var planned = State.Programs.SelectMany(program => program.Sessions).FirstOrDefault(session => session.Id == log.SessionId);
-        return SessionExport.FromLog(log, planned, name, State.AllExercises);
-    }
-    private async Task ReplayAsync(TrainingSessionLog log)
-    {
-        if (_busy || State.Data.ActiveWorkout is not null) return;
-        _messageLogId = log.Id; _message = "";
+        if (Busy || view.HasActiveWorkout) return;
+        Dispatch(new HistoryActionCompleted(entry.Log.Id, ""));
         WorkoutSession session;
-        try { session = SessionFromLog(log, SessionName(log)); }
-        catch (FormatException) { _message = T("SessionHistory.ReplayFailed"); return; }
+        try { session = Gateway.BuildSession(entry.Log, entry.SessionName); }
+        catch (FormatException) { Dispatch(new HistoryActionCompleted(entry.Log.Id, T("SessionHistory.ReplayFailed"))); return; }
         await Replay.InvokeAsync(session);
     }
-    /// <summary>The session a history card stars: the one it was done from, or a copy in "Mes séances" when that one can't be a favorite (free workout, week plan, deleted).</summary>
-    private string FavoriteTarget(TrainingSessionLog log) => State.CanFavoriteSession(log.SessionId) ? log.SessionId : WorkoutStateService.HistorySessionId(log.Id);
-    private async Task ToggleFavoriteAsync(TrainingSessionLog log)
+    private async Task ShareAsync(HistoryEntry entry, Func<Func<WorkoutSession>, Task<string>> share)
     {
-        if (_busy) return;
-        _busy = true; _messageLogId = log.Id; _message = "";
-        try
-        {
-            var target = FavoriteTarget(log);
-            var exists = State.CanFavoriteSession(target);
-            WorkoutResult result;
-            if (exists) result = await State.ToggleSessionFavoriteAsync(target);
-            else
-            {
-                WorkoutSession session;
-                try { session = ExportSession(log) with { Id = target }; }
-                catch (FormatException) { _message = T("SessionHistory.FavoriteFailed"); return; }
-                result = await State.FavoriteHistorySessionAsync(session);
-            }
-            _message = result.IsSuccess
-                ? T(!exists ? "SessionHistory.FavoriteSaved" : State.IsSessionFavorite(target) ? "SessionHistory.FavoriteAdded" : "SessionHistory.FavoriteRemoved")
-                : WorkoutUi.Error(result.Error);
-        }
-        catch { _message = WorkoutUi.Error(null); }
-        finally { _busy = false; }
-    }
-    private async Task ShareAsync(TrainingSessionLog log, Func<Func<WorkoutSession>, Task<string>> share)
-    {
-        if (_busy) return;
-        _busy = true; _messageLogId = log.Id; _message = "";
-        try { _message = await share(() => ExportSession(log)); }
-        finally { _busy = false; }
+        if (Busy) return;
+        Dispatch(new HistoryActionStarted(entry.Log.Id));
+        var message = "";
+        try { message = await share(() => Gateway.BuildSession(entry.Log, ExportName(entry))); }
+        finally { Dispatch(new HistoryActionCompleted(entry.Log.Id, message)); }
     }
     private SessionSharer Sharer => new(Services, State);
     private static bool HasData(TrainingSet set) => WorkoutUi.HasData(set);

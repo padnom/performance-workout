@@ -1,3 +1,4 @@
+using Performance.App.Shared;
 using Performance.App.UnitTests.Setup;
 using JetBrains.Annotations;
 using Bunit;
@@ -30,6 +31,7 @@ public sealed class HomeTests : IDisposable
     {
         _state = new(_repository, _catalog, _clock);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton<TimeProvider>(_clock);
         _context.Services.AddSingleton<IWorkoutFeedback>(new Feedback());
     }
