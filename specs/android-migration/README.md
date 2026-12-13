@@ -10,7 +10,7 @@
 - Updated: 2026-10-03
 
 The existing MAUI project had navigation and backup import/export, but training pages were placeholders.
-The React PWA remains the behavioral reference under `legacy/web`, and the existing backup format remains supported.
+The React PWA remains the behavioral reference ([archived at 164650f](https://github.com/padnom/performance-workout/tree/164650f/legacy/web), removed from the tree), and the existing backup format remains supported.
 The user confirmed a C# development profile and that the application will no longer be hosted; MAUI Blazor Hybrid remains the selected framework.
 
 [Proposal](proposal.md) · [Design](design.md) · [Tasks](tasks.md) · [Progress](progress.md)

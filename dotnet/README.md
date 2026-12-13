@@ -10,7 +10,7 @@ Application **.NET MAUI Blazor Hybrid** destinée à Android, organisée par cou
 - `Performance.App.UnitTests` : pages, composants et services, avec bUnit pour les composants Razor ;
 - `Performance.Infrastructure.IntegrationTests` : sauvegarde et réouverture sur de vrais fichiers JSON temporaires.
 
-L’interface est embarquée dans l’application : l’APK est autonome, utilisable hors ligne et sans hébergement. L’ancienne implémentation React est conservée dans [legacy/web](../legacy/web/README.md).
+L’interface est embarquée dans l’application : l’APK est autonome, utilisable hors ligne et sans hébergement. L’ancienne implémentation React reste consultable [dans l’historique Git](https://github.com/padnom/performance-workout/tree/164650f/legacy/web).
 
 ## Prérequis
 
