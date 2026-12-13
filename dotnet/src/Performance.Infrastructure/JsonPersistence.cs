@@ -4,11 +4,19 @@ using Performance.Application;
 
 namespace Performance.Infrastructure;
 
-public static class PersistenceJson
-{
-    public static JsonSerializerOptions Options() => new(System.Text.Json.JsonSerializerDefaults.Web)
-    { WriteIndented = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, PropertyNameCaseInsensitive = true };
-}
+/// <summary>
+/// Source-generated metadata for personal data and React backup/migration payloads, so saves stay
+/// trimming/AOT-safe. Options mirror the former reflection setup: Web defaults (camelCase, case-insensitive,
+/// numbers readable from strings), indented output, nulls omitted.
+/// </summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web, WriteIndented = true,
+    DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull, PropertyNameCaseInsensitive = true)]
+[JsonSerializable(typeof(PerformanceData))]
+[JsonSerializable(typeof(ReactExerciseRecord[]))]
+[JsonSerializable(typeof(ReactLogRecord[]))]
+[JsonSerializable(typeof(IReadOnlyList<string>))]
+[JsonSerializable(typeof(string[]))]
+internal sealed partial class PersistenceJsonContext : JsonSerializerContext;
 
 /// <summary>Atomic JSON-file document adapter. Pass a path under the platform app-data directory.</summary>
 public sealed class JsonFileDocumentStore(string filePath) : IJsonDocumentStore
@@ -34,10 +42,10 @@ public sealed class JsonPerformanceDataRepository(IJsonDocumentStore store) : IP
     {
         var json = await store.ReadAsync(cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(json)) return new PerformanceData();
-        var value = JsonSerializer.Deserialize<PerformanceData>(json, PersistenceJson.Options());
+        var value = PersistenceJsonDefaults.Deserialize(json);
         return value is null ? new PerformanceData() : value with { SchemaVersion = 1 };
     }
 
     public ValueTask SaveAsync(PerformanceData data, CancellationToken cancellationToken = default) =>
-        store.WriteAsync(JsonSerializer.Serialize(data with { SchemaVersion = 1, ExportedAt = DateTimeOffset.UtcNow }, PersistenceJson.Options()), cancellationToken);
+        store.WriteAsync(JsonSerializer.Serialize(data with { SchemaVersion = 1, ExportedAt = DateTimeOffset.UtcNow }, PersistenceJsonContext.Default.PerformanceData), cancellationToken);
 }

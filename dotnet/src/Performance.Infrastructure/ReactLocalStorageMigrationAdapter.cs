@@ -14,7 +14,6 @@ public sealed class ReactLocalStorageMigrationAdapter(ITrainingCatalog? catalog 
     public const string CustomExercisesKey = "training-custom-exercises";
     public const string HiddenExercisesKey = "training-hidden-exercises";
     private static readonly HashSet<string> SettingKeys = ["training-theme", "training-one-air", "training-workout-gym"];
-    private readonly JsonSerializerOptions _json = PersistenceJson.Options();
     private readonly ITrainingCatalog _catalog = catalog ?? new DefaultTrainingCatalog();
 
     public PerformanceData Import(IReadOnlyDictionary<string, string?> localStorage)
@@ -43,18 +42,18 @@ public sealed class ReactLocalStorageMigrationAdapter(ITrainingCatalog? catalog 
         var output = data.ReactLocalStorage.ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
         foreach (var setting in data.Settings) output[setting.Key] = setting.Value;
         if (data.Exercises.Any(x => x.IsCustom) || output.ContainsKey(CustomExercisesKey))
-            output[CustomExercisesKey] = JsonSerializer.Serialize(data.Exercises.Where(x => x.IsCustom).Select(ToReactExercise), _json);
+            output[CustomExercisesKey] = JsonSerializer.Serialize(data.Exercises.Where(x => x.IsCustom).Select(ToReactExercise).ToArray(), PersistenceJsonContext.Default.ReactExerciseRecordArray);
         if (data.History.Count > 0 || output.ContainsKey(LogsKey))
-            output[LogsKey] = JsonSerializer.Serialize(data.History.Select(ToReactLog), _json);
+            output[LogsKey] = JsonSerializer.Serialize(data.History.Select(ToReactLog).ToArray(), PersistenceJsonContext.Default.ReactLogRecordArray);
         if (data.HiddenExerciseIds.Count > 0 || output.ContainsKey(HiddenExercisesKey))
-            output[HiddenExercisesKey] = JsonSerializer.Serialize(data.HiddenExerciseIds, _json);
+            output[HiddenExercisesKey] = JsonSerializer.Serialize(data.HiddenExerciseIds, PersistenceJsonContext.Default.IReadOnlyListString);
         var week = data.Programs.FirstOrDefault(program => program.Id == "react-week-plan");
         if (week is not null)
-            output[WeekPlanKey] = JsonSerializer.Serialize(week.Sessions.Select(session => session.Id), _json);
+            output[WeekPlanKey] = JsonSerializer.Serialize(week.Sessions.Select(session => session.Id).ToArray(), PersistenceJsonContext.Default.StringArray);
         return output;
     }
 
-    public string ExportBackup(PerformanceData data) => JsonSerializer.Serialize(data with { SchemaVersion = 1, ExportedAt = DateTimeOffset.UtcNow }, _json);
+    public string ExportBackup(PerformanceData data) => JsonSerializer.Serialize(data with { SchemaVersion = 1, ExportedAt = DateTimeOffset.UtcNow }, PersistenceJsonContext.Default.PerformanceData);
 
     public PerformanceData ImportBackup(string json)
     {
@@ -87,7 +86,7 @@ public sealed class ReactLocalStorageMigrationAdapter(ITrainingCatalog? catalog 
         RequireArray(root, "exercises");
         RequireArray(root, "history");
 
-        var data = JsonSerializer.Deserialize<PerformanceData>(json, _json)
+        var data = PersistenceJsonDefaults.Deserialize(json)
             ?? throw new JsonException("Sauvegarde vide ou invalide.");
         BackupValidation.ValidateNative(data);
         return data with { SchemaVersion = 1 };
@@ -242,8 +241,8 @@ public sealed class ReactLocalStorageMigrationAdapter(ITrainingCatalog? catalog 
 
     private static IReadOnlyList<string> ParseStringArray(string? json) => Array(json, out var value) ? value.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!).ToArray() : [];
     private static IReadOnlyList<TrainingSet> ParseSets(JsonElement value) => value.ValueKind == JsonValueKind.Array ? value.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object).Select(x => new TrainingSet { Weight = Text(x, "weight"), Reps = Text(x, "reps"), Rir = Text(x, "rir") }).ToArray() : [];
-    private static object ToReactExercise(Exercise x) => new { x.Id, x.Name, alt = x.AlternativeName, target = x.RepTarget, x.Rest, x.Sets, group = x.MuscleGroup, x.Link, x.Tags, gyms = x.Variants.Select(v => v.Gym).Distinct().ToArray(), gym = x.Variants.FirstOrDefault()?.Gym };
-    private static object ToReactLog(TrainingSessionLog x) => new { x.Id, date = x.Date.ToString("O", CultureInfo.InvariantCulture), sessionId = x.SessionId, name = x.Name, duration = x.DurationMinutes, entries = x.Exercises.ToDictionary(e => e.Gym is null ? e.ExerciseId : $"{e.ExerciseId}@@{e.Gym}", e => e.Sets.Select(s => new { s.Weight, s.Reps, s.Rir }).ToArray(), StringComparer.Ordinal) };
+    private static ReactExerciseRecord ToReactExercise(Exercise x) => new(x.Id, x.Name, x.AlternativeName, x.RepTarget, x.Rest, x.Sets, x.MuscleGroup, x.Link, x.Tags, x.Variants.Select(v => v.Gym).Distinct().ToArray(), x.Variants.FirstOrDefault()?.Gym);
+    private static ReactLogRecord ToReactLog(TrainingSessionLog x) => new(x.Id, x.Date.ToString("O", CultureInfo.InvariantCulture), x.SessionId, x.Name, x.DurationMinutes, x.Exercises.ToDictionary(e => e.Gym is null ? e.ExerciseId : $"{e.ExerciseId}@@{e.Gym}", e => e.Sets.Select(s => new ReactSetRecord(s.Weight, s.Reps, s.Rir)).ToArray(), StringComparer.Ordinal));
     private static (string Id, string? Gym) SplitId(string value) { var at = value.LastIndexOf("@@", StringComparison.Ordinal); return at < 0 ? (value, null) : (value[..at], value[(at + 2)..]); }
     private static bool Array(string? json, out JsonElement value) { value = default; try { using var doc = JsonDocument.Parse(json ?? ""); if (doc.RootElement.ValueKind != JsonValueKind.Array) return false; value = doc.RootElement.Clone(); return true; } catch (JsonException) { return false; } }
     private static bool Object(string? json, out JsonElement value) { value = default; try { using var doc = JsonDocument.Parse(json ?? ""); if (doc.RootElement.ValueKind != JsonValueKind.Object) return false; value = doc.RootElement.Clone(); return true; } catch (JsonException) { return false; } }
@@ -253,3 +252,8 @@ public sealed class ReactLocalStorageMigrationAdapter(ITrainingCatalog? catalog 
     private static int Number(JsonElement obj, string name, int fallback) => Property(obj, name, out var x) && x.TryGetInt32(out var n) ? n : fallback;
     private static List<string> TextArray(JsonElement obj, string name) => Property(obj, name, out var x) && x.ValueKind == JsonValueKind.Array ? x.EnumerateArray().Where(v => v.ValueKind == JsonValueKind.String).Select(v => v.GetString()!).ToList() : [];
 }
+
+// React PWA localStorage shapes written by Export. Property order and camelCase names are the wire format.
+internal sealed record ReactExerciseRecord(string Id, string Name, string? Alt, string Target, string Rest, int Sets, string Group, string? Link, IReadOnlyList<string> Tags, string[] Gyms, string? Gym);
+internal sealed record ReactLogRecord(string Id, string Date, string SessionId, string? Name, int Duration, Dictionary<string, ReactSetRecord[]> Entries);
+internal sealed record ReactSetRecord(string Weight, string Reps, string Rir);
