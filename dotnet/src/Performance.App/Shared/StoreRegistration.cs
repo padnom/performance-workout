@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Performance.App.Features.Exercises.State;
 using Performance.App.Features.History.State;
 using Performance.App.Features.Progress.State;
+using Performance.App.Features.Settings.State;
 using Performance.App.Shared.Data;
 using Performance.Application;
 
@@ -20,9 +21,10 @@ public static class StoreRegistration
             provider.GetRequiredService<WorkoutStateService>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
         services.TryAddSingleton<IHistoryGateway, WorkoutStateHistoryGateway>();
         services.TryAddSingleton<IExercisesGateway, WorkoutStateExercisesGateway>();
+        services.TryAddSingleton<ISettingsGateway, WorkoutStateSettingsGateway>();
         services.AddSingleton(provider =>
         {
-            var store = new AppStore().AddProgress(provider).AddHistory(provider).AddExercises(provider);
+            var store = new AppStore().AddProgress(provider).AddHistory(provider).AddExercises(provider).AddSettings(provider);
             // Kept alive by the store's subscription to the service, for the app's lifetime.
             _ = new PerformanceDataBridge(provider.GetRequiredService<WorkoutStateService>(), store);
             return store;

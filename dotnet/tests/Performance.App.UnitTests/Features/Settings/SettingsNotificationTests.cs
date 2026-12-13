@@ -1,3 +1,4 @@
+using Performance.App.Shared;
 using JetBrains.Annotations;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -89,6 +90,7 @@ public sealed class SettingsNotificationTests
             Context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
             Context.Services.AddTransient<ImportPerformanceBackupUseCase>();
             Context.Services.AddTransient<ExportPerformanceBackupUseCase>();
+            Context.Services.AddPerformanceStore();
         }
         public void Dispose() { Context.Dispose(); _coordinator.Dispose(); }
     }
