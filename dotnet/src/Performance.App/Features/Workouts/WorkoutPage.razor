@@ -1,4 +1,4 @@
-@page "/seance"
+@attribute [Route(WorkoutsRoutes.Page)]
 @implements IDisposable
 @using Performance.Application
 @using Performance.Domain.Exercises
@@ -55,7 +55,7 @@
         <button class="danger-button abandon-workout" disabled="@_busy" @onclick="() => _confirmation = Confirmation.Cancel">@T("Workout.Abandon")</button>
     </div>
 }
-@if (!_loading && Active is null) { <section class="panel empty-state"><h2>@T("Workout.NoneActive")</h2><a class="action-link" href="/">@T("Workout.BackHome")</a></section> }
+@if (!_loading && Active is null) { <section class="panel empty-state"><h2>@T("Workout.NoneActive")</h2><a class="action-link" href="@HomeRoutes.Page">@T("Workout.BackHome")</a></section> }
 @if (_historyOpen && Active is not null)
 {
     <div class="modal-backdrop"><section class="panel confirm-dialog workout-history-dialog" role="dialog" aria-modal="true" aria-labelledby="workout-history-title">
@@ -116,7 +116,7 @@
     {
         State.DataChanged += DataChanged;
         if (Services.GetService(typeof(AppNavigationService)) is AppNavigationService navigation) _backRegistration = navigation.RegisterBackHandler(HandleBackAsync, 10);
-        try { await State.InitializeAsync(); _pickerOpen = Navigation.Uri.Contains("ajouter=1", StringComparison.Ordinal) && Active is not null; }
+        try { await State.InitializeAsync(); _pickerOpen = new Uri(Navigation.Uri).Query.TrimStart('?').Split('&').Contains(WorkoutsRoutes.AddExerciseFlag) && Active is not null; }
         catch { _message = T("Workout.LoadFailed"); }
         finally { _loading = false; }
     }
@@ -165,7 +165,7 @@
         if (_confirmation == Confirmation.Remove && _removing is not null)
         { if (await RunAsync(() => State.RemoveExerciseAsync(_removing.Id))) _confirmation = Confirmation.None; return; }
         var success = await RunAsync(() => _confirmation == Confirmation.Finish ? State.FinishAsync() : State.CancelAsync());
-        if (success) Navigation.NavigateTo("/");
+        if (success) Navigation.NavigateTo(HomeRoutes.Page);
     }
     private async Task CompleteRestAsync(DateTimeOffset deadline)
     {
@@ -192,7 +192,7 @@
             else if (_pickerOpen) ClosePicker();
             else if (_historyOpen) _historyOpen = false;
             else if (_confirmation != Confirmation.None) _confirmation = Confirmation.None;
-            else Navigation.NavigateTo("/");
+            else Navigation.NavigateTo(HomeRoutes.Page);
             StateHasChanged();
         });
         return true;

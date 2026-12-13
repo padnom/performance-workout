@@ -144,7 +144,7 @@
             if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
             var free = _pending.Id == "free";
             _pending = null;
-            Navigation.NavigateTo(free ? "/seance?ajouter=1" : "/seance");
+            Navigation.NavigateTo(free ? WorkoutsRoutes.PageWithExercisePicker : WorkoutsRoutes.Page);
         }
         catch { _message = WorkoutUi.Error(null); }
         finally { _busy = false; }

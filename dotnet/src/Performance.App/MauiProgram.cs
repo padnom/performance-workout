@@ -41,6 +41,7 @@ public static class MauiProgram
             services.GetRequiredService<ITrainingCatalog>(), services.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<ISessionCategoriesClient, SessionCategoriesClient>();
         builder.Services.AddSingleton<ISessionsClient, SessionsClient>();
+        builder.Services.AddPerformanceStore();
         builder.Services.AddSingleton<IBackupFiles, MauiBackupFiles>();
         builder.Services.AddSingleton<IProgramFiles, MauiProgramFiles>();
         builder.Services.AddSingleton<IProgramPackageCodec, JsonProgramPackageCodec>();

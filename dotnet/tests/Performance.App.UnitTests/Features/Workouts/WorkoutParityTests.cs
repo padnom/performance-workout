@@ -32,7 +32,7 @@ public sealed class WorkoutParityTests : IDisposable
         _context.Services.AddSingleton(_state);
         _context.Services.AddSingleton<TimeProvider>(_clock);
         _context.Services.AddSingleton<IWorkoutFeedback>(_feedback);
-        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/seance");
+        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/workouts");
     }
 
     [Fact]
