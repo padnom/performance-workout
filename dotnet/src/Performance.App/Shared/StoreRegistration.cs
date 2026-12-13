@@ -4,7 +4,9 @@ using Performance.App.Features.Progress.State;
 using Performance.App.Shared.Data;
 using Performance.Application;
 
-namespace Performance.App.Shared.Store;
+using Performance.App.Shared.Store;
+
+namespace Performance.App.Shared;
 
 /// <summary>Registers the store with every migrated feature, explicitly (no assembly scanning, trim-safe).</summary>
 public static class StoreRegistration
@@ -15,12 +17,12 @@ public static class StoreRegistration
         services.TryAddSingleton<IProgressQueries, WorkoutStateProgressQueries>();
         services.AddSingleton(provider =>
         {
-            var store = new Store().AddProgress(provider);
+            var store = new AppStore().AddProgress(provider);
             // Kept alive by the store's subscription to the service, for the app's lifetime.
             _ = new PerformanceDataBridge(provider.GetRequiredService<WorkoutStateService>(), store);
             return store;
         });
-        services.AddSingleton<IDispatcher>(provider => provider.GetRequiredService<Store>());
+        services.AddSingleton<IActionDispatcher>(provider => provider.GetRequiredService<AppStore>());
         return services;
     }
 }

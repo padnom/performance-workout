@@ -9,7 +9,7 @@ using Xunit;
 
 namespace Performance.App.UnitTests.Shared.Store;
 
-[TestSubject(typeof(App.Shared.Store.Store))]
+[TestSubject(typeof(AppStore))]
 public sealed class StoreTests
 {
     private sealed record CounterState(int Count, string? Error = null);
@@ -27,7 +27,7 @@ public sealed class StoreTests
 
     private sealed class LoadEffect(Func<Task<int>> load) : Effect<Load>
     {
-        protected override async Task HandleAsync(Load action, IDispatcher dispatcher)
+        protected override async Task HandleAsync(Load action, IActionDispatcher dispatcher)
         {
             try { dispatcher.Dispatch(new Loaded(await load())); }
             catch (Exception exception) { dispatcher.Dispatch(new LoadFailed(exception.Message)); }
@@ -37,7 +37,7 @@ public sealed class StoreTests
     [Fact]
     public void Dispatch_RunsReducerAndNotifiesOnce()
     {
-        var store = new App.Shared.Store.Store().AddFeature(CounterFeature());
+        var store = new AppStore().AddFeature(CounterFeature());
         var state = store.Get<CounterState>();
         var notifications = 0;
         state.Changed += () => notifications++;
@@ -51,7 +51,7 @@ public sealed class StoreTests
     [Fact]
     public void Dispatch_UnchangedStateDoesNotNotify()
     {
-        var store = new App.Shared.Store.Store().AddFeature(CounterFeature());
+        var store = new AppStore().AddFeature(CounterFeature());
         var notifications = 0;
         store.Get<CounterState>().Changed += () => notifications++;
 
@@ -65,7 +65,7 @@ public sealed class StoreTests
     public async Task Effect_DispatchesResultActionAfterReducers()
     {
         var completion = new TaskCompletionSource<int>();
-        var store = new App.Shared.Store.Store().AddFeature(CounterFeature()).AddEffect(new LoadEffect(() => completion.Task));
+        var store = new AppStore().AddFeature(CounterFeature()).AddEffect(new LoadEffect(() => completion.Task));
 
         store.Dispatch(new Load());
         store.Get<CounterState>().Value.Count.ShouldBe(0);
@@ -78,7 +78,7 @@ public sealed class StoreTests
     [Fact]
     public void Effect_FailureBecomesAnAction()
     {
-        var store = new App.Shared.Store.Store().AddFeature(CounterFeature())
+        var store = new AppStore().AddFeature(CounterFeature())
             .AddEffect(new LoadEffect(() => Task.FromException<int>(new IOException("disk"))));
 
         store.Dispatch(new Load());
@@ -89,7 +89,7 @@ public sealed class StoreTests
     [Fact]
     public void Effect_UnhandledExceptionIsReportedAndStoreKeepsWorking()
     {
-        var store = new App.Shared.Store.Store().AddFeature(CounterFeature())
+        var store = new AppStore().AddFeature(CounterFeature())
             .AddEffect(new LoadEffect(() => throw new InvalidOperationException("sync")));
         var throwing = new ThrowingEffect();
         store.AddEffect(throwing);
@@ -105,13 +105,13 @@ public sealed class StoreTests
 
     private sealed class ThrowingEffect : Effect<Increment>
     {
-        protected override Task HandleAsync(Increment action, IDispatcher dispatcher) => throw new NotSupportedException();
+        protected override Task HandleAsync(Increment action, IActionDispatcher dispatcher) => throw new NotSupportedException();
     }
 
     [Fact]
     public void Dispatch_FromChangedHandlerIsQueuedNotReentrant()
     {
-        var store = new App.Shared.Store.Store().AddFeature(CounterFeature());
+        var store = new AppStore().AddFeature(CounterFeature());
         var state = store.Get<CounterState>();
         var seen = new List<int>();
         state.Changed += () =>
@@ -128,7 +128,7 @@ public sealed class StoreTests
     [Fact]
     public void Registration_RejectsDuplicatesAndUnknownFeatures()
     {
-        var store = new App.Shared.Store.Store().AddFeature(CounterFeature());
+        var store = new AppStore().AddFeature(CounterFeature());
 
         Should.Throw<InvalidOperationException>(() => store.AddFeature(CounterFeature()));
         Should.Throw<InvalidOperationException>(() => store.Get<string>());
@@ -168,7 +168,7 @@ public sealed class StoreTests
     public void StoreComponent_RendersStateAndUnsubscribesOnDispose()
     {
         using var context = new BunitContext();
-        var store = new App.Shared.Store.Store().AddFeature(CounterFeature());
+        var store = new AppStore().AddFeature(CounterFeature());
         context.Services.AddSingleton(store);
         var view = context.Render<CounterView>();
 

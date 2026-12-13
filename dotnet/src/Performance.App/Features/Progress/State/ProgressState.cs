@@ -28,7 +28,8 @@ public sealed record ProgressView(
     public string ExerciseName(string id) => Exercises.FirstOrDefault(exercise => exercise.Id == id)?.Name ?? id;
 }
 
-public sealed record ProgressState(LoadStatus Status, ProgressFilter Filter, string Search, ProgressView? View)
+/// <param name="Request">Bumped by every action that needs a reload; only the load answering the latest request is kept.</param>
+public sealed record ProgressState(LoadStatus Status, ProgressFilter Filter, string Search, ProgressView? View, int Request = 0)
 {
     public static readonly ProgressState Initial = new(LoadStatus.Idle, ProgressFilter.Default, "", null);
 }

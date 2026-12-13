@@ -10,7 +10,7 @@ public abstract class StoreComponent : ComponentBase, IDisposable
 {
     private readonly List<Action> _unsubscribe = [];
 
-    [Inject] protected Store Store { get; set; } = default!;
+    [Inject] protected AppStore Store { get; set; } = default!;
 
     protected void Dispatch(object action) => Store.Dispatch(action);
 

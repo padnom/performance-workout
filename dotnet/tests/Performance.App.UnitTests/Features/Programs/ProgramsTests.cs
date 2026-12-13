@@ -1,4 +1,4 @@
-using Performance.App.Shared.Store;
+using Performance.App.Shared;
 using JetBrains.Annotations;
 using Bunit;
 using Microsoft.AspNetCore.Components;

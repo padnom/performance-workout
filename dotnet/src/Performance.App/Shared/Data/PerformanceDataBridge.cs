@@ -10,9 +10,9 @@ namespace Performance.App.Shared.Data;
 public sealed class PerformanceDataBridge : IDisposable
 {
     private readonly WorkoutStateService _service;
-    private readonly IDispatcher _dispatcher;
+    private readonly IActionDispatcher _dispatcher;
 
-    public PerformanceDataBridge(WorkoutStateService service, IDispatcher dispatcher)
+    public PerformanceDataBridge(WorkoutStateService service, IActionDispatcher dispatcher)
     {
         _service = service;
         _dispatcher = dispatcher;

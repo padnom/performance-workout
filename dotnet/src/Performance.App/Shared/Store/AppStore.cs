@@ -1,7 +1,7 @@
 namespace Performance.App.Shared.Store;
 
 /// <summary>Sends an action to every reducer, then to every effect (NgRx <c>Store.dispatch</c>).</summary>
-public interface IDispatcher
+public interface IActionDispatcher
 {
     void Dispatch(object action);
 }
@@ -18,7 +18,7 @@ public interface IState<out TState>
 /// effects run side effects after reducers and dispatch new actions. Nothing is discovered by scanning,
 /// so the trimmed AOT APK keeps everything it needs without IL warnings.
 /// </summary>
-public sealed class Store : IDispatcher
+public sealed class AppStore : IActionDispatcher
 {
     private readonly Dictionary<Type, IFeatureSlot> _features = [];
     private readonly List<IEffect> _effects = [];
@@ -29,7 +29,7 @@ public sealed class Store : IDispatcher
     /// <summary>Raised when an effect throws; the store keeps running.</summary>
     public event Action<object, Exception>? EffectFailed;
 
-    public Store AddFeature<TState>(Feature<TState> feature) where TState : class
+    public AppStore AddFeature<TState>(Feature<TState> feature) where TState : class
     {
         ArgumentNullException.ThrowIfNull(feature);
         if (!_features.TryAdd(typeof(TState), new FeatureSlot<TState>(feature)))
@@ -37,7 +37,7 @@ public sealed class Store : IDispatcher
         return this;
     }
 
-    public Store AddEffect(IEffect effect)
+    public AppStore AddEffect(IEffect effect)
     {
         ArgumentNullException.ThrowIfNull(effect);
         _effects.Add(effect);
@@ -170,13 +170,13 @@ public sealed class Feature<TState>(string name, TState initialState) where TSta
 public interface IEffect
 {
     bool CanHandle(object action);
-    Task HandleAsync(object action, IDispatcher dispatcher);
+    Task HandleAsync(object action, IActionDispatcher dispatcher);
 }
 
 /// <summary>Effect for one action type, matched on the exact runtime type like reducers.</summary>
 public abstract class Effect<TAction> : IEffect
 {
     public bool CanHandle(object action) => action.GetType() == typeof(TAction);
-    public Task HandleAsync(object action, IDispatcher dispatcher) => HandleAsync((TAction)action, dispatcher);
-    protected abstract Task HandleAsync(TAction action, IDispatcher dispatcher);
+    public Task HandleAsync(object action, IActionDispatcher dispatcher) => HandleAsync((TAction)action, dispatcher);
+    protected abstract Task HandleAsync(TAction action, IActionDispatcher dispatcher);
 }

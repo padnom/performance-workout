@@ -1,4 +1,4 @@
-using Performance.App.Shared.Store;
+using Performance.App.Shared;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Performance.Application;

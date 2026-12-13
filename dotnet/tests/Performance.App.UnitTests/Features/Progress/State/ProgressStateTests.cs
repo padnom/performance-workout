@@ -26,7 +26,7 @@ public sealed class ProgressStateTests
         var loading = Reduce(ProgressState.Initial, new ProgressOpened());
         loading.Status.ShouldBe(LoadStatus.Loading);
 
-        var loaded = Reduce(loading, new ProgressLoaded(loading.Filter, View(loading.Filter)));
+        var loaded = Reduce(loading, new ProgressLoaded(loading.Request, View(loading.Filter)));
         Reduce(loaded, new ProgressOpened()).ShouldBeSameAs(loaded);
     }
 
@@ -34,15 +34,27 @@ public sealed class ProgressStateTests
     public void Loaded_KeepsResolvedChoicesAndIgnoresAStaleFilter()
     {
         var state = Reduce(ProgressState.Initial, new ProgressOpened());
-        var stale = state.Filter;
+        var stale = state.Request;
         state = Reduce(state, new ProgressGymChanged("Basic-Fit"));
 
-        Reduce(state, new ProgressLoaded(stale, View(stale))).ShouldBeSameAs(state);
+        Reduce(state, new ProgressLoaded(stale, View(state.Filter))).ShouldBeSameAs(state);
         Reduce(state, new ProgressLoadFailed(stale)).ShouldBeSameAs(state);
 
-        var loaded = Reduce(state, new ProgressLoaded(state.Filter, View(state.Filter)));
+        var loaded = Reduce(state, new ProgressLoaded(state.Request, View(state.Filter)));
         loaded.Status.ShouldBe(LoadStatus.Loaded);
         loaded.Filter.ShouldBe(new ProgressFilter("Basic-Fit", "bench", "One Air"));
+    }
+
+    [Fact]
+    public void Loaded_FromAnEarlierSaveIsIgnoredWhenALaterSaveReloads()
+    {
+        var state = Reduce(ProgressState.Initial, new ProgressOpened(), new PerformanceDataChanged());
+        var first = state.Request;
+        state = Reduce(state, new PerformanceDataChanged());
+
+        // Same filter, but the first load finishing last must not overwrite the second one.
+        var second = Reduce(state, new ProgressLoaded(state.Request, View(state.Filter)));
+        Reduce(second, new ProgressLoaded(first, View(state.Filter with { Gym = "stale" }))).ShouldBeSameAs(second);
     }
 
     [Fact]
@@ -80,10 +92,10 @@ public sealed class ProgressStateTests
         }
     }
 
-    private static (App.Shared.Store.Store Store, FakeQueries Queries) CreateStore()
+    private static (AppStore Store, FakeQueries Queries) CreateStore()
     {
         var queries = new FakeQueries();
-        var store = new App.Shared.Store.Store().AddFeature(ProgressReducers.Create());
+        var store = new AppStore().AddFeature(ProgressReducers.Create());
         store.AddEffect(new LoadProgressEffect(store.Get<ProgressState>(), queries));
         return (store, queries);
     }

@@ -3,7 +3,7 @@ using Performance.App.Shared.Store;
 using Shouldly;
 using Xunit;
 namespace Performance.App.UnitTests.Shared.Store;
-[TestSubject(typeof(App.Shared.Store.Store))]
+[TestSubject(typeof(AppStore))]
 public sealed class StoreRecoveryTests
 {
     private sealed record S(int N);
@@ -12,7 +12,7 @@ public sealed class StoreRecoveryTests
     [Fact]
     public void StoreRecoversAfterReducerThrows()
     {
-        var store = new App.Shared.Store.Store().AddFeature(new Feature<S>("s", new S(0))
+        var store = new AppStore().AddFeature(new Feature<S>("s", new S(0))
             .On<Boom>((_, _) => throw new InvalidOperationException("x"))
             .On<Inc>((s, _) => s with { N = s.N + 1 }));
         Should.Throw<InvalidOperationException>(() => store.Dispatch(new Boom()));
@@ -22,7 +22,7 @@ public sealed class StoreRecoveryTests
     [Fact]
     public void ChangedHandlerThrowingDoesNotWedgeStore()
     {
-        var store = new App.Shared.Store.Store().AddFeature(new Feature<S>("s", new S(0)).On<Inc>((s, _) => s with { N = s.N + 1 }));
+        var store = new AppStore().AddFeature(new Feature<S>("s", new S(0)).On<Inc>((s, _) => s with { N = s.N + 1 }));
         var first = true;
         store.Get<S>().Changed += () => { if (first) { first = false; throw new InvalidOperationException(); } };
         Should.Throw<InvalidOperationException>(() => store.Dispatch(new Inc()));
@@ -35,13 +35,13 @@ public sealed class StoreRecoveryTests
     private sealed class CountingEffect : Effect<Inc2>
     {
         public int Runs;
-        protected override Task HandleAsync(Inc2 action, IDispatcher dispatcher) { Runs++; return Task.CompletedTask; }
+        protected override Task HandleAsync(Inc2 action, IActionDispatcher dispatcher) { Runs++; return Task.CompletedTask; }
     }
     [Fact]
     public void EffectsAndReducersMatchTheExactActionType()
     {
         var effect = new CountingEffect();
-        var store = new App.Shared.Store.Store().AddFeature(new Feature<S>("s", new S(0)).On<Inc2>((s, _) => s with { N = s.N + 1 }))
+        var store = new AppStore().AddFeature(new Feature<S>("s", new S(0)).On<Inc2>((s, _) => s with { N = s.N + 1 }))
             .AddEffect(effect);
         store.Dispatch(new Derived());
         store.Dispatch(new Inc2());
@@ -52,7 +52,7 @@ public sealed class StoreRecoveryTests
     public void ThrowingSubscriberStillRunsEffects()
     {
         var effect = new CountingEffect();
-        var store = new App.Shared.Store.Store().AddFeature(new Feature<S>("s", new S(0)).On<Inc2>((s, _) => s with { N = s.N + 1 }))
+        var store = new AppStore().AddFeature(new Feature<S>("s", new S(0)).On<Inc2>((s, _) => s with { N = s.N + 1 }))
             .AddEffect(effect);
         store.Get<S>().Changed += () => throw new InvalidOperationException();
         Should.Throw<InvalidOperationException>(() => store.Dispatch(new Inc2()));
@@ -69,7 +69,7 @@ public sealed class StoreAtomicityTests
     [Fact]
     public void ThrowingReducerLeavesEveryFeatureUnchanged()
     {
-        var store = new App.Shared.Store.Store()
+        var store = new AppStore()
             .AddFeature(new Feature<A>("a", new A(0)).On<Go>((s, _) => s with { N = 1 }))
             .AddFeature(new Feature<B>("b", new B(0)).On<Go>((_, _) => throw new InvalidOperationException()));
         var notified = false;
@@ -84,7 +84,7 @@ public sealed class StoreAtomicityTests
     [Fact]
     public void ThrowingSubscriberDoesNotSkipTheOthers()
     {
-        var store = new App.Shared.Store.Store()
+        var store = new AppStore()
             .AddFeature(new Feature<A>("a", new A(0)).On<Go>((s, _) => s with { N = 1 }))
             .AddFeature(new Feature<B>("b", new B(0)).On<Go>((s, _) => s with { N = 1 }));
         var seen = new List<string>();

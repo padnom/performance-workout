@@ -1,5 +1,4 @@
 using Microsoft.Extensions.Logging;
-using Performance.App.Shared.Store;
 using Performance.Application;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
