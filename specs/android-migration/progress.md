@@ -177,3 +177,30 @@
 - Release 1.2.1/code 5 build succeeded in AOT/trimming mode, with the same eight pre-existing IL2026 warnings in personal persistence/migration and no new favorite serializer warning. Package version, public certificate fingerprint, both ABIs, embedded UI and AOT payload pass the verifier. APK: **30,923,371 bytes**, SHA-256 **9e152135bba444b29e7e7ad317a93c0535598e34ba7b2c43f214ac99e19796f4**.
 - API 36 emulator updated with install-r from 1.2.0; standalone startup/dashboard passed with no app crash. Its synthetic private data file was byte-identical before/after: SHA-256 **c6d0807319817266efd03ef64e216ba4dc950174d4b14429b8469eee519907f0**. The small-screen native Programmes page shows Create/Favorites; editor text input, internal scrolling and sticky action buttons were inspected. Physical-phone behavior and GitHub delivery remain pending; no public download link or remote upload was created.
 - Actual Release editor flow then created a synthetic Programme-test with one exercise in 4×10/90 s and Favorite checked. The native JSON contains its regenerated ID, planned values and personal favorite setting; earlier workout, week and history are semantically unchanged. Force-stop/relaunch and navigation to Programs show the same favorited program and star. The screenshot is saved in ignored outputs; the test AVD is shut down after verification.
+
+## 2026-12-13 — Catch-up: releases 1.3.0 to 1.12.0
+
+This entry back-fills work that shipped after 1.2.1 but was only recorded in commits, release notes
+(`dotnet/src/Performance.Application/ReleaseNotes.cs`) and GitHub releases. It records what shipped, not fresh test runs.
+
+- Delivery changed: work now lands on GitHub `main` (directly, then through PRs from `ccr-*` branches). `android.yml` runs
+  the tests, builds the AOT Release APK, runs the emulator smoke test and publishes tagged `android-vX.Y.Z` releases used
+  by the in-app updater. The October 403 push blocker is gone, so T-24 is closed.
+- 1.3.0/code 6 (2026-10-17, `7647311`, T-34): single-session export/import and builder, WhatsApp share intents. No GitHub
+  release was tagged for 1.3.0; it first shipped to devices inside 1.4.0.
+- 1.4.0/code 7 (2026-11-15, T-35): in-app update from GitHub releases, gym themes and logos; CI release publishing.
+- 1.5.0/code 8 (2026-11-18, T-36): replay a session from history; C# release tool replaces the Python release checks.
+- 1.5.1/code 9 (2026-11-18, T-37): "Nouveautés" window shown once after an update.
+- 1.5.2/code 10 (2026-11-18, T-38): gym/theme switch from the header button.
+- 1.6.0/code 11 (2026-11-21, T-39): Programs becomes a session library with a ⋯ menu, planned week hidden (data kept),
+  add/remove sets during a workout, muscles from tags only.
+- 1.7.0/code 12 (2026-11-21, T-40): English interface and clearer library variants.
+- 1.8.0/code 13 (2026-11-24, T-41): favorite sessions instead of favorite programs.
+- 1.9.0/code 14 (2026-11-25, T-42): rename your own sessions.
+- 1.10.0/code 15 (2026-11-25, T-43): compact icon buttons, short history cards.
+- 1.10.1/code 16 (2026-11-25, T-44): shared files open in the app's own task, not inside WhatsApp.
+- 1.10.2/code 17 (2026-11-29, T-45): Home weekly count runs Monday to Sunday.
+- 1.11.0/code 18 (2026-12-01, PR #1, T-46): reorder exercises in a workout; replace-by-create keeps position.
+- 1.12.0/code 19 (2026-12-13, PR #2, T-47): session categories, exercise history dialog, compact exercise card.
+- Still open: T-07 physical-phone/WebView checks (the feature specs since 1.3.0 also list Android device QA as pending),
+  and the IL2026 trimming warnings from reflection-based persistence/migration (eight at 1.2.1, not recounted here).
