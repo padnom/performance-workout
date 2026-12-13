@@ -2,6 +2,7 @@ using Performance.Infrastructure.Backup;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Performance.Application;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.Infrastructure.Persistence;
 

@@ -6,6 +6,7 @@ using Shouldly;
 using Xunit;
 using Performance.App.Diagnostics;
 using Performance.App.Features.Workouts.Rest;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.App.UnitTests.Features.Workouts.Rest;
 

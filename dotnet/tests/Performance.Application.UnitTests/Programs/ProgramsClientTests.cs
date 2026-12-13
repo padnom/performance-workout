@@ -7,6 +7,7 @@ using Performance.Application.Sessions.Favorites;
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 using Shouldly;
+using Performance.Application.Programs.Sharing;
 
 namespace Performance.Application.UnitTests.Programs;
 

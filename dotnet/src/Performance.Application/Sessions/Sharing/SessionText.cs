@@ -1,6 +1,7 @@
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
-namespace Performance.Application;
+using Performance.Application.Settings;
+namespace Performance.Application.Sessions.Sharing;
 
 /// <summary>Plain-text summary of a workout to share, e.g. on WhatsApp, in the display language.</summary>
 public static class SessionText

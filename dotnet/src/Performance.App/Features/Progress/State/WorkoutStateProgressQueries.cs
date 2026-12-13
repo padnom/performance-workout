@@ -1,5 +1,6 @@
 using Performance.App.Features.Workouts;
 using Performance.Application;
+using Performance.Application.Progress;
 
 namespace Performance.App.Features.Progress.State;
 

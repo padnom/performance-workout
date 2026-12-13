@@ -1,7 +1,7 @@
 using Performance.Domain.Exercises;
 using Performance.Domain.History;
 using Performance.Domain.Programs;
-namespace Performance.Application;
+namespace Performance.Application.Sessions.Sharing;
 
 public static class SessionExport
 {

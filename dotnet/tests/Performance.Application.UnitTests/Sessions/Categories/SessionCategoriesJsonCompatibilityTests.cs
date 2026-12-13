@@ -3,6 +3,8 @@ using Performance.Application.Sessions.Categories;
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 using Shouldly;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Settings;
 
 namespace Performance.Application.UnitTests.Sessions.Categories;
 

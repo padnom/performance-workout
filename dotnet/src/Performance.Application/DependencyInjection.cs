@@ -7,6 +7,10 @@ using Performance.Application.Sessions;
 using Performance.Application.Sessions.Categories;
 using Performance.Application.Settings;
 using Performance.Application.Workouts;
+using Performance.Application.Backup;
+using Performance.Application.Programs.Sharing;
+using Performance.Application.Sessions.Sharing;
+using Performance.Application.Sharing;
 
 namespace Performance.Application;
 
@@ -46,8 +50,8 @@ public static class DependencyInjection
             provider.GetRequiredService<IProgramPackageCodec>(), provider.GetRequiredService<ISessionPackageCodec>()));
         services.AddTransient(provider => new LoadPerformanceDataUseCase(provider.GetRequiredService<IPerformanceDataRepository>()));
         services.AddTransient(provider => new SavePerformanceDataUseCase(provider.GetRequiredService<IPerformanceDataRepository>()));
-        services.AddTransient(provider => new ImportPerformanceBackupUseCase(provider.GetRequiredService<IReactLocalStorageAdapter>()));
-        services.AddTransient(provider => new ExportPerformanceBackupUseCase(provider.GetRequiredService<IReactLocalStorageAdapter>()));
+        services.AddTransient(provider => new ImportPerformanceBackupUseCase(provider.GetRequiredService<IBackupCodec>()));
+        services.AddTransient(provider => new ExportPerformanceBackupUseCase(provider.GetRequiredService<IBackupCodec>()));
         return services;
     }
 }

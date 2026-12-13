@@ -14,6 +14,7 @@ using Xunit;
 using Performance.App.Features.Home;
 using Performance.App.Features.Workouts.Rest;
 using Performance.App.Shared.Layout;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.App.UnitTests.Features.Home;
 

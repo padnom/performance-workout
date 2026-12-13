@@ -7,6 +7,7 @@ using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Persistence;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.Infrastructure.UnitTests;
 

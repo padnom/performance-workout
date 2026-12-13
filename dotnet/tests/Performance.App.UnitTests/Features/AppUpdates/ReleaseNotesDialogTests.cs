@@ -8,6 +8,8 @@ using Shouldly;
 using Xunit;
 using Performance.App.Features.AppUpdates;
 using Performance.App.Shared.Layout;
+using Performance.Application.Common.Persistence;
+using Performance.Application.AppUpdates;
 
 namespace Performance.App.UnitTests.Features.AppUpdates;
 

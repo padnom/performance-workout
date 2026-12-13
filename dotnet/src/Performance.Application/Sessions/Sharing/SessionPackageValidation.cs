@@ -1,4 +1,6 @@
-namespace Performance.Application;
+using Performance.Application.Programs.Sharing;
+
+namespace Performance.Application.Sessions.Sharing;
 
 public static class SessionPackageValidation
 {

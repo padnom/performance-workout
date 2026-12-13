@@ -5,6 +5,7 @@ using Performance.Domain.History;
 using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 using static Performance.Application.Programs.Authoring.ProgramAuthoringRules;
+using Performance.Application.History;
 
 namespace Performance.Application.Workouts;
 

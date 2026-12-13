@@ -1,6 +1,8 @@
 using System.Text.Json;
+using Performance.Application.Programs.Sharing;
+using Performance.Application.Sessions.Sharing;
 
-namespace Performance.Application;
+namespace Performance.Application.Sharing;
 
 public abstract record SharedFile;
 

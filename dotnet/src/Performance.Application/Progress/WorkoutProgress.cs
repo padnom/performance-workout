@@ -4,7 +4,8 @@ using Performance.Domain.Exercises;
 using Performance.Domain.History;
 using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
-namespace Performance.Application;
+using Performance.Application.Workouts;
+namespace Performance.Application.Progress;
 
 public sealed record ProgressCount(string Name, int Count);
 

@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace Performance.Application;
+namespace Performance.Application.AppUpdates;
 
 /// <summary>A published Android build that can replace the installed application.</summary>
 public sealed record AppRelease(Version Version, Uri ApkUri, string? Sha256, long Size, string Notes);

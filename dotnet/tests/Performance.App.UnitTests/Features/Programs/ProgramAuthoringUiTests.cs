@@ -11,6 +11,8 @@ using Xunit;
 using Performance.App.Features.Programs;
 using Performance.App.Features.Workouts.Rest;
 using Performance.App.Shared;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Programs.Sharing;
 
 namespace Performance.App.UnitTests.Features.Programs;
 

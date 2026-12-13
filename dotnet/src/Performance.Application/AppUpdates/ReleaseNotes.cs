@@ -1,6 +1,7 @@
 using System.Text;
+using Performance.Application.Settings;
 
-namespace Performance.Application;
+namespace Performance.Application.AppUpdates;
 
 /// <summary>User-facing notes of one published Android version, shown once after the update.</summary>
 public sealed record ReleaseNote(Version Version, IReadOnlyList<string> Items, IReadOnlyList<string>? EnglishItems = null)

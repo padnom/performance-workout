@@ -10,6 +10,7 @@ using Performance.Infrastructure.Exercises;
 using Shouldly;
 using Xunit;
 using Performance.App.Features.History;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.App.UnitTests.Features.History;
 

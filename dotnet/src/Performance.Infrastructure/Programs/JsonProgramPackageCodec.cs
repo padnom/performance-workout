@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Performance.Application;
+using Performance.Application.Programs.Sharing;
 
 namespace Performance.Infrastructure.Programs;
 

@@ -7,10 +7,11 @@ using Performance.Domain.Exercises;
 using Performance.Domain.History;
 using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
+using Performance.Application.Backup;
 namespace Performance.Infrastructure.Backup;
 
 /// <summary>Compatibility bridge for the React PWA's known localStorage keys plus opaque preservation of unknown keys.</summary>
-public sealed class ReactLocalStorageMigrationAdapter(ITrainingCatalog? catalog = null) : IReactLocalStorageAdapter
+public sealed class ReactLocalStorageMigrationAdapter(ITrainingCatalog? catalog = null) : IBackupCodec
 {
     public const string LogsKey = "jo-strength-logs";
     public const string ActiveKey = "jo-strength-active";

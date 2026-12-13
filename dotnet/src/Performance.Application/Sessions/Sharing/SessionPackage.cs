@@ -1,6 +1,6 @@
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
-namespace Performance.Application;
+namespace Performance.Application.Sessions.Sharing;
 
 /// <summary>Shareable single-session structure. Loads, repetitions and effort are deliberately absent.</summary>
 public sealed record SessionPackage

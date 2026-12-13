@@ -1,5 +1,7 @@
 using Performance.App.Shared.Store;
 using Performance.Application;
+using Performance.Application.History;
+using Performance.Application.Progress;
 
 namespace Performance.App.Features.Progress.State;
 
