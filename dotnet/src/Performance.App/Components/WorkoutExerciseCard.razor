@@ -11,6 +11,13 @@
         </div>
         <button class="secondary-button collapse-exercise" disabled="@_busy" aria-expanded="@(_collapsed ? "false" : "true")" aria-label="@T(_collapsed ? "ExerciseCard.Expand" : "ExerciseCard.Collapse", Exercise.Name)" @onclick="() => _collapsed = !_collapsed">@(_collapsed ? "⌄" : "⌃")</button>
     </div>
+    <div class="exercise-toolbar" role="group" aria-label="@T("ExerciseCard.ActionsLabel", Exercise.Name)">
+        <button class="icon-button move-exercise-up" disabled="@(_busy || IsFirst)" aria-label="@T("ExerciseCard.MoveUpLabel", Exercise.Name)" title="@T("ExerciseCard.MoveUpLabel", Exercise.Name)" @onclick="() => MoveAsync(-1)"><Icon Name="arrow-up" /></button>
+        <button class="icon-button move-exercise-down" disabled="@(_busy || IsLast)" aria-label="@T("ExerciseCard.MoveDownLabel", Exercise.Name)" title="@T("ExerciseCard.MoveDownLabel", Exercise.Name)" @onclick="() => MoveAsync(1)"><Icon Name="arrow-down" /></button>
+        <button class="icon-button replace-exercise" disabled="@_busy" aria-label="@T("ExerciseCard.Replace", Exercise.Name)" title="@T("ExerciseCard.Replace", Exercise.Name)" @onclick="() => Replace.InvokeAsync(Exercise)"><Icon Name="replace" /></button>
+        <button class="icon-button edit-exercise" disabled="@_busy" aria-label="@T("ExerciseCard.Edit", Exercise.Name)" title="@T("ExerciseCard.Edit", Exercise.Name)" @onclick="() => Edit.InvokeAsync(Exercise)"><Icon Name="pencil" /></button>
+        <button class="icon-button is-danger remove-exercise" disabled="@_busy" aria-label="@T("ExerciseCard.Remove", Exercise.Name)" title="@T("ExerciseCard.Remove", Exercise.Name)" @onclick="() => Remove.InvokeAsync(Exercise)"><Icon Name="trash" /></button>
+    </div>
     <p class="muted exercise-completion">@T("ExerciseCard.Completion", Rows.Count(WorkoutUi.IsWorkoutSetCompleted), Rows.Count)</p>
     @if (!_collapsed)
     {
@@ -60,21 +67,14 @@
         </div>
     }
     <div class="exercise-rest-controls">
-        <label>@T("ExerciseCard.Rest")<select aria-label="@T("ExerciseCard.RestDurationLabel", Exercise.Name)" value="@RestSeconds" disabled="@_busy" @onchange="ChangeRestAsync">
+        <select class="rest-select" aria-label="@T("ExerciseCard.RestDurationLabel", Exercise.Name)" value="@RestSeconds" disabled="@_busy" @onchange="ChangeRestAsync">
             @foreach (var seconds in RestOptions) { <option value="@seconds">@FormatDuration(seconds)</option> }
-        </select></label>
-        <button class="secondary-button rest-button" disabled="@_busy" @onclick="() => RunAsync(() => State.StartRestAsync(Exercise.Id))">@T("ExerciseCard.StartRest")</button>
-    </div>
-    @if (!string.IsNullOrWhiteSpace(Exercise.Link) && Uri.TryCreate(Exercise.Link, UriKind.Absolute, out var link) && (link.Scheme == "https" || link.Scheme == "http"))
-    {
-        <a class="action-link" href="@Exercise.Link" target="_blank" rel="noopener noreferrer">@T("ExerciseCard.SeeMovement")</a>
-    }
-    <div class="exercise-actions">
-        <button class="secondary-button move-exercise-up" disabled="@(_busy || IsFirst)" aria-label="@T("ExerciseCard.MoveUpLabel", Exercise.Name)" @onclick="() => MoveAsync(-1)">↑</button>
-        <button class="secondary-button move-exercise-down" disabled="@(_busy || IsLast)" aria-label="@T("ExerciseCard.MoveDownLabel", Exercise.Name)" @onclick="() => MoveAsync(1)">↓</button>
-        <button class="secondary-button replace-exercise" disabled="@_busy" @onclick="() => Replace.InvokeAsync(Exercise)">↻ @T("ExerciseCard.Replace")</button>
-        <button class="secondary-button edit-exercise" disabled="@_busy" @onclick="() => Edit.InvokeAsync(Exercise)">✎ @T("ExerciseCard.Edit")</button>
-        <button class="danger-button remove-exercise" disabled="@_busy" @onclick="() => Remove.InvokeAsync(Exercise)">@T("ExerciseCard.Remove")</button>
+        </select>
+        <button class="secondary-button rest-button" disabled="@_busy" @onclick="() => RunAsync(() => State.StartRestAsync(Exercise.Id))"><Icon Name="timer" /> @T("ExerciseCard.StartRest")</button>
+        @if (!string.IsNullOrWhiteSpace(Exercise.Link) && Uri.TryCreate(Exercise.Link, UriKind.Absolute, out var link) && (link.Scheme == "https" || link.Scheme == "http"))
+        {
+            <a class="icon-button movement-link" href="@Exercise.Link" target="_blank" rel="noopener noreferrer" aria-label="@T("ExerciseCard.SeeMovement", Exercise.Name)" title="@T("ExerciseCard.SeeMovement", Exercise.Name)"><Icon Name="video" /></a>
+        }
     </div>
     }
 </article>

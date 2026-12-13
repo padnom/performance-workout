@@ -63,33 +63,34 @@
   <data name="Error.UnknownProgram" xml:space="preserve"><value>Ce programme n’est plus disponible.</value></data>
   <data name="Error.UnknownSession" xml:space="preserve"><value>Cette séance n’est plus disponible.</value></data>
   <data name="ExerciseCard.Add30Label" xml:space="preserve"><value>Ajouter 30 secondes {0}</value></data>
+  <data name="ExerciseCard.ActionsLabel" xml:space="preserve"><value>Actions pour {0}</value></data>
   <data name="ExerciseCard.AddSet" xml:space="preserve"><value>Ajouter une série</value></data>
   <data name="ExerciseCard.AddSetLabel" xml:space="preserve"><value>Ajouter une série {0}</value></data>
   <data name="ExerciseCard.Alternative" xml:space="preserve"><value>Alternative : {0}</value></data>
   <data name="ExerciseCard.Collapse" xml:space="preserve"><value>Réduire {0}</value></data>
   <data name="ExerciseCard.Completion" xml:space="preserve"><value>{0} / {1} séries renseignées</value></data>
-  <data name="ExerciseCard.Edit" xml:space="preserve"><value>Modifier</value></data>
+  <data name="ExerciseCard.Edit" xml:space="preserve"><value>Modifier {0}</value></data>
   <data name="ExerciseCard.Expand" xml:space="preserve"><value>Développer {0}</value></data>
   <data name="ExerciseCard.Eyebrow" xml:space="preserve"><value>EXERCICE {0}</value></data>
   <data name="ExerciseCard.Gym" xml:space="preserve"><value>Salle</value></data>
   <data name="ExerciseCard.GymOf" xml:space="preserve"><value>Salle de {0}</value></data>
   <data name="ExerciseCard.GymRecord" xml:space="preserve"><value>Record dans cette salle</value></data>
-  <data name="ExerciseCard.LastCol" xml:space="preserve"><value>Dernière</value></data>
+  <data name="ExerciseCard.LastCol" xml:space="preserve"><value>Préc.</value></data>
   <data name="ExerciseCard.LastWorkouts" xml:space="preserve"><value>Dernières séances · {0}</value></data>
   <data name="ExerciseCard.MoveDownLabel" xml:space="preserve"><value>Descendre {0}</value></data>
   <data name="ExerciseCard.MoveUpLabel" xml:space="preserve"><value>Monter {0}</value></data>
-  <data name="ExerciseCard.Remove" xml:space="preserve"><value>Retirer</value></data>
+  <data name="ExerciseCard.Remove" xml:space="preserve"><value>Retirer {0}</value></data>
   <data name="ExerciseCard.RemoveSetLabel" xml:space="preserve"><value>Supprimer la série {0} {1}</value></data>
-  <data name="ExerciseCard.Replace" xml:space="preserve"><value>Remplacer</value></data>
+  <data name="ExerciseCard.Replace" xml:space="preserve"><value>Remplacer {0}</value></data>
   <data name="ExerciseCard.RepsCol" xml:space="preserve"><value>Reps</value></data>
   <data name="ExerciseCard.RepsLabel" xml:space="preserve"><value>Répétitions série {0} {1}</value></data>
   <data name="ExerciseCard.Rest" xml:space="preserve"><value>Repos</value></data>
   <data name="ExerciseCard.RestDurationLabel" xml:space="preserve"><value>Durée de repos {0}</value></data>
-  <data name="ExerciseCard.SeeMovement" xml:space="preserve"><value>Voir le mouvement ↗</value></data>
-  <data name="ExerciseCard.SetCol" xml:space="preserve"><value>Série</value></data>
+  <data name="ExerciseCard.SeeMovement" xml:space="preserve"><value>Voir le mouvement de {0}</value></data>
+  <data name="ExerciseCard.SetCol" xml:space="preserve"><value>#</value></data>
   <data name="ExerciseCard.SetDone" xml:space="preserve"><value>Série renseignée</value></data>
   <data name="ExerciseCard.SetTodo" xml:space="preserve"><value>Série à renseigner</value></data>
-  <data name="ExerciseCard.StartRest" xml:space="preserve"><value>Démarrer le repos</value></data>
+  <data name="ExerciseCard.StartRest" xml:space="preserve"><value>Lancer le repos</value></data>
   <data name="ExerciseCard.StopTimerLabel" xml:space="preserve"><value>Arrêter le timer {0}</value></data>
   <data name="ExerciseCard.Summary" xml:space="preserve"><value>{0} · {1} · repos {2}</value></data>
   <data name="ExerciseCard.WeightLabel" xml:space="preserve"><value>Charge série {0} {1}</value></data>
