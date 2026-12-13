@@ -1,50 +1,45 @@
 namespace Performance.Application.Common.Functional;
 
+/// <summary>The success case of a <see cref="Result{T}"/>.</summary>
+public readonly record struct Ok<T>(T Value);
+
 /// <summary>
-/// Either a value or an <see cref="Error"/>, in the style of the Vonage .NET SDK. Chain with
-/// <see cref="Map{TResult}"/>, <see cref="Bind{TResult}"/> and <see cref="Match{TResult}"/> instead of unwrapping.
-/// Written so it can later become a C# 15 <c>union</c> without changing its callers.
+/// Either a value (<see cref="Ok{T}"/>) or an <see cref="Error"/>, as a C# 15 <c>union</c>, in the style of the Vonage .NET SDK.
+/// Chain with <see cref="Map{TResult}"/>, <see cref="Bind{TResult}"/> and <see cref="Match{TResult}"/>, or switch on the cases:
+/// <c>result switch { Ok&lt;T&gt; ok =&gt; …, Error error =&gt; … }</c>.
 /// </summary>
-public readonly struct Result<T>
+public union Result<T>(Ok<T>, Error)
 {
-    private readonly T? _value;
-    private readonly Error? _error;
-    private readonly bool _isSuccess;
-
-    private Result(T value) { _value = value; _error = null; _isSuccess = true; }
-    private Result(Error error) { _value = default; _error = error ?? throw new ArgumentNullException(nameof(error)); _isSuccess = false; }
-
     /// <summary>False for <c>default(Result&lt;T&gt;)</c>: an uninitialised result is a failure, never a silent success.</summary>
-    public bool IsSuccess => _isSuccess;
+    public bool IsSuccess => this is Ok<T>;
     public bool IsFailure => !IsSuccess;
 
-    private Error Error => _error ?? Errors.Uninitialized;
+    private Error Error => this is Error error ? error : Errors.Uninitialized;
 
-    public static Result<T> Success(T value) => new(value);
-    public static Result<T> Failure(Error error) => new(error);
+    public static Result<T> Success(T value) => new Ok<T>(value);
+    public static Result<T> Failure(Error error) => error ?? throw new ArgumentNullException(nameof(error));
 
-    public static implicit operator Result<T>(T value) => Success(value);
-    public static implicit operator Result<T>(Error error) => Failure(error);
+    public static implicit operator Result<T>(T value) => new Ok<T>(value);
 
     public TResult Match<TResult>(Func<T, TResult> success, Func<Error, TResult> failure) =>
-        IsSuccess ? success(_value!) : failure(Error);
+        this is Ok<T> ok ? success(ok.Value) : failure(Error);
 
     public Result<TResult> Map<TResult>(Func<T, TResult> map) =>
-        IsSuccess ? Result<TResult>.Success(map(_value!)) : Result<TResult>.Failure(Error);
+        this is Ok<T> ok ? new Ok<TResult>(map(ok.Value)) : Error;
 
     public Result<TResult> Bind<TResult>(Func<T, Result<TResult>> bind) =>
-        IsSuccess ? bind(_value!) : Result<TResult>.Failure(Error);
+        this is Ok<T> ok ? bind(ok.Value) : Error;
 
     public async Task<Result<TResult>> BindAsync<TResult>(Func<T, Task<Result<TResult>>> bind) =>
-        IsSuccess ? await bind(_value!).ConfigureAwait(false) : Result<TResult>.Failure(Error);
+        this is Ok<T> ok ? await bind(ok.Value).ConfigureAwait(false) : Error;
 
     /// <summary>Keeps the value when <paramref name="predicate"/> holds, otherwise fails with <paramref name="error"/>.</summary>
     public Result<T> Ensure(Func<T, bool> predicate, Error error) =>
-        IsSuccess && !predicate(_value!) ? Failure(error) : this;
+        this is Ok<T> ok && !predicate(ok.Value) ? error : this;
 
     public Result<T> IfSuccess(Action<T> action)
     {
-        if (IsSuccess) action(_value!);
+        if (this is Ok<T> ok) action(ok.Value);
         return this;
     }
 
@@ -54,7 +49,7 @@ public readonly struct Result<T>
         return this;
     }
 
-    public override string ToString() => IsSuccess ? $"Success({_value})" : $"Failure({Error})";
+    public override string ToString() => this is Ok<T> ok ? $"Success({ok.Value})" : $"Failure({Error})";
 }
 
 public static class Result
