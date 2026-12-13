@@ -5,19 +5,22 @@ The Android app is a **.NET MAUI Blazor Hybrid** app in C#. Its UI, catalog and 
 ## Structure
 
 ```text
-dotnet/
-  Performance.slnx
-  src/
-    Performance.Domain/
-    Performance.Application/
-    Performance.Infrastructure/
-    Performance.App/
-      Performance.App.csproj
-  tests/
-    Performance.Application.UnitTests/
-    Performance.Infrastructure.UnitTests/
-    Performance.Infrastructure.IntegrationTests/
-    Performance.App.UnitTests/
+Performance.slnx
+src/
+  Performance.Domain/
+  Performance.Application/
+  Performance.Infrastructure/
+  Performance.App/
+    Performance.App.csproj
+tests/
+  Performance.Application.UnitTests/
+  Performance.Infrastructure.UnitTests/
+  Performance.Infrastructure.IntegrationTests/
+  Performance.App.UnitTests/
+  Performance.ArchitectureTests/
+  Performance.ReleaseTools.UnitTests/
+tools/
+  Performance.ReleaseTools/
 ```
 
 `Performance.App` targets `net11.0-android`. The component tests compile the same Razor pages without starting Android; they complement the logic and persistence tests.
@@ -28,26 +31,26 @@ Requirements: .NET 11 SDK, MAUI Android workload, JDK (21 recommended) and the A
 
 ```bash
 dotnet workload install maui-android
-dotnet restore dotnet/Performance.slnx
-dotnet test dotnet/tests/Performance.Application.UnitTests/Performance.Application.UnitTests.csproj
-dotnet test dotnet/tests/Performance.Infrastructure.UnitTests/Performance.Infrastructure.UnitTests.csproj
-dotnet test dotnet/tests/Performance.Infrastructure.IntegrationTests/Performance.Infrastructure.IntegrationTests.csproj
-dotnet test dotnet/tests/Performance.App.UnitTests/Performance.App.UnitTests.csproj
-dotnet build dotnet/src/Performance.App/Performance.App.csproj \
+dotnet restore Performance.slnx
+dotnet test tests/Performance.Application.UnitTests/Performance.Application.UnitTests.csproj
+dotnet test tests/Performance.Infrastructure.UnitTests/Performance.Infrastructure.UnitTests.csproj
+dotnet test tests/Performance.Infrastructure.IntegrationTests/Performance.Infrastructure.IntegrationTests.csproj
+dotnet test tests/Performance.App.UnitTests/Performance.App.UnitTests.csproj
+dotnet build src/Performance.App/Performance.App.csproj \
   --configuration Debug \
   --framework net11.0-android \
   -p:AndroidPackageFormats=apk
 ```
 
-The installable APK is `fr.padnom.performance-Signed.apk`, under `dotnet/src/Performance.App/bin/Debug/net11.0-android/`. A global MSBuild setting may redirect this folder; the build log shows the actual path. Use the signed file.
+The installable APK is `fr.padnom.performance-Signed.apk`, under `src/Performance.App/bin/Debug/net11.0-android/`. A global MSBuild setting may redirect this folder; the build log shows the actual path. Use the signed file.
 
 `EmbedAssembliesIntoApk=true` is set in the project so the C# code is included even in Debug. Without it, Fast Deployment can produce a signed APK that crashes with `No assemblies found` when installed by hand.
 
 Check the package, then run it on a connected device or emulator:
 
 ```bash
-dotnet run --project dotnet/tools/Performance.ReleaseTools -- verify-debug-apk path/to/fr.padnom.performance-Signed.apk
-dotnet run --project dotnet/src/Performance.App/Performance.App.csproj \
+dotnet run --project tools/Performance.ReleaseTools -- verify-debug-apk path/to/fr.padnom.performance-Signed.apk
+dotnet run --project src/Performance.App/Performance.App.csproj \
   --framework net11.0-android --device emulator-5554
 ```
 
@@ -58,24 +61,24 @@ To validate a self-contained release, also install the file directly with `adb i
 For navigation tests on a phone, build an optimized package:
 
 ```bash
-dotnet build dotnet/src/Performance.App/Performance.App.csproj \
+dotnet build src/Performance.App/Performance.App.csproj \
   --configuration Release \
   --framework net11.0-android \
   -p:AndroidPackageFormats=apk \
   -p:PublishTrimmed=true
 ```
 
-The signed file is under `dotnet/src/Performance.App/bin/Release/net11.0-android/`. The target version is **1.13.0, Android code 20**. The current local certificate is kept: use the same signing environment to install over the existing app and keep its storage. Do not uninstall to apply this update.
+The signed file is under `src/Performance.App/bin/Release/net11.0-android/`. The target version is **1.13.0, Android code 20**. The current local certificate is kept: use the same signing environment to install over the existing app and keep its storage. Do not uninstall to apply this update.
 
-Release checks are written in C# in `dotnet/tools/Performance.ReleaseTools` (console tool `performance-release`, tested by `dotnet/tests/Performance.ReleaseTools.UnitTests`). `verify-debug-apk` is still available for the Debug format. The Release check verifies the CoreCLR runtime and the assembly store (ReadyToRun) for arm64-v8a/x86_64, the embedded UI, ZIP integrity, the Android signature, the absence of the Debug flag and that versions match:
+Release checks are written in C# in `tools/Performance.ReleaseTools` (console tool `performance-release`, tested by `tests/Performance.ReleaseTools.UnitTests`). `verify-debug-apk` is still available for the Debug format. The Release check verifies the CoreCLR runtime and the assembly store (ReadyToRun) for arm64-v8a/x86_64, the embedded UI, ZIP integrity, the Android signature, the absence of the Debug flag and that versions match:
 
 ```bash
-dotnet run --project dotnet/tools/Performance.ReleaseTools -- verify-release-apk \
-  dotnet/src/Performance.App/bin/Release/net11.0-android/fr.padnom.performance-Signed.apk \
-  --project dotnet/src/Performance.App/Performance.App.csproj \
+dotnet run --project tools/Performance.ReleaseTools -- verify-release-apk \
+  src/Performance.App/bin/Release/net11.0-android/fr.padnom.performance-Signed.apk \
+  --project src/Performance.App/Performance.App.csproj \
   --build-tools "$ANDROID_HOME/build-tools/36.0.0"
-dotnet run --project dotnet/tools/Performance.ReleaseTools -- smoke-android \
-  dotnet/src/Performance.App/bin/Release/net11.0-android/fr.padnom.performance-Signed.apk \
+dotnet run --project tools/Performance.ReleaseTools -- smoke-android \
+  src/Performance.App/bin/Release/net11.0-android/fr.padnom.performance-Signed.apk \
   --output /tmp/performance-android-smoke
 ```
 
@@ -89,7 +92,7 @@ The verification job uses a throwaway diagnostic certificate generated on the ru
 
 Update signing is a separate job, run after the checks only for an `android-v*` tag or a manual run with `distribute=true`. Configure the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` in the GitHub **android-release** environment, taken from the **certificate already used by the installed app**. Do not generate a new key for this update. Passwords stay in the environment, the temporary keystore is deleted and no key is included in the artifacts. Without these four secrets the distribution job fails explicitly; the diagnostic validation is still available.
 
-The `performance-release-update` artifact is distributed only after checking its signature, content, version and match with the public fingerprint of the current certificate (`dotnet/tools/android-signing-certificate.sha256`). A different key fails before release. That file holds no private key. The job signs the same optimized package that was already tested; it does not rebuild a different one. Protect the environment and release tags in GitHub as needed. The job then publishes the GitHub Release read by the in-app updater; nothing is published to Google Play. Locally, with no signing configuration in the project, .NET signs with the PC's debug keystore (`~/.local/share/Xamarin/Mono for Android/debug.keystore`, alias `androiddebugkey`, passwords `android`): these are the values to copy into the secrets.
+The `performance-release-update` artifact is distributed only after checking its signature, content, version and match with the public fingerprint of the current certificate (`tools/android-signing-certificate.sha256`). A different key fails before release. That file holds no private key. The job signs the same optimized package that was already tested; it does not rebuild a different one. Protect the environment and release tags in GitHub as needed. The job then publishes the GitHub Release read by the in-app updater; nothing is published to Google Play. Locally, with no signing configuration in the project, .NET signs with the PC's debug keystore (`~/.local/share/Xamarin/Mono for Android/debug.keystore`, alias `androiddebugkey`, passwords `android`): these are the values to copy into the secrets.
 
 The repository must be public: the in-app updater reads `releases/latest` without authentication, and a private repository answers 404. The verification job only asks for `contents: read`. Diagnostic/evidence artifacts are kept seven days, the update artifact fourteen days. Only people with access to the repository can download artifacts.
 
@@ -168,7 +171,7 @@ On a phone, check: sending the file and the text to yourself on WhatsApp; openin
 
 **Update.** At startup and when returning to the foreground (at most every 6 h), the app queries `api.github.com/repos/padnom/performance-workout/releases/latest`. If the published version is newer than the installed one, a "New version" banner offers "Update" or "Later"; Settings › Updates also allows a manual check. The APK is downloaded to the cache, its size and SHA-256 fingerprint (GitHub's `digest` field) are checked, then the Android installer opens. Android always asks for confirmation: a fully silent install is not possible outside the Play Store. On first use, Android asks to allow "Performance" to install apps; installation resumes when you come back to the app. Offline, the check fails silently. Permissions added: `INTERNET`, `REQUEST_INSTALL_PACKAGES`.
 
-**Publishing a version.** Add the version's notes in `dotnet/src/Performance.Application/AppUpdates/ReleaseNotes.cs` (without them, tests and distribution fail), bump `ApplicationDisplayVersion` and `ApplicationVersion`, then push the `android-v<version>` tag (for example `android-v1.4.0`). The `distribution` job signs the APK with the existing certificate and creates the GitHub Release `performance-<version>.apk` read by the app. The tag must match the project version exactly. Without a tag: run the "Android Release APK" workflow manually with `distribute` checked; it then creates the `android-v<version>` tag and the Release on the chosen commit. Only an APK signed with the same certificate can be installed over the existing one; the diagnostic APK will not do.
+**Publishing a version.** Add the version's notes in `src/Performance.Application/AppUpdates/ReleaseNotes.cs` (without them, tests and distribution fail), bump `ApplicationDisplayVersion` and `ApplicationVersion`, then push the `android-v<version>` tag (for example `android-v1.4.0`). The `distribution` job signs the APK with the existing certificate and creates the GitHub Release `performance-<version>.apk` read by the app. The tag must match the project version exactly. Without a tag: run the "Android Release APK" workflow manually with `distribute` checked; it then creates the `android-v<version>` tag and the Release on the chosen commit. Only an APK signed with the same certificate can be installed over the existing one; the diagnostic APK will not do.
 
 **Gym theme.** The accent color follows the gym of the workout in progress, otherwise the one chosen in Settings: red and black for On Air, orange for Basic-Fit, the original green for "All". The gym's logo and name show at the top right (`wwwroot/img/gyms/`: On Air logo, "BF" monogram for Basic-Fit). The gym is displayed as "On Air"; the stored value stays `One Air` to keep data and backups compatible. Colors taken from the logos: On Air `#AE1D22` (lighter accent `#D8232A` to stay readable on black), Basic-Fit `#F37121`. Colors are CSS variables in `wwwroot/css/app.css` (`.app-shell[data-gym=…]`); adding a gym means one block of variables and one entry in `GymTheme.For`.
 

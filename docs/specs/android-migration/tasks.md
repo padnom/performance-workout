@@ -6,7 +6,7 @@
 - [x] #4 T-04 Harden and test backup migration and persistence integration.
 - [x] #5 T-05 Compile Android, verify rendered components and produce the installable APK.
 - [x] #6 T-06 Review the final seams, record checks and delivery evidence.
-- [ ] #7 T-07 Run physical-phone/WebView checks from `dotnet/README-ANDROID.md` (phone not connected).
+- [ ] #7 T-07 Run physical-phone/WebView checks from `docs/android.md` (phone not connected).
 - [x] #8 T-08 Restore the original logo in the Android launcher, splash screen and header after repository relocation.
 - [x] #9 T-09 Restore automatic rest, duration selection, extension and persisted deadlines, including backup compatibility.
 - [x] #10 T-10 Add recent session history during workouts and gym-specific exercise records.

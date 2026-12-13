@@ -8,5 +8,5 @@ internal static class ReleaseNotesCommand
 {
     public static string Markdown(string version) => ReleaseNotes.For(version) is { } note
         ? ReleaseNotes.ToMarkdown(note)
-        : throw new ReleaseCheckException($"No release notes for {version}: add an entry to dotnet/src/Performance.Application/AppUpdates/ReleaseNotes.cs.");
+        : throw new ReleaseCheckException($"No release notes for {version}: add an entry to src/Performance.Application/AppUpdates/ReleaseNotes.cs.");
 }

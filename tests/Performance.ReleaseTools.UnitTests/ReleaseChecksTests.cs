@@ -185,7 +185,7 @@ public sealed class ReleaseChecksTests
 
     [Fact]
     public void Main_activity_opens_shared_files_in_its_own_task() =>
-        File.ReadAllText(Path.Combine(RepositoryRoot(), "dotnet/src/Performance.App/Platforms/Android/MainActivity.cs"))
+        File.ReadAllText(Path.Combine(RepositoryRoot(), "src/Performance.App/Platforms/Android/MainActivity.cs"))
             .ShouldContain("LaunchMode = LaunchMode.SingleTask");
 
     private static string RepositoryRoot()

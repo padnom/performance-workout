@@ -30,9 +30,12 @@ RIR, total weight lifted and total time at the gym are not shown. Older data sta
 ## Repository layout
 
 ```text
-dotnet/               Android app, tests and release tools
+Performance.slnx      solution
+src/                  Domain, Application, Infrastructure and App (MAUI) projects
+tests/                unit, component, integration and architecture tests
+tools/                release tools (APK checks, release notes, emulator smoke test)
+docs/                 architecture, Android build guide and specs (docs/specs/android-migration)
 samples/sessions/     sample workouts to import into the app
-specs/android-migration/ migration decisions and evidence
 .github/workflows/    Android APK checks and build
 outputs/              local APKs and screenshots, ignored by Git
 ```
@@ -46,16 +49,16 @@ Requirements: .NET 11 SDK, MAUI Android workload, JDK 21 and the Android SDK wit
 From the repository root:
 
 ```sh
-dotnet workload restore dotnet/Performance.slnx
-dotnet build dotnet/src/Performance.App/Performance.App.csproj -f net11.0-android
-dotnet test dotnet/tests/Performance.Application.UnitTests/Performance.Application.UnitTests.csproj -c Release
-dotnet test dotnet/tests/Performance.Infrastructure.UnitTests/Performance.Infrastructure.UnitTests.csproj -c Release
-dotnet test dotnet/tests/Performance.Infrastructure.IntegrationTests/Performance.Infrastructure.IntegrationTests.csproj -c Release
-dotnet test dotnet/tests/Performance.App.UnitTests/Performance.App.UnitTests.csproj -c Release
-dotnet test dotnet/tests/Performance.ReleaseTools.UnitTests/Performance.ReleaseTools.UnitTests.csproj -c Release
+dotnet workload restore Performance.slnx
+dotnet build src/Performance.App/Performance.App.csproj -f net11.0-android
+dotnet test tests/Performance.Application.UnitTests/Performance.Application.UnitTests.csproj -c Release
+dotnet test tests/Performance.Infrastructure.UnitTests/Performance.Infrastructure.UnitTests.csproj -c Release
+dotnet test tests/Performance.Infrastructure.IntegrationTests/Performance.Infrastructure.IntegrationTests.csproj -c Release
+dotnet test tests/Performance.App.UnitTests/Performance.App.UnitTests.csproj -c Release
+dotnet test tests/Performance.ReleaseTools.UnitTests/Performance.ReleaseTools.UnitTests.csproj -c Release
 ```
 
-See [the Android project](dotnet/README.md) and [building, signing and testing](dotnet/README-ANDROID.md).
+See [the architecture](docs/architecture.md) and [building, signing and testing](docs/android.md).
 
 ## Install and release
 

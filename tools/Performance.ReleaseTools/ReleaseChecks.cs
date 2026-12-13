@@ -12,7 +12,7 @@ public sealed record ProjectVersion(string Display, int Code)
 /// <summary>Release checks shared by the CI commands and their regression tests.</summary>
 public static partial class ReleaseChecks
 {
-    public const string Project = "dotnet/src/Performance.App/Performance.App.csproj";
+    public const string Project = "src/Performance.App/Performance.App.csproj";
     public const string ApplicationId = "fr.padnom.performance";
     public static readonly IReadOnlySet<string> Architectures = new HashSet<string> { "arm64-v8a", "x86_64" };
     public static readonly IReadOnlyList<string> Assemblies = ["App", "Application", "Domain", "Infrastructure"];

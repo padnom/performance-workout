@@ -21,7 +21,7 @@ The UI ships inside the app: the APK is self-contained, works offline and needs 
 
 ## Android build
 
-From this folder:
+From the repository root:
 
 ```sh
 dotnet workload restore Performance.slnx
@@ -39,7 +39,7 @@ Import accepts the old history array, the full React backup `schemaVersion: 2` a
 
 Use the React version to create a full backup before any uninstall. The APK does not read the PWA's `localStorage` directly: the transfer deliberately goes through the exported JSON file.
 
-See [Android build and testing](README-ANDROID.md) for the signed APK and checks on a phone.
+See [Android build and testing](android.md) for the signed APK and checks on a phone.
 
 ## Solution and test conventions
 
