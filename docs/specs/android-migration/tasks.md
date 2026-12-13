@@ -48,6 +48,7 @@
 - [x] #46 T-46 Reorder exercises in a workout with ↑/↓; replacing an exercise by creating a new one keeps its position and removes the old one; release 1.11.0/code 18 (PR #1).
 - [x] #47 T-47 Session categories (several per session, custom ones, library filter), exercise history in its own dialog, compact exercise card; release 1.12.0/code 19 (PR #2).
 - [x] #48 T-48 Screaming clean architecture by feature (Domain/Application/Infrastructure/App), `Result`/`Maybe` as C# 15 unions, staged request builders, `PerformanceStore`, NgRx-style front store per feature, `WorkoutStateService` removed; .NET 11 / MAUI 11 on CoreCLR, minimum Android 7.0 (API 24); release 1.13.0/code 20 (PRs #6–#36).
+- [x] #49 T-49 Repository layout: `dotnet/` level removed (`Performance.slnx`, `src/`, `tests/`, `tools/`, `docs/` at the root, specs under `docs/specs/`), MAUI host in `apps/Performance.Mobile`, Blazor UI in the `src/Performance.UI` Razor class library; release 1.13.1/code 21 (PR #38).
 
 | Acceptance | Implementation | Proof |
 |---|---|---|

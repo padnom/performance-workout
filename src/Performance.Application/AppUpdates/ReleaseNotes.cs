@@ -25,6 +25,13 @@ public static class ReleaseNotes
 
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
+        new(new Version(1, 13, 1),
+        [
+            "Code de l’application réorganisé (hôte Android séparé de l’interface) : aucun changement visible.",
+        ],
+        [
+            "App code reorganised (Android host split from the interface): no visible change.",
+        ]),
         new(new Version(1, 13, 0),
         [
             "Android 7.0 ou plus récent est maintenant nécessaire.",

@@ -218,3 +218,14 @@ This entry back-fills work that shipped after 1.2.1 but was only recorded in com
 - Tests at release: App 313, Application 605, Architecture 18, Infrastructure 140 + 6 integration, ReleaseTools 38.
 - Docs translated to English (PR #35); from now on docs, specs, comments, commits and PRs are written in English.
 - Still open: T-07 physical-phone checks, now including cold start versus 1.12.0 and an install over 1.12.0.
+
+## 2026-12-13 — Repository layout and release 1.13.1
+
+- 1.13.1/code 21 (T-49, PR #38): no `dotnet/` level; `Performance.slnx`, `src/`, `tests/`, `tools/` at the root, docs and
+  specs under `docs/`. The MAUI host moved to `apps/Performance.Mobile` (same ApplicationId); pages, components, store and
+  static assets moved to the `src/Performance.UI` Razor class library (`_content/Performance.UI/...`), tested by
+  `tests/Performance.UI.UnitTests`.
+- The UI library references `Microsoft.AspNetCore.Components.Web` (the ASP.NET Core shared framework has no Android
+  runtime pack) and is rooted in the trimmed APK (`TrimmerRootAssembly`), because the router finds pages by reflection.
+- Architecture guards re-targeted and extended (UI never references Infrastructure or MAUI, host contents): 26 tests.
+- Tests: UI 313, Application 605, Architecture 26, Infrastructure 140 + 6 integration, ReleaseTools 40.
