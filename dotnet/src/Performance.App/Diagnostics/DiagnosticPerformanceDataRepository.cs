@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Performance.Application;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.App.Diagnostics;
 

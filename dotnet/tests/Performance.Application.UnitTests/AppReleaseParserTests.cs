@@ -1,5 +1,6 @@
 using JetBrains.Annotations;
 using Shouldly;
+using Performance.Application.AppUpdates;
 
 namespace Performance.Application.UnitTests;
 

@@ -1,5 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Performance.Application;
+using Performance.Application.Backup;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Programs.Sharing;
+using Performance.Application.Sessions.Sharing;
+using Performance.Application.Settings;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
 using Performance.Infrastructure.Persistence;
@@ -48,7 +53,7 @@ public static class MauiProgram
         builder.Services.AddSingleton(services => new AppUpdateService(new HttpClient(), services.GetRequiredService<IApkInstaller>(),
             services.GetRequiredService<TimeProvider>(), services.GetRequiredService<IAppDiagnostics>()));
         builder.Services.AddTransient<MainPage>();
-        builder.Services.AddSingleton<IReactLocalStorageAdapter, ReactLocalStorageMigrationAdapter>();
+        builder.Services.AddSingleton<IBackupCodec, ReactLocalStorageMigrationAdapter>();
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();

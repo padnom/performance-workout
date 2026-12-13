@@ -8,6 +8,7 @@ using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
 using Performance.Infrastructure.Persistence;
 using Performance.Infrastructure.Programs;
+using Performance.Application.Programs.Sharing;
 
 namespace Performance.Infrastructure.IntegrationTests;
 

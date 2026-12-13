@@ -1,4 +1,5 @@
 using Performance.Application;
+using Performance.Application.Sessions.Sharing;
 using Performance.Domain.History;
 using Performance.Domain.Programs;
 

@@ -1,6 +1,6 @@
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
-namespace Performance.Application;
+namespace Performance.Application.Programs.Sharing;
 
 /// <summary>Shareable training definitions only. Personal performance data is deliberately absent.</summary>
 public sealed record ProgramPackage

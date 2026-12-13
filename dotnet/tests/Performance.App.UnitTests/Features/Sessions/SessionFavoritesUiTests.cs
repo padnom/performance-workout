@@ -12,6 +12,8 @@ using Shouldly;
 using Xunit;
 using Performance.App.Features.History;
 using Performance.App.Features.Programs;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Settings;
 
 namespace Performance.App.UnitTests.Features.Sessions;
 

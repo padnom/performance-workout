@@ -11,6 +11,9 @@ using Xunit;
 using Performance.App.Features.Programs;
 using Performance.App.Features.Settings;
 using Performance.App.Features.Workouts.Rest;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Backup;
+using Performance.Application.Settings;
 
 namespace Performance.App.UnitTests.Localization;
 
@@ -26,7 +29,7 @@ public sealed class ProgramsEnglishTests : IDisposable
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IWorkoutFeedback>(new FakeWorkoutFeedback());
         _context.Services.AddSingleton<IBackupFiles>(new FakeBackupFiles());
-        _context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
+        _context.Services.AddSingleton<IBackupCodec>(new ReactLocalStorageMigrationAdapter(catalog));
         _context.Services.AddTransient<ImportPerformanceBackupUseCase>();
         _context.Services.AddTransient<ExportPerformanceBackupUseCase>();
         _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/programs");

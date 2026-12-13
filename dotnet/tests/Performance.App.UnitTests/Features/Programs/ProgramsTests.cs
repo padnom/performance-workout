@@ -17,6 +17,8 @@ using Performance.App.Features.Progress;
 using Performance.App.Features.Settings;
 using Performance.App.Features.Workouts;
 using Performance.App.Features.Workouts.Rest;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Backup;
 
 namespace Performance.App.UnitTests.Features.Programs;
 
@@ -35,7 +37,7 @@ public sealed class ProgramsTests : IDisposable
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IWorkoutFeedback>(new FakeWorkoutFeedback());
         _context.Services.AddSingleton<IBackupFiles>(_files);
-        _context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
+        _context.Services.AddSingleton<IBackupCodec>(new ReactLocalStorageMigrationAdapter(catalog));
         _context.Services.AddTransient<ImportPerformanceBackupUseCase>();
         _context.Services.AddTransient<ExportPerformanceBackupUseCase>();
         _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/programs");

@@ -4,6 +4,7 @@ using Shouldly;
 using System.Text.Json;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.Infrastructure.UnitTests;
 

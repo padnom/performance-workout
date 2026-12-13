@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Performance.Application.Common.Functional;
+using Performance.Application.History;
+using Performance.Application.Settings;
 
 namespace Performance.Application.Sessions.Categories;
 

@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Performance.Application;
 using static Performance.App.Resources.Text;
 using Performance.App.Diagnostics;
+using Performance.Application.AppUpdates;
 
 namespace Performance.App.Features.AppUpdates;
 

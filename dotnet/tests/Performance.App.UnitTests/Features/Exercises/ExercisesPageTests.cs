@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Performance.App.Features.Exercises;
 using Performance.App.Shared;
 using Performance.Application;
+using Performance.Application.Common.Persistence;
 using Performance.Infrastructure.Exercises;
 using Shouldly;
 using Xunit;

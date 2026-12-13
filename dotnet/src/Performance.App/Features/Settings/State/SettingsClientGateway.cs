@@ -1,6 +1,7 @@
 using Performance.App.Diagnostics;
 using Performance.App.Features.Workouts.Rest;
 using Performance.Application;
+using Performance.Application.Backup;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Settings;
 

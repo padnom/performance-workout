@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Performance.Application;
+namespace Performance.Application.Settings;
 
 /// <summary>
 /// Language used to display the app (French or English). Stored data never changes with it: gyms, tags and

@@ -1,4 +1,5 @@
 using Performance.Domain.Programs;
+using Performance.Application.Workouts;
 
 namespace Performance.Application.Sessions;
 

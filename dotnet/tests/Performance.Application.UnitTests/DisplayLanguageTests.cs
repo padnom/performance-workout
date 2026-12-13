@@ -2,6 +2,9 @@ using Performance.Application;
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 using Shouldly;
+using Performance.Application.AppUpdates;
+using Performance.Application.Sessions.Sharing;
+using Performance.Application.Settings;
 
 namespace Performance.Application.UnitTests;
 

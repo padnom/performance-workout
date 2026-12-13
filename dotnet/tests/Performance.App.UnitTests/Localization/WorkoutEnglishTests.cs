@@ -11,6 +11,8 @@ using Xunit;
 using Performance.App.Features.Exercises;
 using Performance.App.Features.Progress;
 using Performance.App.Features.Sessions;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Settings;
 
 namespace Performance.App.UnitTests.Localization;
 

@@ -6,6 +6,9 @@ using Performance.Domain.Programs;
 using Shouldly;
 using Performance.Infrastructure.Programs;
 using Performance.Infrastructure.Sessions;
+using Performance.Application.Programs.Sharing;
+using Performance.Application.Sessions.Sharing;
+using Performance.Application.Sharing;
 
 namespace Performance.Infrastructure.UnitTests;
 

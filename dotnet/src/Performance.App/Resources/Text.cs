@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Resources;
 using Performance.Application;
+using Performance.Application.Settings;
 
 namespace Performance.App.Resources;
 

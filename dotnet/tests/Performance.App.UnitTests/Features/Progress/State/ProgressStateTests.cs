@@ -5,6 +5,7 @@ using Performance.App.Shared.Store;
 using Performance.Application;
 using Shouldly;
 using Xunit;
+using Performance.Application.Progress;
 
 namespace Performance.App.UnitTests.Features.Progress.State;
 

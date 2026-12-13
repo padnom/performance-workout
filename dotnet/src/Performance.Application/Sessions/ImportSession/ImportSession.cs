@@ -1,5 +1,6 @@
 using Performance.Application.Common.Functional;
 using Performance.Application.Exercises;
+using Performance.Application.Sessions.Sharing;
 
 namespace Performance.Application.Sessions.ImportSession;
 
