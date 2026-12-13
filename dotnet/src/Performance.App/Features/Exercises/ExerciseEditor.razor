@@ -1,6 +1,4 @@
 @using Performance.Domain.Exercises
-@using Performance.Application
-@inject WorkoutStateService State
 
 <div class="modal-backdrop"><section class="panel editor-dialog" role="dialog" aria-modal="true" aria-labelledby="exercise-editor-title">
     <h2 id="exercise-editor-title">@(Original is null ? T("ExerciseEditor.CreateTitle") : T("ExerciseEditor.EditTitle"))</h2>
@@ -47,15 +45,18 @@
     [Parameter] public EventCallback<Exercise> Saved { get; set; }
     [Parameter] public EventCallback Cancelled { get; set; }
     [Parameter] public EventCallback<Exercise> ExistingSelected { get; set; }
+    /// <summary>The exercises that can be picked instead of creating a duplicate.</summary>
+    [Parameter] public IReadOnlyList<Exercise> Catalog { get; set; } = [];
+    /// <summary>Normalized names already in the workout: those are not offered.</summary>
+    [Parameter] public IReadOnlySet<string> AddedNames { get; set; } = new HashSet<string>();
     private string _name = "", _target = "8–12", _link = "", _tags = "", _error = "";
     private int _sets = 4, _rest = 90;
     private HashSet<string> _gyms = [];
-    private IEnumerable<Exercise> SimilarExercises => _name.Trim().Length < 3 ? [] : State.Exercises
+    private IEnumerable<Exercise> SimilarExercises => _name.Trim().Length < 3 ? [] : Catalog
         .GroupBy(exercise => WorkoutUi.NormalizeName(exercise.Name)).Select(group => group.First())
         .Select(exercise => (Exercise: exercise, Score: Similarity(_name, exercise.Name)))
         .Where(item => item.Score >= .5).OrderByDescending(item => item.Score).Take(3).Select(item => item.Exercise);
-    private bool IsAlreadyAdded(Exercise exercise) => State.Data.ActiveWorkout?.Session?.Exercises.Any(plan =>
-        State.AllExercises.FirstOrDefault(item => item.Id == plan.ExerciseId) is { } existing && WorkoutUi.NormalizeName(existing.Name) == WorkoutUi.NormalizeName(exercise.Name)) ?? false;
+    private bool IsAlreadyAdded(Exercise exercise) => AddedNames.Contains(WorkoutUi.NormalizeName(exercise.Name));
     protected override void OnInitialized()
     {
         _name = Original?.Name ?? "";

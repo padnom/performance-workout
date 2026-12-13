@@ -1,17 +1,16 @@
 @attribute [Route(WorkoutsRoutes.Page)]
-@implements IDisposable
-@using Performance.Application
+@using Performance.App.Features.Workouts.State
+@using Performance.App.Shared.Store
 @using Performance.Domain.Exercises
 @using Performance.Domain.Programs
 @using Performance.Domain.Workouts
-@inject WorkoutStateService State
-@inject IWorkoutFeedback Feedback
+@inherits StoreComponent
 @inject NavigationManager Navigation
 @inject IServiceProvider Services
 
 <PageTitle>@T("Workout.PageTitle")</PageTitle>
 @if (_loading) { <p class="loading" role="status">@T("Workout.Loading")</p> }
-@if (_message.Length > 0) { <p class="notice" role="status">@_message</p> }
+@if (Message.Length > 0) { <p class="notice" role="status">@Message</p> }
 @if (!_loading && Active?.Session is { } session)
 {
     <div class="workout-page">
@@ -22,33 +21,33 @@
             @if (Active.RestEnd is { } deadline)
             {
                 <div class="rest-banner" role="status"><div><span>@RestExerciseName</span><strong>@T("Workout.RestPrefix") <LiveTimer Deadline="deadline" Expired="() => CompleteRestAsync(deadline)" /></strong></div>
-                    <button class="secondary-button" disabled="@_busy" aria-label="@T("Workout.ExtendRestLabel")" @onclick="() => RunAsync(() => State.ExtendRestAsync())">+30 s</button>
-                    <button class="secondary-button" disabled="@_busy" aria-label="@T("Workout.StopRestLabel")" @onclick="() => RunAsync(() => State.StopRestAsync())">×</button>
+                    <button class="secondary-button" disabled="@_busy" aria-label="@T("Workout.ExtendRestLabel")" @onclick="() => Run(new WorkoutRestExtended())">+30 s</button>
+                    <button class="secondary-button" disabled="@_busy" aria-label="@T("Workout.StopRestLabel")" @onclick="() => Run(new WorkoutRestStopped())">×</button>
                 </div>
             }
         </aside>
         <div class="page-heading workout-page-heading"><div><p class="eyebrow">@T("Workout.Eyebrow")</p><h1>@session.Name</h1></div>
             <button class="secondary-button" aria-label="@T("Workout.HistoryLabel")" @onclick="() => _historyOpen = true">@T("Workout.History")</button>
         </div>
-        <label class="field gym-field">@T("Workout.GymField")<select value="@Active.DefaultGym" disabled="@_busy" @onchange="ChangeGymAsync">@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
-        @foreach (var plan in session.Exercises.OrderBy(exercise => exercise.Order))
+        <label class="field gym-field">@T("Workout.GymField")<select value="@Active.DefaultGym" disabled="@_busy" @onchange="ChangeGym">@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
+        @foreach (var plan in WorkoutSelectors.Plans(View))
         {
             var isFirst = plan.Order == 0; var isLast = plan.Order == session.Exercises.Count - 1;
-            var exercise = State.AllExercises.FirstOrDefault(item => item.Id == plan.ExerciseId);
-            @if (exercise is not null)
+            var exercise = WorkoutSelectors.Exercise(View, plan.ExerciseId);
+            @if (exercise is not null && View.Cards.TryGetValue(exercise.Id, out var card))
             {
-                <WorkoutExerciseCard @key="exercise.Id" Exercise="exercise" Plan="plan" Number="@(plan.Order + 1)" IsFirst="isFirst" IsLast="isLast" Error="SetMessage" Changed="RefreshWorkout" Replace="OpenReplace" Edit="OpenEdit" Remove="OpenRemove" />
+                <WorkoutExerciseCard @key="exercise.Id" Exercise="exercise" Plan="plan" Card="card" RestEnd="@(Active.RestExerciseId == exercise.Id ? Active.RestEnd : null)" Number="@(plan.Order + 1)" IsFirst="isFirst" IsLast="isLast" Replace="OpenReplace" Edit="OpenEdit" Remove="OpenRemove" />
             }
             else { <p class="notice">@T("Workout.ExerciseUnavailable", plan.ExerciseId)</p> }
         }
         @if (session.OptionalExercises is { Count: > 0 } optionalExercises)
         {
-            var isAbs = optionalExercises.All(plan => State.AllExercises.FirstOrDefault(exercise => exercise.Id == plan.ExerciseId) is { } definition && ExerciseMuscles.Primary(definition) == "Abdominaux");
+            var isAbs = WorkoutSelectors.OptionalAreAbs(View);
             <section class="panel optional-abs" aria-label="@T("Workout.OptionalAbsLabel")">
                 <p class="eyebrow">@T("Workout.OptionalEyebrow")</p><h2>@(isAbs && optionalExercises.Count == 2 ? T("Workout.TwoAbs") : T("Workout.OptionalCount", optionalExercises.Count))</h2>
                 <p class="muted">@T("Workout.OptionalHint")</p>
-                <ul>@foreach (var plan in optionalExercises) { var exercise = State.AllExercises.FirstOrDefault(exercise => exercise.Id == plan.ExerciseId); <li>@(exercise?.Name ?? plan.ExerciseId)<small class="muted"> · @T("Workout.OptionalLine", plan.Sets ?? exercise?.Sets ?? 2, plan.RepTarget ?? exercise?.RepTarget, plan.Rest ?? exercise?.Rest)</small></li> }</ul>
-                <button class="secondary-button add-optional-abs" disabled="@_busy" @onclick="() => RunAsync(() => State.AddOptionalExercisesAsync())">＋ @(isAbs ? T("Workout.AddAbs") : T("Workout.AddOptionalBlock"))</button>
+                <ul>@foreach (var plan in optionalExercises) { var exercise = WorkoutSelectors.Exercise(View, plan.ExerciseId); <li>@(exercise?.Name ?? plan.ExerciseId)<small class="muted"> · @T("Workout.OptionalLine", plan.Sets ?? exercise?.Sets ?? 2, plan.RepTarget ?? exercise?.RepTarget, plan.Rest ?? exercise?.Rest)</small></li> }</ul>
+                <button class="secondary-button add-optional-abs" disabled="@_busy" @onclick="() => Run(new WorkoutOptionalExercisesAdded())">＋ @(isAbs ? T("Workout.AddAbs") : T("Workout.AddOptionalBlock"))</button>
             </section>
         }
         <button class="secondary-button add-workout-exercise" disabled="@_busy" @onclick="OpenAdd">＋ @T("Workout.AddExercise")</button>
@@ -69,7 +68,7 @@
         <div class="card-heading"><h2 id="exercise-picker-title">@(_replacing is null ? T("Workout.AddExercise") : T("Workout.ReplaceExercise"))</h2><button class="secondary-button" aria-label="@T("Workout.CloseSearch")" disabled="@_busy" @onclick="ClosePicker">×</button></div>
         <input autofocus class="search-input" aria-label="@T("Workout.SearchLabel")" placeholder="@T("Workout.SearchPlaceholder")" @bind="_search" @bind:event="oninput" />
         <div class="picker-list">@foreach (var exercise in AvailableExercises.Take(25))
-            { <button class="picker-item" disabled="@_busy" @onclick="() => PickAsync(exercise.Id)"><span>@exercise.Name<small>@WorkoutUi.TagName(ExerciseMuscles.Primary(exercise))</small></span><b>＋</b></button> }</div>
+            { <button class="picker-item" disabled="@_busy" @onclick="() => Pick(exercise.Id)"><span>@exercise.Name<small>@WorkoutUi.TagName(ExerciseMuscles.Primary(exercise))</small></span><b>＋</b></button> }</div>
         @if (!AvailableExercises.Any()) { <p class="muted">@T("Workout.NoExerciseFound")</p> }
         <button class="secondary-button create-workout-exercise" disabled="@_busy" @onclick="OpenCreate">＋ @T("Workout.CreateExercise")</button>
         @if (_editorError.Length > 0) { <p class="notice" role="alert">@_editorError</p> }
@@ -77,14 +76,14 @@
 }
 @if (_editorOpen)
 {
-    <ExerciseEditor Original="_editing" SessionSets="EditingPlan?.Sets" SessionTarget="@(EditingPlan?.RepTarget)" SessionRest="@(_editing is null ? null : State.GetRestSeconds(_editing.Id))" DefaultGym="@(Active?.DefaultGym ?? State.CurrentGym)" Busy="_busy" Error="@_editorError" Saved="SaveExerciseAsync" ExistingSelected="UseExistingAsync" Cancelled="CloseEditor" />
+    <ExerciseEditor Original="_editing" SessionSets="EditingPlan?.Sets" SessionTarget="@(EditingPlan?.RepTarget)" SessionRest="@(_editing is not null && View.Cards.TryGetValue(_editing.Id, out var editingCard) ? editingCard.RestSeconds : null)" DefaultGym="@(Active?.DefaultGym ?? View.CurrentGym)" Catalog="View.Catalog" AddedNames="WorkoutSelectors.AddedNames(View)" Busy="_busy" Error="@_editorError" Saved="SaveExercise" ExistingSelected="UseExisting" Cancelled="CloseEditor" />
 }
 @if (_confirmation != Confirmation.None)
 {
     <div class="modal-backdrop"><section class="panel confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirmation-title">
         <h2 id="confirmation-title">@ConfirmationTitle</h2><p class="muted">@ConfirmationMessage</p>
-        @if (_message.Length > 0) { <p class="notice" role="alert">@_message</p> }
-        <div class="settings-actions"><button class="primary-button" disabled="@_busy" @onclick="ConfirmAsync">@(_confirmation == Confirmation.Cancel ? T("Workout.YesAbandon") : T("Workout.Confirm"))</button>
+        @if (Message.Length > 0) { <p class="notice" role="alert">@Message</p> }
+        <div class="settings-actions"><button class="primary-button" disabled="@_busy" @onclick="Confirm">@(_confirmation == Confirmation.Cancel ? T("Workout.YesAbandon") : T("Workout.Confirm"))</button>
             <button class="secondary-button" disabled="@_busy" @onclick="() => _confirmation = Confirmation.None">@T("Workout.Back")</button></div>
     </section></div>
 }
@@ -92,19 +91,24 @@
 @code {
     private enum Confirmation { None, Finish, Cancel, Remove }
     private Confirmation _confirmation;
-    private bool _loading = true, _busy, _historyOpen, _pickerOpen, _editorOpen;
-    private string _search = "", _message = "", _editorError = "";
+    private bool _historyOpen, _pickerOpen, _editorOpen, _pickerFromLink;
+    private string _search = "", _editorError = "";
     private Exercise? _editing, _replacing, _removing;
+    private Guid? _pick, _save, _confirm;
+    private bool _pickFromEditor;
     private IDisposable? _backRegistration;
-    private bool _disposed;
-    private ActiveWorkout? Active => State.Data.ActiveWorkout;
+    private IState<WorkoutState> _state = default!;
+    private WorkoutState Current => _state.Value;
+    private WorkoutView View => Current.View;
+    private bool _loading => Current.Status is LoadStatus.Idle or LoadStatus.Loading;
+    private bool _busy => Current.IsBusy;
+    private string Message => Current.Status == LoadStatus.Failed ? T("Workout.LoadFailed") : Current.Message;
+    private ActiveWorkout? Active => View.Active;
     private WorkoutExercise? EditingPlan => Active?.Session?.Exercises.FirstOrDefault(plan => plan.ExerciseId == _editing?.Id);
-    private int CompletedCount => Active?.Session?.Exercises.Sum(plan => State.GetSets(plan.ExerciseId).Count(WorkoutUi.IsWorkoutSetCompleted)) ?? 0;
-    private int TotalCount => Active?.Session?.Exercises.Sum(plan => State.GetSets(plan.ExerciseId).Count) ?? 0;
-    private string RestExerciseName => State.AllExercises.FirstOrDefault(item => item.Id == Active?.RestExerciseId)?.Name ?? "";
-    private IEnumerable<Exercise> AvailableExercises => State.Exercises.GroupBy(exercise => WorkoutUi.NormalizeName(exercise.Name)).Select(group => group.First())
-        .Where(exercise => !IsAlreadyAdded(exercise) && WorkoutUi.NormalizeName($"{exercise.Name} {ExerciseMuscles.Primary(exercise)} {WorkoutUi.TagName(ExerciseMuscles.Primary(exercise))} {string.Join(' ', exercise.Tags)} {string.Join(' ', exercise.Tags.Select(WorkoutUi.TagName))}").Contains(WorkoutUi.NormalizeName(_search), StringComparison.Ordinal)).OrderBy(exercise => exercise.Name);
-    private bool IsAlreadyAdded(Exercise exercise) => Active?.Session?.Exercises.Any(plan => State.AllExercises.FirstOrDefault(item => item.Id == plan.ExerciseId) is { } existing && WorkoutUi.NormalizeName(existing.Name) == WorkoutUi.NormalizeName(exercise.Name)) ?? false;
+    private int CompletedCount => WorkoutSelectors.CompletedSets(View);
+    private int TotalCount => WorkoutSelectors.TotalSets(View);
+    private string RestExerciseName => WorkoutSelectors.RestExerciseName(View);
+    private IReadOnlyList<Exercise> AvailableExercises => WorkoutSelectors.Available(View, _search);
     private string ConfirmationTitle => _confirmation switch { Confirmation.Finish => T("Workout.FinishTitle"), Confirmation.Remove => T("Workout.RemoveTitle"), _ => T("Workout.AbandonTitle") };
     private string ConfirmationMessage => _confirmation switch
     {
@@ -112,19 +116,53 @@
         Confirmation.Remove => T("Workout.RemoveMessage", _removing?.Name),
         _ => T("Workout.AbandonMessage")
     };
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        State.DataChanged += DataChanged;
+        _state = Use<WorkoutState>();
         if (Services.GetService(typeof(AppNavigationService)) is AppNavigationService navigation) _backRegistration = navigation.RegisterBackHandler(HandleBackAsync, 10);
-        try { await State.InitializeAsync(); _pickerOpen = new Uri(Navigation.Uri).Query.TrimStart('?').Split('&').Contains(WorkoutsRoutes.AddExerciseFlag) && Active is not null; }
-        catch { _message = T("Workout.LoadFailed"); }
-        finally { _loading = false; }
+        _pickerFromLink = new Uri(Navigation.Uri).Query.TrimStart('?').Split('&').Contains(WorkoutsRoutes.AddExerciseFlag);
+        Dispatch(new WorkoutOpened());
+        OpenPickerFromLink();
     }
-    private void SetMessage(string message) => _message = message;
-    private void RefreshWorkout() => StateHasChanged();
-    private void DataChanged(PerformanceData data)
+    protected override void OnStateChanged()
     {
-        if (!_disposed) _ = InvokeAsync(StateHasChanged);
+        OpenPickerFromLink();
+        if (Current.LastOutcome is not { } outcome) return;
+        if (outcome.Operation == _pick)
+        {
+            _pick = null;
+            if (!outcome.Success) { _editorError = Current.Message; return; }
+            ClosePicker();
+            if (_pickFromEditor) CloseEditor();
+        }
+        else if (outcome.Operation == _save)
+        {
+            _save = null;
+            if (!outcome.Success) { _editorError = Current.Message; return; }
+            CloseEditor(); ClosePicker();
+        }
+        else if (outcome.Operation == _confirm)
+        {
+            _confirm = null;
+            if (!outcome.Success) return;
+            if (_confirmation == Confirmation.Remove) _confirmation = Confirmation.None;
+            else Navigation.NavigateTo(HomeRoutes.Page);
+        }
+    }
+    /// <summary>The "add an exercise" link opens the picker once the workout is loaded.</summary>
+    private void OpenPickerFromLink()
+    {
+        if (!_pickerFromLink || Current.Status is LoadStatus.Idle or LoadStatus.Loading) return;
+        _pickerFromLink = false;
+        if (Active is not null) OpenAdd();
+    }
+    /// <summary>Dispatches a page command unless one is running; <paramref name="track"/> sees its operation first,
+    /// because it can end before <see cref="StoreComponent.Dispatch"/> returns.</summary>
+    private void Run(WorkoutCommand command, Action<Guid>? track = null)
+    {
+        if (_busy) return;
+        track?.Invoke(command.Operation);
+        Dispatch(command);
     }
     private void OpenAdd() { _search = ""; _replacing = null; _editorError = ""; _pickerOpen = true; }
     private void OpenReplace(Exercise exercise) { OpenAdd(); _replacing = exercise; }
@@ -133,55 +171,22 @@
     private void OpenCreate() { _editing = null; _editorError = ""; _editorOpen = true; }
     private void ClosePicker() { _pickerOpen = false; _replacing = null; }
     private void CloseEditor() => _editorOpen = false;
-    private Task ChangeGymAsync(ChangeEventArgs args) => RunAsync(() => State.SetActiveWorkoutGymAsync(args.Value?.ToString() ?? "One Air"));
-    private async Task PickAsync(string id)
+    private void ChangeGym(ChangeEventArgs args) => Run(new WorkoutGymChanged(args.Value?.ToString() ?? "One Air"));
+    private void Pick(string id) => Pick(id, fromEditor: false);
+    private void Pick(string id, bool fromEditor) =>
+        Run(new WorkoutExercisePicked(id, _replacing?.Id), operation => { _pick = operation; _pickFromEditor = fromEditor; });
+    private void SaveExercise(Exercise exercise) =>
+        Run(new WorkoutExerciseSaved(exercise, _editing is not null, _editing is null ? _replacing?.Id : null), operation => _save = operation);
+    private void UseExisting(Exercise exercise) => Pick(exercise.Id, fromEditor: true);
+    private void Confirm()
     {
-        var result = await RunAsync(() => _replacing is null ? State.AddExerciseAsync(id) : State.ReplaceExerciseAsync(_replacing.Id, id));
-        if (result) ClosePicker(); else _editorError = _message;
+        if (_confirmation == Confirmation.Remove && _removing is not null) { Run(new WorkoutExerciseRemoved(_removing.Id), operation => _confirm = operation); return; }
+        Run(_confirmation == Confirmation.Finish ? new WorkoutFinished() : new WorkoutCancelled(), operation => _confirm = operation);
     }
-    private async Task SaveExerciseAsync(Exercise exercise)
+    private Task CompleteRestAsync(DateTimeOffset deadline)
     {
-        var result = await RunAsync(() => _editing is not null ? State.UpdateActiveExerciseAsync(exercise)
-            : _replacing is not null ? State.CreateAndReplaceExerciseAsync(_replacing.Id, exercise)
-            : State.CreateAndAddExerciseAsync(exercise));
-        if (!result) { _editorError = _message; return; }
-        CloseEditor(); ClosePicker();
-    }
-    private async Task UseExistingAsync(Exercise exercise)
-    {
-        await PickAsync(exercise.Id);
-        if (!_pickerOpen) CloseEditor();
-    }
-    private async Task<bool> RunAsync(Func<Task<WorkoutResult>> action)
-    {
-        if (_busy) return false;
-        _busy = true;
-        try { var result = await action(); _message = result.IsSuccess ? "" : WorkoutUi.Error(result.Error); return result.IsSuccess; }
-        catch { _message = WorkoutUi.Error(null); return false; }
-        finally { _busy = false; }
-    }
-    private async Task ConfirmAsync()
-    {
-        if (_confirmation == Confirmation.Remove && _removing is not null)
-        { if (await RunAsync(() => State.RemoveExerciseAsync(_removing.Id))) _confirmation = Confirmation.None; return; }
-        var success = await RunAsync(() => _confirmation == Confirmation.Finish ? State.FinishAsync() : State.CancelAsync());
-        if (success) Navigation.NavigateTo(HomeRoutes.Page);
-    }
-    private async Task CompleteRestAsync(DateTimeOffset deadline)
-    {
-        if (Active?.RestEnd != deadline) return;
-        if (Services.GetService(typeof(RestNotificationCoordinator)) is RestNotificationCoordinator coordinator)
-        {
-            await coordinator.CompleteForegroundAsync(deadline);
-            if (Active is { RestEnd: null }) _message = T("Workout.RestDone");
-            StateHasChanged(); return;
-        }
-        var result = await State.CompleteRestAsync(deadline);
-        if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
-        if (Active?.RestEnd is not null) return;
-        _message = T("Workout.RestDone");
-        if (State.RestNotificationsEnabled) Feedback.NotifyRestCompleted();
-        StateHasChanged();
+        if (Active?.RestEnd == deadline) Dispatch(new WorkoutRestExpired(deadline));
+        return Task.CompletedTask;
     }
     private async Task<bool> HandleBackAsync()
     {
@@ -197,10 +202,9 @@
         });
         return true;
     }
-    public void Dispose()
+    public override void Dispose()
     {
-        _disposed = true;
-        State.DataChanged -= DataChanged;
         _backRegistration?.Dispose();
+        base.Dispose();
     }
 }
