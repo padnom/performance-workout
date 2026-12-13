@@ -9,7 +9,7 @@ public sealed record ImportSessionRequest(SessionPackage Package);
 
 public static class ImportSessionHandler
 {
-    public static readonly Error InvalidPackage = new("InvalidSessionPackage");
+    public static readonly Error InvalidPackage = Errors.InvalidSessionPackage;
 
     public static Result<PerformanceData> Handle(PerformanceData data, ITrainingCatalog catalog, ImportSessionRequest request)
     {

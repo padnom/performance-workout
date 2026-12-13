@@ -1,3 +1,4 @@
+using Performance.Application.Common.Functional;
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 namespace Performance.Application.Sessions.Sharing;
@@ -21,6 +22,9 @@ public interface ISessionPackageCodec
 public sealed class ImportWorkoutSessionUseCase(ISessionPackageCodec codec)
 {
     public SessionPackage Execute(string json) => codec.Decode(json);
+
+    /// <summary>Like <see cref="Execute"/>, but a bad file is an <see cref="Errors.InvalidSessionPackage"/> instead of an exception.</summary>
+    public Result<SessionPackage> TryExecute(string json) => Decoding.Try(() => codec.Decode(json), Errors.InvalidSessionPackage);
 }
 
 public sealed class ExportWorkoutSessionUseCase(ISessionPackageCodec codec)
