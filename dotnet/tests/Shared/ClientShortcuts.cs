@@ -1,3 +1,4 @@
+using Performance.Application;
 using Performance.Application.Common.Functional;
 using Performance.Application.Programs;
 using Performance.Application.Programs.CreateProgram;
@@ -9,7 +10,7 @@ using Performance.Application.Sessions.CreateSession;
 using Performance.Application.Sessions.RenameSession;
 using Performance.Domain.Programs;
 
-namespace Performance.Application.UnitTests.Support;
+namespace Performance.Tests.Shared;
 
 /// <summary>
 /// Builder then client, in one call, for the requests the tests send often. Exactly what a caller writes:

@@ -671,7 +671,7 @@ public sealed class WorkoutLifecycleTests
         service.Workouts.GetExerciseGym("press").ShouldBe("One Air");
     }
 
-    private static TestApp CreateService(FakeRepository repository, FakeTimeProvider? clock = null, FakeCatalog? catalog = null) =>
+    private static ApplicationClients CreateService(FakeRepository repository, FakeTimeProvider? clock = null, FakeCatalog? catalog = null) =>
         new(repository, catalog ?? new FakeCatalog(), clock ?? new FakeTimeProvider(new DateTimeOffset(2026, 10, 2, 10, 0, 0, TimeSpan.Zero)));
 
     private static WorkoutSession Session() => new()

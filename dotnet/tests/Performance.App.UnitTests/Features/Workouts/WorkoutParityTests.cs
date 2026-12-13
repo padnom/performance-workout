@@ -1,3 +1,5 @@
+using Performance.Application.Common.Functional;
+using Performance.Tests.Shared;
 using Performance.App.Shared;
 using Performance.App.UnitTests.Setup;
 using JetBrains.Annotations;
@@ -22,7 +24,7 @@ namespace Performance.App.UnitTests.Features.Workouts;
 public sealed class WorkoutParityTests : IDisposable
 {
     private readonly BunitContext _context = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
     private readonly FakeRepository _repository = new();
     private readonly Exercise _exercise = new DefaultTrainingCatalog().Exercises.First();
     private readonly FakeClock _clock = new();
@@ -40,8 +42,8 @@ public sealed class WorkoutParityTests : IDisposable
     public async Task Workout_ToolbarPrecedesCardsAndRetainsRestActions()
     {
         await StartAsync();
-        await _state.SetRestDurationAsync(_exercise.Id, 90);
-        await _state.StartRestAsync(_exercise.Id);
+        await _state.Workouts.SetRestDurationAsync(_exercise.Id, 90);
+        await _state.Workouts.StartRestAsync(_exercise.Id);
         var page = _context.Render<WorkoutPage>();
         page.Find(".workout-page > :first-child").ClassList.ShouldContain("workout-toolbar");
         page.Find(".workout-toolbar .workout-elapsed").TextContent.ShouldBe("0:00");
@@ -78,7 +80,7 @@ public sealed class WorkoutParityTests : IDisposable
     {
         // Arrange
         await StartAsync();
-        var startedAt = _state.Data.ActiveWorkout!.StartedAt;
+        var startedAt = _state.Store.Data.ActiveWorkout!.StartedAt;
         _clock.Advance(1025);
 
         // Act
@@ -86,7 +88,7 @@ public sealed class WorkoutParityTests : IDisposable
 
         // Assert
         page.Find(".workout-elapsed").TextContent.ShouldBe("17:05");
-        _state.Data.ActiveWorkout.StartedAt.ShouldBe(startedAt);
+        _state.Store.Data.ActiveWorkout.StartedAt.ShouldBe(startedAt);
     }
 
     [Fact]
@@ -94,7 +96,7 @@ public sealed class WorkoutParityTests : IDisposable
     {
         // Arrange
         await StartAsync();
-        await _state.UpdateSetAsync(_exercise.Id, 0, new TrainingSet { Weight = "40", Reps = "8", Rir = "2" });
+        await _state.Workouts.UpdateSetAsync(_exercise.Id, 0, new TrainingSet { Weight = "40", Reps = "8", Rir = "2" });
         var page = _context.Render<WorkoutPage>();
 
         // Assert
@@ -106,9 +108,9 @@ public sealed class WorkoutParityTests : IDisposable
         page.Find("input[aria-label^='Répétitions série 1']").Input("10");
 
         // Assert
-        _state.GetSets(_exercise.Id)[0].Weight.ShouldBe("45");
-        _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("10");
-        _state.GetSets(_exercise.Id)[0].Rir.ShouldBe("2");
+        _state.Workouts.GetSets(_exercise.Id)[0].Weight.ShouldBe("45");
+        _state.Workouts.GetSets(_exercise.Id)[0].Reps.ShouldBe("10");
+        _state.Workouts.GetSets(_exercise.Id)[0].Rir.ShouldBe("2");
     }
 
     [Fact]
@@ -123,7 +125,7 @@ public sealed class WorkoutParityTests : IDisposable
 
         // Assert
         page.WaitForAssertion(() => page.FindAll(".rest-banner").Count.ShouldBe(1));
-        _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("8");
+        _state.Workouts.GetSets(_exercise.Id)[0].Reps.ShouldBe("8");
     }
 
     [Fact]
@@ -132,7 +134,7 @@ public sealed class WorkoutParityTests : IDisposable
         // Arrange
         await _state.ReplaceDataAsync(new PerformanceData { History = [Log("One Air", "42,5")] });
         await StartAsync();
-        await _state.UpdateSetAsync(_exercise.Id, 0, new TrainingSet { Weight = "50", Reps = "8" });
+        await _state.Workouts.UpdateSetAsync(_exercise.Id, 0, new TrainingSet { Weight = "50", Reps = "8" });
         var page = _context.Render<WorkoutPage>();
 
         // Act
@@ -143,9 +145,9 @@ public sealed class WorkoutParityTests : IDisposable
         page.Find(".workout-history-dialog").TextContent.ShouldContain("On Air");
         page.Find("button[aria-label='Fermer l’historique']").Click();
         page.FindAll(".workout-history-dialog").ShouldBeEmpty();
-        _state.GetSets(_exercise.Id)[0].Weight.ShouldBe("50");
-        _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("8");
-        _state.Data.History.Count.ShouldBe(1);
+        _state.Workouts.GetSets(_exercise.Id)[0].Weight.ShouldBe("50");
+        _state.Workouts.GetSets(_exercise.Id)[0].Reps.ShouldBe("8");
+        _state.Store.Data.History.Count.ShouldBe(1);
     }
 
     [Fact]
@@ -171,7 +173,7 @@ public sealed class WorkoutParityTests : IDisposable
         page.FindAll(".exercise-history-dialog").ShouldBeEmpty();
     }
 
-    private Task<WorkoutResult> StartAsync() => _state.StartAsync(new WorkoutSession
+    private Task<Result<Unit>> StartAsync() => _state.Workouts.StartAsync(new WorkoutSession
     {
         Id = "free", Name = "Séance libre",
         Exercises = [new WorkoutExercise { ExerciseId = _exercise.Id, Sets = 4 }]
@@ -198,7 +200,7 @@ public sealed class WorkoutParityTests : IDisposable
         page.Find("select[aria-label^='Durée de repos']").GetAttribute("value").ShouldBe("90");
         page.Find("button[aria-label='Arrêter le repos']").Click();
         page.FindAll(".rest-banner, .mini-rest-timer").ShouldBeEmpty();
-        _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("8");
+        _state.Workouts.GetSets(_exercise.Id)[0].Reps.ShouldBe("8");
     }
 
     [Fact]
@@ -206,8 +208,8 @@ public sealed class WorkoutParityTests : IDisposable
     {
         // Arrange
         await StartAsync();
-        await _state.SetRestNotificationsEnabledAsync(true);
-        await _state.SetRestDurationAsync(_exercise.Id, 60);
+        await _state.Settings.SetRestNotificationsAsync(true);
+        await _state.Workouts.SetRestDurationAsync(_exercise.Id, 60);
         var page = _context.Render<WorkoutPage>();
         page.Find("input[aria-label^='Répétitions série 1']").Input("8");
 
@@ -239,7 +241,7 @@ public sealed class WorkoutParityTests : IDisposable
 
         // Assert
         page.FindAll(".rest-banner, .mini-rest-timer").ShouldBeEmpty();
-        _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("");
+        _state.Workouts.GetSets(_exercise.Id)[0].Reps.ShouldBe("");
         page.Markup.ShouldContain("L’enregistrement a échoué");
     }
 
@@ -247,7 +249,7 @@ public sealed class WorkoutParityTests : IDisposable
     public async Task Workout_ExpiredRest_WithDefaultDisabledSetting_DoesNotVibrate()
     {
         await StartAsync();
-        await _state.SetRestDurationAsync(_exercise.Id, 60);
+        await _state.Workouts.SetRestDurationAsync(_exercise.Id, 60);
         var page = _context.Render<WorkoutPage>();
         page.Find("input[aria-label^='Répétitions série 1']").Input("8");
 
@@ -301,7 +303,7 @@ public sealed class WorkoutParityTests : IDisposable
             await Task.WhenAll(first, second);
         }
         // The store saves after the input event returns: wait for the last save to land.
-        page.WaitForAssertion(() => _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("12"));
+        page.WaitForAssertion(() => _state.Workouts.GetSets(_exercise.Id)[0].Reps.ShouldBe("12"));
     }
 
     [Fact]
@@ -321,8 +323,8 @@ public sealed class WorkoutParityTests : IDisposable
         // Assert (the store saves after the events return)
         page.WaitForAssertion(() =>
         {
-            _state.GetSets(_exercise.Id)[0].Weight.ShouldBe("50");
-            _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("12");
+            _state.Workouts.GetSets(_exercise.Id)[0].Weight.ShouldBe("50");
+            _state.Workouts.GetSets(_exercise.Id)[0].Reps.ShouldBe("12");
         });
     }
 

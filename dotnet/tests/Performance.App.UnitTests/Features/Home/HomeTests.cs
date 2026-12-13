@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.Shared;
 using Performance.App.UnitTests.Setup;
 using JetBrains.Annotations;
@@ -25,7 +26,7 @@ public sealed class HomeTests : IDisposable
     private readonly Clock _clock = new();
     private readonly Repository _repository = new();
     private readonly DefaultTrainingCatalog _catalog = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
     private NavigationManager Navigation => _context.Services.GetRequiredService<NavigationManager>();
 
     public HomeTests()
@@ -88,7 +89,7 @@ public sealed class HomeTests : IDisposable
         var page = _context.Render<RouteHarness>();
         page.FindAll(".dashboard-session").ShouldBeEmpty();
         page.Markup.ShouldNotContain("Programme actif");
-        _state.WeekSessions.Count.ShouldBe(2);
+        _state.Workouts.WeekSessions.Count.ShouldBe(2);
     }
 
     [Fact]
@@ -97,9 +98,9 @@ public sealed class HomeTests : IDisposable
         var page = _context.Render<RouteHarness>();
         page.Find(".free-workout-card").Click();
         page.Find("[role=dialog] h2").TextContent.ShouldBe("Démarrer la séance ?");
-        _state.Data.ActiveWorkout.ShouldBeNull();
+        _state.Store.Data.ActiveWorkout.ShouldBeNull();
         page.Find("[role=dialog] .primary-button").Click();
-        _state.Data.ActiveWorkout!.Session!.Id.ShouldBe("free");
+        _state.Store.Data.ActiveWorkout!.Session!.Id.ShouldBe("free");
     }
 
     [Fact]
@@ -115,9 +116,9 @@ public sealed class HomeTests : IDisposable
 
         // Assert
         page.WaitForAssertion(() => page.Find(".exercise-picker").ShouldNotBeNull());
-        _state.Data.ActiveWorkout!.Session!.Id.ShouldBe("free");
-        _state.Data.ActiveWorkout.Session.Exercises.ShouldBeEmpty();
-        _state.Data.ActiveWorkout.DefaultGym.ShouldBe("Basic-Fit");
+        _state.Store.Data.ActiveWorkout!.Session!.Id.ShouldBe("free");
+        _state.Store.Data.ActiveWorkout.Session.Exercises.ShouldBeEmpty();
+        _state.Store.Data.ActiveWorkout.DefaultGym.ShouldBe("Basic-Fit");
         new Uri(Navigation.Uri).AbsolutePath.ShouldBe("/workouts");
         new Uri(Navigation.Uri).Query.ShouldBe("?add=1");
         page.Find("[aria-label='Rechercher un exercice à ajouter']").ShouldNotBeNull();
@@ -127,9 +128,9 @@ public sealed class HomeTests : IDisposable
     public async Task Home_ActiveWorkout_ShowsDashboardAndResumeWithoutLosingDraft()
     {
         var session = _catalog.Programs.First().Sessions.First(session => session.Id == "pa");
-        await _state.StartAsync(session, "One Air");
-        await _state.UpdateSetAsync(session.Exercises[0].ExerciseId, 0, new TrainingSet { Weight = "40", Reps = "8" });
-        var saved = _state.Data.ActiveWorkout;
+        await _state.Workouts.StartAsync(session, "One Air");
+        await _state.Workouts.UpdateSetAsync(session.Exercises[0].ExerciseId, 0, new TrainingSet { Weight = "40", Reps = "8" });
+        var saved = _state.Store.Data.ActiveWorkout;
         var saves = _repository.Saves;
         var page = _context.Render<RouteHarness>();
         page.Find("h1").TextContent.ShouldBe("Prêt à progresser ?");
@@ -141,7 +142,7 @@ public sealed class HomeTests : IDisposable
         page.Find("input[aria-label^='Charge série 1']").GetAttribute("value").ShouldBe("40");
         Navigation.NavigateTo("/");
         page.WaitForAssertion(() => page.Find(".dashboard").ShouldNotBeNull());
-        _state.Data.ActiveWorkout.ShouldBeSameAs(saved);
+        _state.Store.Data.ActiveWorkout.ShouldBeSameAs(saved);
         _repository.Saves.ShouldBe(saves);
     }
 
@@ -189,14 +190,14 @@ public sealed class HomeTests : IDisposable
     public async Task Programs_ActiveWorkout_KeepsDraftAndOffersResume()
     {
         var session = _catalog.Programs.First().Sessions.First(session => session.Id == "pa");
-        await _state.StartAsync(session, "One Air");
-        var saved = _state.Data.ActiveWorkout;
+        await _state.Workouts.StartAsync(session, "One Air");
+        var saved = _state.Store.Data.ActiveWorkout;
         Navigation.NavigateTo("/programs");
         var page = _context.Render<RouteHarness>();
 
         page.Find("[data-session=pc] .library-start").Click();
 
-        _state.Data.ActiveWorkout.ShouldBeSameAs(saved);
+        _state.Store.Data.ActiveWorkout.ShouldBeSameAs(saved);
         page.FindAll("[role=dialog]").ShouldBeEmpty();
         page.Find(".notice").TextContent.ShouldContain("Une séance est déjà en cours");
         page.Find(".resume-workout").GetAttribute("href").ShouldBe("/workouts");
@@ -206,8 +207,8 @@ public sealed class HomeTests : IDisposable
     public async Task Workout_Finish_ReturnsToHomeAndUpdatesMetrics()
     {
         var session = _catalog.Programs.First().Sessions.First(session => session.Id == "pa");
-        await _state.StartAsync(session, "One Air");
-        await _state.UpdateSetAsync(session.Exercises[0].ExerciseId, 0, new TrainingSet { Weight = "100", Reps = "10" });
+        await _state.Workouts.StartAsync(session, "One Air");
+        await _state.Workouts.UpdateSetAsync(session.Exercises[0].ExerciseId, 0, new TrainingSet { Weight = "100", Reps = "10" });
         Navigation.NavigateTo("/workouts");
         var page = _context.Render<RouteHarness>();
 
@@ -217,8 +218,8 @@ public sealed class HomeTests : IDisposable
         new Uri(Navigation.Uri).AbsolutePath.ShouldBe("/");
         page.Find(".weekly-metric strong").TextContent.ShouldContain("1");
         page.Find(".sets-metric strong").TextContent.ShouldContain("1");
-        _state.Data.ActiveWorkout.ShouldBeNull();
-        _state.Data.History.Count.ShouldBe(1);
+        _state.Store.Data.ActiveWorkout.ShouldBeNull();
+        _state.Store.Data.History.Count.ShouldBe(1);
     }
 
     [Fact]
@@ -230,7 +231,7 @@ public sealed class HomeTests : IDisposable
 
         page.Find("[role=dialog] .primary-button").Click();
 
-        _state.Data.ActiveWorkout.ShouldBeNull();
+        _state.Store.Data.ActiveWorkout.ShouldBeNull();
         new Uri(Navigation.Uri).AbsolutePath.ShouldBe("/");
         page.Find("[role=dialog] .notice").TextContent.ShouldContain("L’enregistrement a échoué");
     }
@@ -239,12 +240,12 @@ public sealed class HomeTests : IDisposable
     public async Task Home_NextSelection_UsesLatestSavedGymAfterNavigation()
     {
         var page = _context.Render<RouteHarness>();
-        await _state.SetGymAsync("Basic-Fit");
+        await _state.Settings.SetGymAsync("Basic-Fit");
         page.Find(".free-workout-card").Click();
         // The store may still be applying the gym change on another thread: the dialog opens right after it.
         page.WaitForElement("[role=dialog] select").GetAttribute("value").ShouldBe("Basic-Fit");
         page.Find("[role=dialog] .primary-button").Click();
-        page.WaitForAssertion(() => _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit"));
+        page.WaitForAssertion(() => _state.Store.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit"));
     }
 
     private static TrainingSessionLog Log(string id, DateTimeOffset date, string weight, string reps) => new()

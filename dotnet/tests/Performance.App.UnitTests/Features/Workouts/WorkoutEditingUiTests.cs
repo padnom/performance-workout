@@ -1,3 +1,5 @@
+using Performance.Application.Common.Functional;
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using JetBrains.Annotations;
 using Bunit;
@@ -25,7 +27,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
     private readonly BunitContext _context = new();
     private readonly Repository _repository = new();
     private readonly DefaultTrainingCatalog _catalog = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
     private readonly AppNavigationService _navigation = new();
     private NavigationManager Navigation => _context.Services.GetRequiredService<NavigationManager>();
     private Exercise First => _catalog.Exercises.First();
@@ -55,8 +57,8 @@ public sealed class WorkoutEditingUiTests : IDisposable
         page.Find(".search-input").Input(Other.Name);
         page.Find(".picker-item").Click();
 
-        _state.Data.ActiveWorkout!.Session!.Exercises.Single().ExerciseId.ShouldBe(Other.Id);
-        _state.Data.ActiveWorkout.Session.Exercises.Single().Order.ShouldBe(0);
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Single().ExerciseId.ShouldBe(Other.Id);
+        _state.Store.Data.ActiveWorkout.Session.Exercises.Single().Order.ShouldBe(0);
         page.Find("input[aria-label^='Charge série 1']").GetAttribute("value").ShouldBe("52,5");
         page.Find("input[aria-label^='Répétitions série 1']").GetAttribute("value").ShouldBe("");
         page.FindAll(".exercise-picker").ShouldBeEmpty();
@@ -81,7 +83,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
     public async Task Edit_ChangesSeriesAndDefinition_PreservesEnteredValues()
     {
         await StartAsync();
-        await _state.UpdateSetAsync(First.Id, 0, new TrainingSet { Weight = "40", Reps = "8", Rir = "2" });
+        await _state.Workouts.UpdateSetAsync(First.Id, 0, new TrainingSet { Weight = "40", Reps = "8", Rir = "2" });
         var page = _context.Render<WorkoutPage>();
         page.Find(".edit-exercise").Click();
         page.Find("input[aria-label='Nom de l’exercice']").Input("Mon exercice personnalisé");
@@ -91,11 +93,11 @@ public sealed class WorkoutEditingUiTests : IDisposable
         page.Find(".editor-dialog form").Submit();
 
         page.WaitForAssertion(() => page.FindAll(".set-row").Count.ShouldBe(5));
-        _state.AllExercises.First(exercise => exercise.Id == First.Id).Name.ShouldBe("Mon exercice personnalisé");
-        _state.Data.ActiveWorkout!.Session!.Exercises.Single().RepTarget.ShouldBe("10–15");
-        _state.GetSets(First.Id)[0].Weight.ShouldBe("40");
-        _state.GetSets(First.Id)[0].Rir.ShouldBe("2");
-        _state.GetRestSeconds(First.Id).ShouldBe(150);
+        _state.Exercises.All.First(exercise => exercise.Id == First.Id).Name.ShouldBe("Mon exercice personnalisé");
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Single().RepTarget.ShouldBe("10–15");
+        _state.Workouts.GetSets(First.Id)[0].Weight.ShouldBe("40");
+        _state.Workouts.GetSets(First.Id)[0].Rir.ShouldBe("2");
+        _state.Workouts.GetRestSeconds(First.Id).ShouldBe(150);
     }
 
     [Fact]
@@ -109,7 +111,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
         page.Find(".editor-dialog form").Submit();
 
         page.Find(".editor-dialog [role=alert]").TextContent.ShouldContain("L’enregistrement a échoué");
-        _state.AllExercises.First(exercise => exercise.Id == First.Id).Name.ShouldBe(First.Name);
+        _state.Exercises.All.First(exercise => exercise.Id == First.Id).Name.ShouldBe(First.Name);
         page.Find(".exercise-card h2").TextContent.ShouldBe(First.Name);
     }
 
@@ -117,16 +119,16 @@ public sealed class WorkoutEditingUiTests : IDisposable
     public async Task Remove_RequiresConfirmationAndClearsRestWithoutEndingWorkout()
     {
         await StartAsync();
-        await _state.StartRestAsync(First.Id);
+        await _state.Workouts.StartRestAsync(First.Id);
         var page = _context.Render<WorkoutPage>();
         page.Find(".remove-exercise").Click();
-        _state.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(1);
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(1);
 
         page.Find("[role=dialog] .primary-button").Click();
 
-        _state.Data.ActiveWorkout.ShouldNotBeNull();
-        _state.Data.ActiveWorkout.Session!.Exercises.ShouldBeEmpty();
-        _state.Data.ActiveWorkout.RestEnd.ShouldBeNull();
+        _state.Store.Data.ActiveWorkout.ShouldNotBeNull();
+        _state.Store.Data.ActiveWorkout.Session!.Exercises.ShouldBeEmpty();
+        _state.Store.Data.ActiveWorkout.RestEnd.ShouldBeNull();
         page.FindAll(".exercise-card, .rest-banner").ShouldBeEmpty();
     }
 
@@ -141,7 +143,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
 
         page.Find("[role=dialog] [role=alert]").TextContent.ShouldContain("L’enregistrement a échoué");
         page.FindAll(".exercise-card").Count.ShouldBe(1);
-        _state.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(1);
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(1);
     }
 
     [Fact]
@@ -156,12 +158,12 @@ public sealed class WorkoutEditingUiTests : IDisposable
         page.FindAll(".tag-category button").Single(button => button.TextContent == "Pectoraux").Click();
         page.Find(".editor-dialog form").Submit();
         page.Find(".editor-dialog [role=alert]").TextContent.ShouldContain("existe déjà");
-        _state.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(1);
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(1);
         page.Find("input[aria-label='Nom de l’exercice']").Input("Ma nouvelle machine");
         page.Find(".editor-dialog form").Submit();
 
         page.WaitForAssertion(() => page.FindAll(".exercise-card").Count.ShouldBe(2));
-        _state.Data.ActiveWorkout.Session.Exercises.Last().ExerciseId.ShouldStartWith("custom-");
+        _state.Store.Data.ActiveWorkout.Session.Exercises.Last().ExerciseId.ShouldStartWith("custom-");
         page.FindAll(".editor-dialog, .exercise-picker").ShouldBeEmpty();
     }
 
@@ -209,7 +211,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
         page.Find(".set-completed").TextContent.ShouldBe(indicator);
         page.Find(".workout-completion").TextContent.ShouldContain(summary);
         page.Find(".exercise-completion").TextContent.ShouldContain(summary);
-        _state.Data.ActiveWorkout!.RestEnd.ShouldNotBeNull();
+        _state.Store.Data.ActiveWorkout!.RestEnd.ShouldNotBeNull();
     }
 
     [Fact]
@@ -222,7 +224,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
         page.Find("input[aria-label='Nom de l’exercice']").Input("Mon mouvement inédit");
         page.Find(".editor-dialog form").Submit();
         page.Find(".editor-dialog [role=alert]").TextContent.ShouldContain("au moins un muscle");
-        _state.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(1);
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(1);
         page.FindAll("input[aria-label='Muscle principal']").ShouldBeEmpty();
         page.FindAll(".tag-category button").Single(button => button.TextContent == "Machine").Click();
         page.FindAll(".tag-category button").Single(button => button.TextContent == "Machine").GetAttribute("aria-pressed").ShouldBe("true");
@@ -235,7 +237,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
         page.Find("input[aria-label='Tags séparés par des virgules']").Change("Poulie, prise neutre, dos, Biceps");
         page.Find(".editor-dialog form").Submit();
 
-        var created = _state.Data.Exercises.Single();
+        var created = _state.Store.Data.Exercises.Single();
         created.Tags.ShouldBe(new[] { "Poulie", "prise neutre", "dos", "Biceps" });
         created.MuscleGroup.ShouldBe("Dos");
     }
@@ -252,8 +254,8 @@ public sealed class WorkoutEditingUiTests : IDisposable
 
         page.FindAll(".use-existing-exercise").First(button => button.TextContent.Contains(Other.Name)).Click();
 
-        _state.Data.Exercises.ShouldBeEmpty();
-        _state.Data.ActiveWorkout!.Session!.Exercises.Last().ExerciseId.ShouldBe(Other.Id);
+        _state.Store.Data.Exercises.ShouldBeEmpty();
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Last().ExerciseId.ShouldBe(Other.Id);
         _repository.Saves.ShouldBe(saves + 1);
         page.FindAll(".editor-dialog, .exercise-picker").ShouldBeEmpty();
     }
@@ -303,7 +305,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
     {
         await StartAsync();
         var page = _context.Render<RouteHarness>();
-        var saved = _state.Data.ActiveWorkout;
+        var saved = _state.Store.Data.ActiveWorkout;
         page.Find(".add-workout-exercise").Click();
         page.Find(".create-workout-exercise").Click();
 
@@ -314,7 +316,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
         page.FindAll(".exercise-picker").ShouldBeEmpty();
         await _navigation.RequestBackAsync();
         page.Find(".dashboard").ShouldNotBeNull();
-        _state.Data.ActiveWorkout.ShouldBeSameAs(saved);
+        _state.Store.Data.ActiveWorkout.ShouldBeSameAs(saved);
     }
 
     [Fact]
@@ -338,12 +340,12 @@ public sealed class WorkoutEditingUiTests : IDisposable
         page.Find("[role=dialog] select").Change("Basic-Fit");
         page.Find("[role=dialog] .primary-button").Click();
 
-        _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit");
+        _state.Store.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit");
         page.Find(".exercise-picker").ShouldNotBeNull();
         page.Find(".workout-elapsed").ShouldNotBeNull();
     }
 
-    private Task<WorkoutResult> StartAsync() => _state.StartAsync(new WorkoutSession
+    private Task<Result<Unit>> StartAsync() => _state.Workouts.StartAsync(new WorkoutSession
     {
         Id = "free", Name = "Séance libre", Exercises = [new WorkoutExercise { ExerciseId = First.Id, Sets = 4, Order = 0 }]
     }, "One Air");

@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.Application.Workouts;
 using Performance.Application.Settings;
 using Performance.App.UnitTests.Setup;
@@ -39,10 +40,10 @@ public sealed class SettingsNotificationTests
         var page = setup.Context.Render<SettingsPage>();
         page.WaitForAssertion(() => page.Find(".notification-settings input").ShouldNotBeNull());
         page.Find(".notification-settings input").Change(true);
-        page.WaitForAssertion(() => setup.State.RestNotificationsEnabled.ShouldBeTrue());
+        page.WaitForAssertion(() => setup.State.Settings.RestNotificationsEnabled.ShouldBeTrue());
         setup.Scheduler.Requests.ShouldBe(1);
         page.Find(".notification-settings input").Change(false);
-        page.WaitForAssertion(() => setup.State.RestNotificationsEnabled.ShouldBeFalse());
+        page.WaitForAssertion(() => setup.State.Settings.RestNotificationsEnabled.ShouldBeFalse());
         setup.Scheduler.Requests.ShouldBe(1);
     }
 
@@ -62,7 +63,7 @@ public sealed class SettingsNotificationTests
             page.Markup.ShouldContain("Activation impossible");
             page.Find(".notification-settings input").HasAttribute("checked").ShouldBeFalse();
         });
-        setup.State.RestNotificationsEnabled.ShouldBeFalse();
+        setup.State.Settings.RestNotificationsEnabled.ShouldBeFalse();
     }
 
     [Fact]
@@ -79,7 +80,7 @@ public sealed class SettingsNotificationTests
     private sealed class Setup : IDisposable
     {
         public BunitContext Context { get; } = new();
-        public WorkoutStateService State { get; }
+        public ApplicationClients State { get; }
         public Scheduler Scheduler { get; } = new();
         public Diagnostics Diagnostics { get; } = new();
         public Setup()

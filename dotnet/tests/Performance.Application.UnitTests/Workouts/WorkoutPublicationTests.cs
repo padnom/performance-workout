@@ -198,7 +198,7 @@ public sealed class WorkoutPublicationTests
     }
 
     private static readonly WorkoutSession Session = new() { Id = "upper", Name = "Upper", Exercises = [new WorkoutExercise { ExerciseId = "press" }] };
-    private static TestApp Create(Repository repository, FakeTimeProvider? clock = null) => new(repository, new Catalog(), clock ?? new FakeTimeProvider());
+    private static ApplicationClients Create(Repository repository, FakeTimeProvider? clock = null) => new(repository, new Catalog(), clock ?? new FakeTimeProvider());
     private sealed class Catalog : ITrainingCatalog
     {
         public IReadOnlyList<Exercise> Exercises => [new Exercise { Id = "press", Name = "Press" }];

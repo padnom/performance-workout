@@ -9,8 +9,8 @@ public sealed partial class ScreamingLayoutTests
 {
     private static readonly string[] AppTopLevelFolders = ["Diagnostics", "Features", "Platforms", "Resources", "Shared", "wwwroot"];
     private static readonly string[] InfrastructureFolders = ["Backup", "Exercises", "Persistence", "Programs", "Sessions"];
-    // Shared contracts kept at the Application root; WorkoutStateService*.cs goes once the App no longer injects it.
-    private static readonly string[] ApplicationRootFiles = ["DependencyInjection.cs", "ITrainingCatalog.cs", "PerformanceData.cs", "WorkoutResult.cs"];
+    // Shared contracts kept at the Application root.
+    private static readonly string[] ApplicationRootFiles = ["DependencyInjection.cs", "ITrainingCatalog.cs", "PerformanceData.cs"];
     private static readonly string[] TechnicalFolderNames = ["Services", "Models", "Interfaces", "Helpers", "Dtos", "Handlers", "Requests", "Utils"];
 
     [Fact]
@@ -34,7 +34,6 @@ public sealed partial class ScreamingLayoutTests
     public void Application_KeepsOnlySharedContractsAtItsRoot() =>
         Directory.EnumerateFiles(ProjectDirectory("Performance.Application"), "*.cs")
             .Select(path => Path.GetFileName(path)!)
-            .Where(name => !name.StartsWith("WorkoutStateService", StringComparison.Ordinal))
             .ShouldBe(ApplicationRootFiles, ignoreOrder: true,
                 "Put new Application code in its feature folder (Application/<Feature>/<UseCase>) or Common, not at the root.");
 

@@ -192,7 +192,7 @@ public sealed class WorkoutSetValueTests
         repository.SuccessfulWrites.ShouldBe(0);
     }
 
-    private static TestApp CreateService(DelayedRepository repository, FakeTimeProvider? clock = null) =>
+    private static ApplicationClients CreateService(DelayedRepository repository, FakeTimeProvider? clock = null) =>
         new(repository, new FakeCatalog(), clock ?? new FakeTimeProvider());
 
     private static WorkoutSession Session() => new()

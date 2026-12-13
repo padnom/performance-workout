@@ -157,7 +157,7 @@ public sealed class WorkoutWeekPlanTests
     private static readonly WorkoutSession Push = new() { Id = "push", Name = "Push · A", Color = "red", Exercises = [new WorkoutExercise { ExerciseId = "press" }] };
     private static readonly WorkoutSession Pull = new() { Id = "pull", Name = "Pull · A", Color = "blue" };
     private static WorkoutProgram Plan(IReadOnlyList<WorkoutSession> sessions) => new() { Id = "react-week-plan", Name = "My imported week", Sessions = sessions };
-    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static ApplicationClients Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
 
     private sealed class Catalog : ITrainingCatalog
     {

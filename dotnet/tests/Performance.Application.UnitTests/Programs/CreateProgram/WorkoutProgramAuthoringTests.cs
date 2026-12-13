@@ -382,7 +382,7 @@ public sealed class WorkoutProgramAuthoringTests
     private static readonly WorkoutProgram Draft = new() { Id = "draft-program", Name = "Personal", Gym = "One Air", Sessions = [Session] };
     private static readonly Exercise Press = new() { Id = "press", Name = "Press", Sets = 4, RepTarget = "10", Rest = "2:00", Variants = [new GymVariant { Gym = "One Air" }] };
     private const string FavoriteSetting = "training-favorite-sessions";
-    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static ApplicationClients Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
     private static PerformanceData PersonalData() => new()
     {
         Programs = [Draft with { Id = "react-week-plan", Sessions = [Session with { Id = "week-session" }] }], ActiveWorkout = new ActiveWorkout { Session = Session },

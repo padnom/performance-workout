@@ -24,9 +24,6 @@ public static class DependencyInjection
     public static IServiceCollection AddApplicationFeatures(this IServiceCollection services)
     {
         services.AddSingleton<IPerformanceStore>(provider => new PerformanceStore(provider.GetRequiredService<IPerformanceDataRepository>()));
-        // WorkoutStateService has two constructors (repository or store): build it from the shared store.
-        services.AddSingleton(provider => new WorkoutStateService(provider.GetRequiredService<IPerformanceStore>(),
-            provider.GetRequiredService<ITrainingCatalog>(), provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ISessionCategoriesClient>(provider => new SessionCategoriesClient(
             provider.GetRequiredService<IPerformanceStore>(), provider.GetRequiredService<ITrainingCatalog>()));
         services.AddSingleton<IProgramsClient>(provider => new ProgramsClient(

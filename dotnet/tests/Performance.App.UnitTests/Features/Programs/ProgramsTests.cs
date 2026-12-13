@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using JetBrains.Annotations;
@@ -28,7 +29,7 @@ public sealed class ProgramsTests : IDisposable
     private readonly BunitContext _context = new();
     private readonly FakeRepository _repository = new();
     private readonly FakeBackupFiles _files = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public ProgramsTests()
     {
@@ -54,11 +55,11 @@ public sealed class ProgramsTests : IDisposable
         page.Find("[data-session=pc] .library-start").Click();
 
         // Assert
-        _state.Data.ActiveWorkout.ShouldBeNull();
+        _state.Store.Data.ActiveWorkout.ShouldBeNull();
         page.Find("[role=dialog] h2").TextContent.ShouldContain("Démarrer");
         page.Find("[role=dialog] .primary-button").Click();
-        page.WaitForAssertion(() => _state.Data.ActiveWorkout.ShouldNotBeNull());
-        _state.Data.ActiveWorkout!.Session!.Id.ShouldBe("pc");
+        page.WaitForAssertion(() => _state.Store.Data.ActiveWorkout.ShouldNotBeNull());
+        _state.Store.Data.ActiveWorkout!.Session!.Id.ShouldBe("pc");
         _repository.Saves.ShouldBe(1);
     }
 
@@ -75,14 +76,14 @@ public sealed class ProgramsTests : IDisposable
         var preview = page.Find(".start-preview");
         preview.QuerySelector("h2")!.TextContent.ShouldBe("Push · C · Épaules d’abord");
         preview.QuerySelectorAll("ol li").Length.ShouldBeGreaterThan(0);
-        _state.Data.ActiveWorkout.ShouldBeNull();
+        _state.Store.Data.ActiveWorkout.ShouldBeNull();
 
         // Act
         page.Find(".start-preview .primary-button").Click();
         page.Find("[role=dialog] .primary-button").Click();
 
         // Assert
-        page.WaitForAssertion(() => _state.Data.ActiveWorkout!.Session!.Id.ShouldBe("pc"));
+        page.WaitForAssertion(() => _state.Store.Data.ActiveWorkout!.Session!.Id.ShouldBe("pc"));
     }
 
     [Fact]
@@ -90,9 +91,9 @@ public sealed class ProgramsTests : IDisposable
     {
         // Arrange
         var session = new DefaultTrainingCatalog().Programs.First().Sessions.First(session => session.Exercises.Count > 0);
-        await _state.StartAsync(session, "One Air");
+        await _state.Workouts.StartAsync(session, "One Air");
         var exerciseId = session.Exercises[0].ExerciseId;
-        await _state.UpdateSetAsync(exerciseId, 0, new TrainingSet { Weight = "42,5", Reps = "8", Rir = "2" });
+        await _state.Workouts.UpdateSetAsync(exerciseId, 0, new TrainingSet { Weight = "42,5", Reps = "8", Rir = "2" });
         _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/workouts");
 
         // Act
@@ -180,7 +181,7 @@ public sealed class ProgramsTests : IDisposable
         _repository.Saves.ShouldBe(0);
         page.Find("[role=dialog] h2").TextContent.ShouldContain("Remplacer");
         page.Find("[role=dialog] .primary-button").Click();
-        page.WaitForAssertion(() => _state.Data.History.Single().Id.ShouldBe("imported"));
+        page.WaitForAssertion(() => _state.Store.Data.History.Single().Id.ShouldBe("imported"));
         _repository.Saves.ShouldBe(1);
     }
 

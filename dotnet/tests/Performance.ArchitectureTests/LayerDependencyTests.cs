@@ -12,7 +12,7 @@ namespace Performance.ArchitectureTests;
 public sealed class LayerDependencyTests
 {
     private static readonly Assembly Domain = typeof(Exercise).Assembly;
-    private static readonly Assembly Application = typeof(WorkoutStateService).Assembly;
+    private static readonly Assembly Application = typeof(PerformanceData).Assembly;
     private static readonly Assembly Infrastructure = typeof(JsonPerformanceDataRepository).Assembly;
 
     [Fact]

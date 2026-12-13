@@ -129,7 +129,7 @@ public sealed class WorkoutHistoryIndexTests
         Id = $"history-{day}", SessionId = "upper", Date = new DateTimeOffset(2026, 10, day, 12, 0, 0, TimeSpan.Zero),
         Exercises = [new ExercisePerformance { ExerciseId = exerciseId, Gym = gym, Sets = [new TrainingSet { Weight = weight, Reps = "8" }] }]
     };
-    private static TestApp Create(PerformanceData data) => new(new Repository(data), new Catalog(), new FakeTimeProvider());
+    private static ApplicationClients Create(PerformanceData data) => new(new Repository(data), new Catalog(), new FakeTimeProvider());
     private sealed class Catalog : ITrainingCatalog
     {
         public IReadOnlyList<Exercise> Exercises => [new Exercise { Id = "press", Name = "Press" }];

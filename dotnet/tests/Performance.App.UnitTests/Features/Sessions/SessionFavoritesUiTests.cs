@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using Bunit;
@@ -14,6 +15,7 @@ using Performance.App.Features.History;
 using Performance.App.Features.Programs;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Settings;
+using Performance.Application.Sessions;
 
 namespace Performance.App.UnitTests.Features.Sessions;
 
@@ -21,7 +23,7 @@ namespace Performance.App.UnitTests.Features.Sessions;
 public sealed class SessionFavoritesUiTests : IDisposable
 {
     private readonly BunitContext _context = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public SessionFavoritesUiTests()
     {
@@ -31,48 +33,48 @@ public sealed class SessionFavoritesUiTests : IDisposable
     [Fact]
     public async Task HistoryStar_CatalogSession_FavoritesItAndLibraryFilterShowsIt()
     {
-        var variant = ProgramFamilies.VisibleSessions(_state.Programs.Single(program => program.Id == "pull"))[0];
+        var variant = ProgramFamilies.VisibleSessions(_state.Programs.Programs.Single(program => program.Id == "pull"))[0];
         await _state.ReplaceDataAsync(new PerformanceData { History = [Log("done", variant.Id, variant.Exercises[0].ExerciseId)] });
         var history = _context.Render<SessionHistory>();
 
         history.Find("[data-favorite-log=done]").Click();
 
-        history.WaitForAssertion(() => _state.IsSessionFavorite(variant.Id).ShouldBeTrue());
+        history.WaitForAssertion(() => _state.Sessions.IsFavorite(variant.Id).ShouldBeTrue());
         history.Find("[data-favorite-log=done]").GetAttribute("aria-pressed").ShouldBe("true");
         history.Find("[role=status]").TextContent.ShouldBe("Séance ajoutée aux favoris.");
         var library = _context.Render<ProgramLibrary>();
         library.Find("[data-filter=favorites]").Click();
         library.FindAll(".library-row").Select(row => row.GetAttribute("data-session")).ShouldBe([variant.Id]);
         history.Find("[data-favorite-log=done]").Click();
-        history.WaitForAssertion(() => _state.FavoriteSessionIds.ShouldBeEmpty());
+        history.WaitForAssertion(() => _state.Sessions.FavoriteSessionIds.ShouldBeEmpty());
         history.Find("[role=status]").TextContent.ShouldBe("Retirée des favoris.");
     }
 
     [Fact]
     public async Task HistoryStar_FreeWorkout_SavesInMyWorkoutsAndFavoritesWithoutDuplicate()
     {
-        var exercise = _state.AllExercises.First();
+        var exercise = _state.Exercises.All.First();
         await _state.ReplaceDataAsync(new PerformanceData { History = [Log("free-1", "free", exercise.Id)] });
         var history = _context.Render<SessionHistory>();
 
         history.Find("[data-favorite-log=free-1]").Click();
 
-        history.WaitForAssertion(() => _state.IsSessionFavorite("history-session-free-1").ShouldBeTrue());
-        var mine = _state.Data.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId);
+        history.WaitForAssertion(() => _state.Sessions.IsFavorite("history-session-free-1").ShouldBeTrue());
+        var mine = _state.Store.Data.Programs.Single(program => program.Id == MySessions.ProgramId);
         mine.Sessions.Single().Id.ShouldBe("history-session-free-1");
         mine.Sessions.Single().Name.ShouldStartWith("Séance libre · ");
         mine.Sessions.Single().Exercises.Single().ExerciseId.ShouldBe(exercise.Id);
         history.Find("[role=status]").TextContent.ShouldBe("Ajoutée à Mes séances et aux favoris.");
         history.Find("[data-favorite-log=free-1]").GetAttribute("aria-pressed").ShouldBe("true");
         history.Find("[data-favorite-log=free-1]").Click();
-        history.WaitForAssertion(() => _state.FavoriteSessionIds.ShouldBeEmpty());
-        _state.Data.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId).Sessions.Count.ShouldBe(1);
+        history.WaitForAssertion(() => _state.Sessions.FavoriteSessionIds.ShouldBeEmpty());
+        _state.Store.Data.Programs.Single(program => program.Id == MySessions.ProgramId).Sessions.Count.ShouldBe(1);
     }
 
     [Fact]
     public async Task HistoryStar_EnglishLabelsAndMessage()
     {
-        var exercise = _state.AllExercises.First();
+        var exercise = _state.Exercises.All.First();
         await _state.ReplaceDataAsync(new PerformanceData { History = [Log("free-1", "free", exercise.Id)] });
         using (DisplayLanguage.Use("en-US"))
         {
@@ -87,7 +89,7 @@ public sealed class SessionFavoritesUiTests : IDisposable
     [Fact]
     public async Task LibraryStar_TogglesSessionAndFavoritesFilterListsOnlyFavoriteSessions()
     {
-        var sessions = ProgramFamilies.VisibleSessions(_state.Programs.Single(program => program.Id == "push"));
+        var sessions = ProgramFamilies.VisibleSessions(_state.Programs.Programs.Single(program => program.Id == "push"));
         var library = _context.Render<ProgramLibrary>();
         library.Find("[data-filter=favorites]").Click();
         library.Find(".library-empty").ShouldNotBeNull();
@@ -95,7 +97,7 @@ public sealed class SessionFavoritesUiTests : IDisposable
 
         library.Find($"[data-group=push] [data-favorite-session='{sessions[1].Id}']").Click();
 
-        library.WaitForAssertion(() => _state.IsSessionFavorite(sessions[1].Id).ShouldBeTrue());
+        library.WaitForAssertion(() => _state.Sessions.IsFavorite(sessions[1].Id).ShouldBeTrue());
         library.Find("[data-filter=favorites]").Click();
         library.FindAll(".library-group").Select(group => group.GetAttribute("data-group")).ShouldBe(["push"]);
         library.FindAll(".library-row").Select(row => row.GetAttribute("data-session")).ShouldBe([sessions[1].Id]);

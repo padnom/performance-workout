@@ -90,7 +90,7 @@ public sealed class SessionEditingTests
     private static WorkoutSession Session(string id, string name) =>
         new() { Id = id, Name = name, Exercises = [new WorkoutExercise { ExerciseId = "press", Sets = 4, RepTarget = "10", Rest = "1:30" }] };
 
-    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static ApplicationClients Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
 
     private sealed class Catalog : ITrainingCatalog
     {

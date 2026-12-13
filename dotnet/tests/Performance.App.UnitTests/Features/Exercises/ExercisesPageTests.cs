@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
@@ -16,7 +17,7 @@ namespace Performance.App.UnitTests.Features.Exercises;
 public sealed class ExercisesPageTests : IDisposable
 {
     private readonly BunitContext _context = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public ExercisesPageTests()
     {
@@ -51,7 +52,7 @@ public sealed class ExercisesPageTests : IDisposable
 
         page.WaitForAssertion(() => page.FindAll(".editor-dialog").ShouldBeEmpty());
         page.Find(".notice[role=status]").ShouldNotBeNull();
-        _state.AllExercises.ShouldContain(exercise => exercise.Name == "Curl marteau test" && exercise.IsCustom);
+        _state.Exercises.All.ShouldContain(exercise => exercise.Name == "Curl marteau test" && exercise.IsCustom);
         page.Find(".search-input").Input("Curl marteau test");
         page.FindAll(".catalog-card").Count.ShouldBe(1);
     }

@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.Application.Workouts;
 using Performance.Application.Settings;
 using Performance.App.UnitTests.Setup;
@@ -23,14 +24,14 @@ public sealed class RestNotificationCoordinatorTests
         using var setup = new Setup();
         await setup.StartRestAsync();
         await setup.Coordinator.SetEnabledAsync(true);
-        var deadline = setup.State.Data.ActiveWorkout!.RestEnd!.Value;
+        var deadline = setup.State.Store.Data.ActiveWorkout!.RestEnd!.Value;
         setup.Coordinator.Pause();
         setup.Clock.UtcNow = deadline.AddSeconds(1);
 
         await setup.Coordinator.CompleteForegroundAsync(deadline);
         await setup.Coordinator.SynchronizeAsync();
 
-        setup.State.Data.ActiveWorkout.RestEnd.ShouldBe(deadline);
+        setup.State.Store.Data.ActiveWorkout.RestEnd.ShouldBe(deadline);
         setup.Scheduler.Scheduled.ShouldNotBeNull();
         setup.Feedback.Count.ShouldBe(0);
         await setup.Coordinator.SetEnabledAsync(false);
@@ -42,7 +43,7 @@ public sealed class RestNotificationCoordinatorTests
         using var setup = new Setup();
         await setup.StartRestAsync();
         await setup.Coordinator.SetEnabledAsync(true);
-        var data = setup.State.Data;
+        var data = setup.State.Store.Data;
         var token = RestNotificationRegistration.From(data.ActiveWorkout)!.Token;
         RestNotificationRegistration.IsCurrent(data, token).ShouldBeTrue();
         RestNotificationRegistration.IsCurrent(data with { Settings = new Dictionary<string, string>() }, token).ShouldBeFalse();
@@ -55,10 +56,10 @@ public sealed class RestNotificationCoordinatorTests
     {
         using var setup = new Setup();
         await setup.StartRestAsync();
-        var end = setup.State.Data.ActiveWorkout!.RestEnd!.Value;
+        var end = setup.State.Store.Data.ActiveWorkout!.RestEnd!.Value;
         setup.Clock.UtcNow = end.AddSeconds(1);
         await setup.Coordinator.CompleteForegroundAsync(end);
-        setup.State.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
+        setup.State.Store.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
         setup.Feedback.Count.ShouldBe(0);
     }
 
@@ -83,7 +84,7 @@ public sealed class RestNotificationCoordinatorTests
         using var setup = new Setup();
         await setup.StartRestAsync();
         await setup.Coordinator.InitializeAsync();
-        setup.State.RestNotificationsEnabled.ShouldBeFalse();
+        setup.State.Settings.RestNotificationsEnabled.ShouldBeFalse();
         setup.Scheduler.Requests.ShouldBe(0);
         setup.Scheduler.Scheduled.ShouldBeNull();
     }
@@ -94,7 +95,7 @@ public sealed class RestNotificationCoordinatorTests
         using var setup = new Setup();
         setup.Scheduler.Access = new(false, false);
         (await setup.Coordinator.SetEnabledAsync(true)).ShouldBeFalse();
-        setup.State.RestNotificationsEnabled.ShouldBeFalse();
+        setup.State.Settings.RestNotificationsEnabled.ShouldBeFalse();
         setup.Scheduler.Scheduled.ShouldBeNull();
         setup.Scheduler.Requests.ShouldBe(1);
     }
@@ -106,11 +107,11 @@ public sealed class RestNotificationCoordinatorTests
         await setup.StartRestAsync();
         (await setup.Coordinator.SetEnabledAsync(true)).ShouldBeTrue();
         var original = setup.Scheduler.Scheduled!;
-        await setup.State.ExtendRestAsync();
+        await setup.State.Workouts.ExtendRestAsync();
         await setup.Coordinator.SynchronizeAsync();
         setup.Scheduler.Scheduled!.Token.ShouldNotBe(original.Token);
         setup.Scheduler.Scheduled.Deadline.ShouldBe(original.Deadline.AddSeconds(30));
-        await setup.State.StopRestAsync();
+        await setup.State.Workouts.StopRestAsync();
         await setup.Coordinator.SynchronizeAsync();
         setup.Scheduler.Scheduled.ShouldBeNull();
     }
@@ -121,10 +122,10 @@ public sealed class RestNotificationCoordinatorTests
         using var setup = new Setup();
         await setup.StartRestAsync();
         await setup.Coordinator.SetEnabledAsync(true);
-        var active = setup.State.Data.ActiveWorkout;
+        var active = setup.State.Store.Data.ActiveWorkout;
         await setup.Coordinator.SetEnabledAsync(false);
         setup.Scheduler.Scheduled.ShouldBeNull();
-        setup.State.Data.ActiveWorkout.ShouldBe(active);
+        setup.State.Store.Data.ActiveWorkout.ShouldBe(active);
     }
 
     [Fact]
@@ -133,12 +134,12 @@ public sealed class RestNotificationCoordinatorTests
         using var setup = new Setup();
         await setup.StartRestAsync();
         await setup.Coordinator.SetEnabledAsync(true);
-        var end = setup.State.Data.ActiveWorkout!.RestEnd!.Value;
+        var end = setup.State.Store.Data.ActiveWorkout!.RestEnd!.Value;
         setup.Clock.UtcNow = end.AddSeconds(1);
         await Task.WhenAll(setup.Coordinator.CompleteForegroundAsync(end), setup.Coordinator.CompleteForegroundAsync(end));
         await setup.Coordinator.ResumeAsync();
         setup.Feedback.Count.ShouldBe(1);
-        setup.State.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
+        setup.State.Store.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
     }
 
     [Fact]
@@ -146,12 +147,12 @@ public sealed class RestNotificationCoordinatorTests
     {
         using var setup = new Setup();
         await setup.StartRestAsync();
-        var registration = RestNotificationRegistration.From(setup.State.Data.ActiveWorkout)!;
+        var registration = RestNotificationRegistration.From(setup.State.Store.Data.ActiveWorkout)!;
         setup.Scheduler.TryClaimCompletion(registration.Token).ShouldBeTrue();
         setup.Clock.UtcNow = registration.Deadline.AddSeconds(1);
         await setup.Coordinator.ResumeAsync();
         setup.Feedback.Count.ShouldBe(0);
-        setup.State.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
+        setup.State.Store.Data.ActiveWorkout!.RestEnd.ShouldBeNull();
     }
 
     [Fact]
@@ -159,11 +160,11 @@ public sealed class RestNotificationCoordinatorTests
     {
         using var setup = new Setup();
         await setup.StartRestAsync();
-        var old = setup.State.Data.ActiveWorkout!.RestEnd!.Value;
-        await setup.State.ExtendRestAsync();
+        var old = setup.State.Store.Data.ActiveWorkout!.RestEnd!.Value;
+        await setup.State.Workouts.ExtendRestAsync();
         setup.Clock.UtcNow = old.AddSeconds(1);
         await setup.Coordinator.CompleteForegroundAsync(old);
-        setup.State.Data.ActiveWorkout!.RestEnd.ShouldBe(old.AddSeconds(30));
+        setup.State.Store.Data.ActiveWorkout!.RestEnd.ShouldBe(old.AddSeconds(30));
         setup.Feedback.Count.ShouldBe(0);
     }
 
@@ -173,11 +174,11 @@ public sealed class RestNotificationCoordinatorTests
         using var setup = new Setup();
         await setup.StartRestAsync();
         await setup.Coordinator.SetEnabledAsync(true);
-        var end = setup.State.Data.ActiveWorkout!.RestEnd!.Value;
+        var end = setup.State.Store.Data.ActiveWorkout!.RestEnd!.Value;
         setup.Clock.UtcNow = end.AddSeconds(1);
         setup.Repository.Fail = true;
         await setup.Coordinator.CompleteForegroundAsync(end);
-        setup.State.Data.ActiveWorkout!.RestEnd.ShouldBe(end);
+        setup.State.Store.Data.ActiveWorkout!.RestEnd.ShouldBe(end);
         setup.Feedback.Count.ShouldBe(0);
         setup.Repository.Fail = false;
         await setup.Coordinator.CompleteForegroundAsync(end);
@@ -193,7 +194,7 @@ public sealed class RestNotificationCoordinatorTests
         setup.Scheduler.Access = new(false, false);
         await setup.Coordinator.ResumeAsync();
         setup.Scheduler.Scheduled.ShouldBeNull();
-        setup.State.Data.ActiveWorkout.ShouldNotBeNull();
+        setup.State.Store.Data.ActiveWorkout.ShouldNotBeNull();
         setup.Coordinator.Access.NotificationsAllowed.ShouldBeFalse();
     }
 
@@ -202,7 +203,7 @@ public sealed class RestNotificationCoordinatorTests
     {
         using var setup = new Setup();
         setup.Scheduler.Fail = true;
-        (await setup.State.StartAsync(setup.Catalog.Programs[0].Sessions[0], "One Air")).IsSuccess.ShouldBeTrue();
+        (await setup.State.Workouts.StartAsync(setup.Catalog.Programs[0].Sessions[0], "One Air")).IsSuccess.ShouldBeTrue();
         await setup.Coordinator.SynchronizeAsync();
         setup.Diagnostics.Journal.Snapshot().ShouldContain(entry => entry.ErrorType == nameof(IOException));
     }
@@ -224,7 +225,7 @@ public sealed class RestNotificationCoordinatorTests
         public Scheduler Scheduler { get; } = new();
         public Feedback Feedback { get; } = new();
         public Diagnostics Diagnostics { get; }
-        public WorkoutStateService State { get; }
+        public ApplicationClients State { get; }
         public RestNotificationCoordinator Coordinator { get; }
         public Setup()
         {
@@ -238,8 +239,8 @@ public sealed class RestNotificationCoordinatorTests
         public async Task StartRestAsync()
         {
             var session = Catalog.Programs[0].Sessions.First(item => item.Exercises.Count > 0);
-            await State.StartAsync(session, "One Air");
-            await State.StartRestAsync(session.Exercises[0].ExerciseId);
+            await State.Workouts.StartAsync(session, "One Air");
+            await State.Workouts.StartRestAsync(session.Exercises[0].ExerciseId);
         }
         public void Dispose() => Coordinator.Dispose();
     }

@@ -50,7 +50,7 @@ public sealed class ReleaseNotesTests
     [Fact]
     public async Task MarkReleaseNotesSeen_PersistsInstalledVersion()
     {
-        var service = new TestApp(new Repository(), new EmptyCatalog(), TimeProvider.System);
+        var service = new ApplicationClients(new Repository(), new EmptyCatalog(), TimeProvider.System);
         await service.Store.InitializeAsync();
 
         (await service.Settings.MarkReleaseNotesSeenAsync("1.5.1")).IsSuccess.ShouldBeTrue();

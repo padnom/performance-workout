@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
@@ -17,6 +18,7 @@ using Performance.App.Features.Workouts.Rest;
 using Performance.App.Shared;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Sessions.Sharing;
+using Performance.Application.Sessions;
 
 namespace Performance.App.UnitTests.Features.Sessions;
 
@@ -27,7 +29,7 @@ public sealed class SessionExportUiTests : IDisposable
     private readonly BunitContext _context = new();
     private readonly Files _files = new();
     private readonly JsonSessionPackageCodec _codec = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public SessionExportUiTests()
     {
@@ -45,7 +47,7 @@ public sealed class SessionExportUiTests : IDisposable
     public async Task History_ExportFreeWorkout_SharesStructureWithoutLoggedValues()
     {
         // Arrange
-        var exercise = _state.AllExercises.First();
+        var exercise = _state.Exercises.All.First();
         await SeedHistoryAsync(exercise.Id);
         var component = _context.Render<SessionHistory>();
 
@@ -66,7 +68,7 @@ public sealed class SessionExportUiTests : IDisposable
     public async Task History_ExportFreeWorkout_NamesSessionWithDate()
     {
         // Arrange
-        await SeedHistoryAsync(_state.AllExercises.First().Id);
+        await SeedHistoryAsync(_state.Exercises.All.First().Id);
         var component = _context.Render<SessionHistory>();
 
         // Act
@@ -82,7 +84,7 @@ public sealed class SessionExportUiTests : IDisposable
     public async Task History_ShareText_SharesFormattedSession()
     {
         // Arrange
-        var exercise = _state.AllExercises.First();
+        var exercise = _state.Exercises.All.First();
         await SeedHistoryAsync(exercise.Id);
         var component = _context.Render<SessionHistory>();
 
@@ -118,7 +120,7 @@ public sealed class SessionExportUiTests : IDisposable
     public void SessionStart_PreviewExport_SharesResolvedSession()
     {
         // Arrange
-        var session = _state.GetRecommendedProgram("One Air")!.Sessions[0];
+        var session = _state.Workouts.GetRecommendedProgram("One Air")!.Sessions[0];
         var starter = _context.Render<SessionStart>();
 
         // Act
@@ -128,7 +130,7 @@ public sealed class SessionExportUiTests : IDisposable
         // Assert
         var package = _codec.Decode(_files.SharedSessionJson!);
         package.Session.Exercises.Select(plan => plan.ExerciseId)
-            .ShouldBe(_state.ResolveSessionForGym(session, "One Air").Exercises.Select(plan => plan.ExerciseId));
+            .ShouldBe(_state.Workouts.ResolveSessionForGym(session, "One Air").Exercises.Select(plan => plan.ExerciseId));
         starter.Find(".confirm-dialog p.notice").TextContent.ShouldBe("Séance prête à partager.");
     }
 
@@ -137,7 +139,7 @@ public sealed class SessionExportUiTests : IDisposable
     public void SessionStart_PreviewTextShare_SharesFormattedSession()
     {
         // Arrange
-        var session = _state.GetRecommendedProgram("One Air")!.Sessions[0];
+        var session = _state.Workouts.GetRecommendedProgram("One Air")!.Sessions[0];
         var starter = _context.Render<SessionStart>();
 
         // Act
@@ -154,7 +156,7 @@ public sealed class SessionExportUiTests : IDisposable
     public void SessionStart_ConfirmOnly_ShowsExportButtons()
     {
         // Arrange
-        var session = _state.GetRecommendedProgram("One Air")!.Sessions[0];
+        var session = _state.Workouts.GetRecommendedProgram("One Air")!.Sessions[0];
         var starter = _context.Render<SessionStart>();
 
         // Act
@@ -187,9 +189,9 @@ public sealed class SessionExportUiTests : IDisposable
     public async Task SessionStart_SessionWithOnlyBasicFitPlans_DefaultsToBasicFit()
     {
         // Arrange
-        await _state.InitializeAsync();
-        (await _state.CreateSessionAsync(DraftSession("Basic-Fit"), "Basic-Fit")).Error.ShouldBeNull();
-        var saved = _state.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId).Sessions.Single();
+        await _state.Store.InitializeAsync();
+        (await _state.Sessions.CreateAsync(DraftSession("Basic-Fit"), "Basic-Fit")).ErrorCode().ShouldBeNull();
+        var saved = _state.Programs.Programs.Single(program => program.Id == MySessions.ProgramId).Sessions.Single();
         var starter = _context.Render<SessionStart>();
 
         // Act
@@ -197,7 +199,7 @@ public sealed class SessionExportUiTests : IDisposable
         starter.Find(".primary-button").Click();
 
         // Assert
-        starter.WaitForAssertion(() => _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit"));
+        starter.WaitForAssertion(() => _state.Store.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit"));
     }
 
     [Fact]
@@ -205,10 +207,10 @@ public sealed class SessionExportUiTests : IDisposable
     public async Task SessionStart_SessionWithOnlyOneAirPlans_DefaultsToOneAirEvenWhenCurrentGymDiffers()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         await _state.ReplaceDataAsync(new PerformanceData { Settings = new Dictionary<string, string> { ["workoutGym"] = "Basic-Fit" } });
-        (await _state.CreateSessionAsync(DraftSession("One Air"), "One Air")).Error.ShouldBeNull();
-        var saved = _state.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId).Sessions.Single();
+        (await _state.Sessions.CreateAsync(DraftSession("One Air"), "One Air")).ErrorCode().ShouldBeNull();
+        var saved = _state.Programs.Programs.Single(program => program.Id == MySessions.ProgramId).Sessions.Single();
         var starter = _context.Render<SessionStart>();
 
         // Act
@@ -216,7 +218,7 @@ public sealed class SessionExportUiTests : IDisposable
         starter.Find(".primary-button").Click();
 
         // Assert
-        starter.WaitForAssertion(() => _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("One Air"));
+        starter.WaitForAssertion(() => _state.Store.Data.ActiveWorkout!.DefaultGym.ShouldBe("One Air"));
     }
 
     [Fact]
@@ -224,7 +226,7 @@ public sealed class SessionExportUiTests : IDisposable
     public async Task SessionStart_SessionOutsideMySessionsWithOnlyOneAirPlans_KeepsCurrentGym()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         await _state.ReplaceDataAsync(new PerformanceData { Settings = new Dictionary<string, string> { ["workoutGym"] = "Basic-Fit" } });
         var session = DraftSession("One Air") with { Id = "outside", Exercises = DraftSession("One Air").Exercises.Select(plan => plan with { Gym = "One Air" }).ToArray() };
         var starter = _context.Render<SessionStart>();
@@ -234,13 +236,13 @@ public sealed class SessionExportUiTests : IDisposable
         starter.Find(".primary-button").Click();
 
         // Assert
-        starter.WaitForAssertion(() => _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit"));
+        starter.WaitForAssertion(() => _state.Store.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit"));
     }
 
     private WorkoutSession DraftSession(string gym) => new()
     {
         Id = "draft", Name = "Ma séance",
-        Exercises = _state.AllExercises.Where(exercise => ProgramDraft.Compatible(exercise, gym))
+        Exercises = _state.Exercises.All.Where(exercise => ProgramDraft.Compatible(exercise, gym))
             .Take(2).Select((exercise, index) => new WorkoutExercise { ExerciseId = exercise.Id, Order = index, Sets = 3, RepTarget = "10", Rest = "1:30" }).ToArray()
     };
 

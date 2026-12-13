@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
@@ -24,7 +25,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
     private readonly Repository _repository = new();
     private readonly AppNavigationService _navigation = new();
     private readonly Files _files = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public ProgramAuthoringUiTests()
     {
@@ -62,9 +63,9 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         page.Find(".save-program").Click();
 
         // Assert
-        page.WaitForAssertion(() => _state.Data.Programs.Count.ShouldBe(1));
+        page.WaitForAssertion(() => _state.Store.Data.Programs.Count.ShouldBe(1));
         _repository.Saves.ShouldBe(1);
-        var saved = _state.Data.Programs.Single();
+        var saved = _state.Store.Data.Programs.Single();
         saved.Name.ShouldBe("Ma progression");
         saved.Description.ShouldBe("Deux séances personnelles");
         saved.Sessions.Select(session => session.Name).ShouldBe(["Jambes", "Haut du corps"]);
@@ -73,13 +74,13 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         saved.Sessions[1].Exercises[1].Sets.ShouldBe(3);
         saved.Sessions[1].Exercises[1].RepTarget.ShouldBe("8–12");
         saved.Sessions[1].Exercises[1].Rest.ShouldBe("2:00");
-        _state.FavoriteSessionIds.OrderBy(id => id).ShouldBe(saved.Sessions.Select(session => session.Id).Order());
+        _state.Sessions.FavoriteSessionIds.OrderBy(id => id).ShouldBe(saved.Sessions.Select(session => session.Id).Order());
         page.FindAll(".program-editor").ShouldBeEmpty();
         page.Find($"[data-group='{saved.Id}'] h2").TextContent.ShouldBe("Ma progression");
         page.Find("[data-filter=favorites]").Click();
         page.FindAll(".library-group").Select(group => group.GetAttribute("data-group")).ShouldBe([saved.Id]);
         page.FindAll(".library-row").Select(row => row.GetAttribute("data-session")).ShouldBe(saved.Sessions.Select(session => session.Id));
-        _state.Data.ActiveWorkout.ShouldBeNull();
+        _state.Store.Data.ActiveWorkout.ShouldBeNull();
     }
 
     [Theory]
@@ -100,7 +101,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         // Assert
         page.FindAll(".program-editor").ShouldBeEmpty();
         _repository.Saves.ShouldBe(0);
-        _state.Data.Programs.ShouldBeEmpty();
+        _state.Store.Data.Programs.ShouldBeEmpty();
         page.Find(".programs-menu-toggle").Click();
         page.Find(".create-program").Click();
         page.Find(".program-name").GetAttribute("value").ShouldBe("");
@@ -132,7 +133,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         page.Find(".program-editor [role=alert]").TextContent.ShouldContain("100 caractères maximum");
         page.Find(".program-name").GetAttribute("value").ShouldBe("Valide");
         _repository.Saves.ShouldBe(0);
-        _state.Data.Programs.ShouldBeEmpty();
+        _state.Store.Data.Programs.ShouldBeEmpty();
     }
 
     [Fact]
@@ -152,13 +153,13 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         page.Find(".program-editor [role=alert]").TextContent.ShouldContain("L’enregistrement a échoué");
         page.Find(".program-name").GetAttribute("value").ShouldBe("À conserver");
         page.FindAll(".draft-exercise").Count.ShouldBe(1);
-        _state.Data.Programs.ShouldBeEmpty();
-        _state.FavoriteSessionIds.ShouldBeEmpty();
+        _state.Store.Data.Programs.ShouldBeEmpty();
+        _state.Sessions.FavoriteSessionIds.ShouldBeEmpty();
         _repository.Fail = false;
         page.Find(".save-program").Click();
-        page.WaitForAssertion(() => _state.Data.Programs.Count.ShouldBe(1));
+        page.WaitForAssertion(() => _state.Store.Data.Programs.Count.ShouldBe(1));
         _repository.Saves.ShouldBe(1);
-        _state.FavoriteSessionIds.Single().ShouldBe(_state.Data.Programs.Single().Sessions.Single().Id);
+        _state.Sessions.FavoriteSessionIds.Single().ShouldBe(_state.Store.Data.Programs.Single().Sessions.Single().Id);
     }
 
     [Fact]
@@ -180,10 +181,10 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         page.Find(".program-editor").GetAttribute("aria-busy").ShouldBe("true");
         page.Find(".cancel-program").HasAttribute("disabled").ShouldBeTrue();
         page.Find(".program-editor-fields").HasAttribute("disabled").ShouldBeTrue();
-        _state.Data.Programs.ShouldBeEmpty();
+        _state.Store.Data.Programs.ShouldBeEmpty();
         _repository.PendingSave.SetResult();
         await save;
-        page.WaitForAssertion(() => _state.Data.Programs.Count.ShouldBe(1));
+        page.WaitForAssertion(() => _state.Store.Data.Programs.Count.ShouldBe(1));
         _repository.Saves.ShouldBe(1);
     }
 
@@ -205,7 +206,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         page.FindAll(".draft-exercise").ShouldBeEmpty();
         page.Find($"[data-add-exercise='{id}']").ShouldNotBeNull();
         page.Find(".remove-draft-session").HasAttribute("disabled").ShouldBeTrue();
-        _state.Data.Programs.ShouldBeEmpty();
+        _state.Store.Data.Programs.ShouldBeEmpty();
         _repository.Saves.ShouldBe(0);
     }
 
@@ -221,7 +222,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         candidates.Count.ShouldBeLessThanOrEqualTo(12);
 
         // Act
-        var exercise = _state.Exercises.First(item => item.Variants.Any(variant => variant.Gym == "One Air")
+        var exercise = _state.Exercises.Visible.First(item => item.Variants.Any(variant => variant.Gym == "One Air")
             && !ProgramDraft.Compatible(item, "Basic-Fit"));
         page.Find(".draft-exercise-search").Input(exercise.Name);
         page.Find($"[data-add-exercise='{exercise.Id}']").Click();
@@ -236,15 +237,15 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         _repository.Saves.ShouldBe(0);
         page.Find(".program-gym").Change("Toutes");
         page.Find(".save-program").Click();
-        page.WaitForAssertion(() => _state.Data.Programs.Single().Gym.ShouldBe("Toutes"));
-        _state.FavoriteSessionIds.ShouldBeEmpty();
+        page.WaitForAssertion(() => _state.Store.Data.Programs.Single().Gym.ShouldBe("Toutes"));
+        _state.Sessions.FavoriteSessionIds.ShouldBeEmpty();
     }
 
     [Fact]
     public void Favorites_BuiltInSessionToggle_UpdatesFavoritesFilterAndKeepsSearch()
     {
         // Arrange
-        var variant = ProgramFamilies.VisibleSessions(_state.Programs.Single(program => program.Id == "pull"))[0].Id;
+        var variant = ProgramFamilies.VisibleSessions(_state.Programs.Programs.Single(program => program.Id == "pull"))[0].Id;
         var page = _context.Render<ProgramsPage>();
         page.Find(".library-search").Input("pull");
 
@@ -252,7 +253,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         page.Find($"[data-group=pull] [data-favorite-session='{variant}']").Click();
 
         // Assert
-        page.WaitForAssertion(() => _state.IsSessionFavorite(variant).ShouldBeTrue());
+        page.WaitForAssertion(() => _state.Sessions.IsFavorite(variant).ShouldBeTrue());
         page.Find($"[data-favorite-session='{variant}']").GetAttribute("aria-pressed").ShouldBe("true");
         page.Find(".library-search").GetAttribute("value").ShouldBe("pull");
 
@@ -267,7 +268,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         page.Find($"[data-group=pull] [data-favorite-session='{variant}']").Click();
 
         // Assert
-        page.WaitForAssertion(() => _state.FavoriteSessionIds.ShouldBeEmpty());
+        page.WaitForAssertion(() => _state.Sessions.FavoriteSessionIds.ShouldBeEmpty());
         page.FindAll(".library-group").ShouldBeEmpty();
         page.Find(".library-empty").ShouldNotBeNull();
     }
@@ -281,8 +282,8 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         AddFirstExercise(page, 0);
         page.Find(".draft-favorite").Change(true);
         page.Find(".save-program").Click();
-        page.WaitForAssertion(() => _state.Data.Programs.Count.ShouldBe(1));
-        var program = _state.Data.Programs.Single();
+        page.WaitForAssertion(() => _state.Store.Data.Programs.Count.ShouldBe(1));
+        var program = _state.Store.Data.Programs.Single();
         page.Find(".programs-menu-toggle").Click();
         page.Find(".open-program-sharing").Click();
 
@@ -304,12 +305,12 @@ public sealed class ProgramAuthoringUiTests : IDisposable
     public async Task Favorites_CustomSessionRemoval_StaysInMySessionsWithPreviewAndStart()
     {
         // Arrange
-        await _state.InitializeAsync();
-        var exercise = _state.Exercises.First(item => ProgramDraft.Compatible(item, "One Air"));
+        await _state.Store.InitializeAsync();
+        var exercise = _state.Exercises.Visible.First(item => ProgramDraft.Compatible(item, "One Air"));
         var draft = new ProgramDraft { Name = "Mon programme" };
         draft.Sessions[0].Exercises.Add(new() { ExerciseId = exercise.Id });
-        (await _state.CreateProgramAsync(draft.ToProgram(), true)).IsSuccess.ShouldBeTrue();
-        var program = _state.Data.Programs.Single();
+        (await _state.Programs.CreateAsync(draft.ToProgram(), true)).IsSuccess.ShouldBeTrue();
+        var program = _state.Store.Data.Programs.Single();
         var page = _context.Render<ProgramsPage>();
 
         page.Find("[data-filter=favorites]").Click();
@@ -324,10 +325,10 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         page.Find($"[data-session='{program.Sessions[0].Id}'] .library-open").Click();
         page.Find(".start-preview h2").TextContent.ShouldBe(program.Sessions[0].Name);
         page.Find(".start-preview").TextContent.ShouldContain(exercise.Name);
-        _state.Data.ActiveWorkout.ShouldBeNull();
+        _state.Store.Data.ActiveWorkout.ShouldBeNull();
         page.Find(".start-preview .primary-button").Click();
         page.Find("[role=dialog] .primary-button").Click();
-        page.WaitForAssertion(() => _state.Data.ActiveWorkout!.Session!.Id.ShouldBe(program.Sessions[0].Id));
+        page.WaitForAssertion(() => _state.Store.Data.ActiveWorkout!.Session!.Id.ShouldBe(program.Sessions[0].Id));
         _context.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/workouts");
     }
 
@@ -336,7 +337,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
     {
         // Arrange
         var page = _context.Render<ProgramsPage>();
-        var id = _state.Programs.Single(program => program.Id == "gym-one-air").Sessions[0].Id;
+        var id = _state.Programs.Programs.Single(program => program.Id == "gym-one-air").Sessions[0].Id;
         _repository.Fail = true;
 
         // Act
@@ -344,7 +345,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
 
         // Assert
         page.Find(".favorite-error").TextContent.ShouldContain("L’enregistrement a échoué");
-        _state.IsSessionFavorite(id).ShouldBeFalse();
+        _state.Sessions.IsFavorite(id).ShouldBeFalse();
         page.Find($"[data-group=gym-one-air] [data-favorite-session='{id}']").GetAttribute("aria-pressed").ShouldBe("false");
     }
 

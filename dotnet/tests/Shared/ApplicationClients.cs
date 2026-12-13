@@ -1,3 +1,4 @@
+using Performance.Application;
 using Performance.Application.Common.Functional;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Exercises;
@@ -8,20 +9,20 @@ using Performance.Application.Sessions.Categories;
 using Performance.Application.Settings;
 using Performance.Application.Workouts;
 
-namespace Performance.Application.UnitTests.Support;
+namespace Performance.Tests.Shared;
 
 /// <summary>
 /// The Application layer as the UI sees it: one shared <see cref="IPerformanceStore"/> and every feature client
 /// over it, wired like <see cref="DependencyInjection.AddApplicationFeatures"/> does.
 /// </summary>
-public sealed class TestApp
+public sealed class ApplicationClients
 {
-    public TestApp(IPerformanceDataRepository repository, ITrainingCatalog catalog, TimeProvider timeProvider)
+    public ApplicationClients(IPerformanceDataRepository repository, ITrainingCatalog catalog, TimeProvider timeProvider)
         : this(new PerformanceStore(repository), catalog, timeProvider)
     {
     }
 
-    public TestApp(IPerformanceStore store, ITrainingCatalog catalog, TimeProvider timeProvider)
+    public ApplicationClients(IPerformanceStore store, ITrainingCatalog catalog, TimeProvider timeProvider)
     {
         Store = store;
         Categories = new SessionCategoriesClient(store, catalog);

@@ -512,11 +512,11 @@ public sealed class WorkoutSessionEditingTests
         result.ErrorCode().ShouldBe("UnknownExercise");
     }
 
-    private static Task<Result<Unit>> EditOrCreate(TestApp service, string operation, Exercise exercise) =>
+    private static Task<Result<Unit>> EditOrCreate(ApplicationClients service, string operation, Exercise exercise) =>
         operation == "edit" ? service.Workouts.UpdateActiveExerciseAsync(exercise)
             : service.Workouts.CreateAndAddExerciseAsync(exercise with { Id = "curl", Name = "Curl" });
 
-    private static Task<Result<Unit>> Mutate(TestApp service, string operation) => operation switch
+    private static Task<Result<Unit>> Mutate(ApplicationClients service, string operation) => operation switch
     {
         "remove" => service.Workouts.RemoveExerciseAsync("press"),
         "replace" => service.Workouts.ReplaceExerciseAsync("press", "row"),
@@ -550,7 +550,7 @@ public sealed class WorkoutSessionEditingTests
             RestEnd = DateTimeOffset.MaxValue, RestExerciseId = "press"
         }
     };
-    private static TestApp Create(Repository repository) => new(repository, new Catalog(), new FakeTimeProvider());
+    private static ApplicationClients Create(Repository repository) => new(repository, new Catalog(), new FakeTimeProvider());
     private sealed class Catalog : ITrainingCatalog
     {
         public IReadOnlyList<Exercise> Exercises => [Press, new Exercise { Id = "row", Name = "Row", Sets = 3 },

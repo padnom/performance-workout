@@ -2,7 +2,7 @@ using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 namespace Performance.Application.Workouts;
 
-/// <summary>Pure transformations; persistence and publication remain in WorkoutStateService.</summary>
+/// <summary>Pure transformations; persistence and publication belong to the store.</summary>
 internal static class WorkoutTransforms
 {
     internal const string WeekProgramId = "react-week-plan";

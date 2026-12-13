@@ -26,7 +26,7 @@ public sealed class SessionCategoriesJsonCompatibilityTests
     {
         using (DisplayLanguage.Use("fr-FR"))
         {
-            var service = new TestApp(new Repository(), new Catalog(), TimeProvider.System);
+            var service = new ApplicationClients(new Repository(), new Catalog(), TimeProvider.System);
             await service.Store.InitializeAsync();
             (await service.Categories.ToggleAsync(new ToggleCategoryRequest("s1", "legs"))).IsSuccess.ShouldBeTrue();
             (await service.Categories.RenameAsync("upper", "Haut")).IsSuccess.ShouldBeTrue();

@@ -372,7 +372,7 @@ public sealed class WorkoutRestTests
         Id = "upper", Name = "Upper", Exercises = [new WorkoutExercise { ExerciseId = "press", Sets = 2, Rest = rest }]
     };
 
-    private static TestApp CreateService(FakeRepository repository, FakeTimeProvider? clock = null) =>
+    private static ApplicationClients CreateService(FakeRepository repository, FakeTimeProvider? clock = null) =>
         new(repository, new FakeCatalog(), clock ?? new FakeTimeProvider());
 
     private sealed class FakeCatalog : ITrainingCatalog

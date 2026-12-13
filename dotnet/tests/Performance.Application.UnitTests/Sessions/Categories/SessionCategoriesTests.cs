@@ -129,7 +129,7 @@ public sealed class SessionCategoriesTests
 
     private static WorkoutExercise Plan() => new() { ExerciseId = "press", Sets = 4, RepTarget = "10", Rest = "1:30" };
     private static WorkoutSession Session(string id) => new() { Id = id, Name = "Push", Exercises = [Plan()] };
-    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static ApplicationClients Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
 
     private sealed class Catalog : ITrainingCatalog
     {

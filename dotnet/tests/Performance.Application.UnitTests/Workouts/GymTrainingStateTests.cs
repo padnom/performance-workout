@@ -289,7 +289,7 @@ public sealed class GymTrainingStateTests
         replayed.Exercises.Select(performance => performance.ExerciseId).ShouldContain("one-press");
     }
 
-    private static TestApp Create(FakeRepository repository) => new(repository, new FakeCatalog(),
+    private static ApplicationClients Create(FakeRepository repository) => new(repository, new FakeCatalog(),
         new FakeTimeProvider(new DateTimeOffset(2026, 10, 3, 10, 0, 0, TimeSpan.Zero)));
 
     private static TrainingSessionLog Log(string exerciseId, string gym, string weight) => new()
