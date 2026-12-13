@@ -24,6 +24,10 @@ public sealed partial class ScreamingLayoutTests
     }
 
     [Fact]
+    public void Domain_HasNoCodeAtItsRoot() =>
+        Directory.EnumerateFiles(ProjectDirectory("Performance.Domain"), "*.cs").ShouldBeEmpty("Domain types belong in a feature folder.");
+
+    [Fact]
     public void RoutedPages_LiveInAFeatureAndEndWithPage()
     {
         var appDirectory = ProjectDirectory("Performance.App");
@@ -41,6 +45,7 @@ public sealed partial class ScreamingLayoutTests
     [InlineData("Performance.App", "Shared")]
     [InlineData("Performance.App", "Diagnostics")]
     [InlineData("Performance.Infrastructure", "")]
+    [InlineData("Performance.Domain", "")]
     public void Namespaces_FollowFolders(string project, string folder)
     {
         var projectDirectory = ProjectDirectory(project);
