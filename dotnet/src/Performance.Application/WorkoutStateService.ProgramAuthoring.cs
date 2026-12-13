@@ -1,33 +1,15 @@
-using Performance.Application.Sessions.Favorites;
-using Performance.Domain.Exercises;
+using Performance.Application.Common.Functional;
+using Performance.Application.Programs;
+using Performance.Application.Programs.CreateProgram;
 using Performance.Domain.Programs;
-using static Performance.Application.Programs.Authoring.ProgramAuthoringRules;
 
 namespace Performance.Application;
 
+/// <summary>Bridge kept while the UI moves to <see cref="IProgramsClient"/>.</summary>
 public sealed partial class WorkoutStateService
 {
-    public Task<WorkoutResult> CreateProgramAsync(WorkoutProgram draft, bool favorite = false,
+    public async Task<WorkoutResult> CreateProgramAsync(WorkoutProgram draft, bool favorite = false,
         CancellationToken cancellationToken = default) =>
-        MutateAsync(() => CreateProgram(draft, favorite), cancellationToken);
-
-    private Change CreateProgram(WorkoutProgram draft, bool favorite)
-    {
-        if (!ValidAuthoredProgram(draft)) return Change.Failure("InvalidProgram");
-        var gym = AuthoringGym(draft.Gym);
-        if (gym is null) return Change.Failure("InvalidGym");
-        var definitions = AllExercises.ToDictionary(exercise => exercise.Id, StringComparer.Ordinal);
-        foreach (var session in draft.Sessions)
-        {
-            if (ValidateAuthoredSession(session, definitions, gym) is { } error) return Change.Failure(error);
-        }
-        var saved = CloneAuthoredProgram(draft, definitions, gym);
-        var data = Data with { Programs = [.. Data.Programs, saved] };
-        if (!favorite) return new(data);
-        var favorites = SessionFavoriteRules.Read(Data, catalog);
-        favorites.UnionWith(saved.Sessions.Select(session => session.Id));
-        return new(data with { Settings = SessionFavoriteRules.WithFavorites(Data, favorites) });
-    }
-
+        (await CreateProgramRequest.Build().WithDraft(draft).AsFavorite(favorite).Create()
+            .BindAsync(request => ProgramsFeature.CreateAsync(request, cancellationToken))).ToWorkoutResult();
 }
-

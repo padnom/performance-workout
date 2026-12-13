@@ -1,28 +1,14 @@
-using Performance.Application.Exercises;
-using Performance.Domain.Programs;
+using Performance.Application.Common.Functional;
+using Performance.Application.Programs;
+using Performance.Application.Programs.ImportPrograms;
+
 namespace Performance.Application;
 
+/// <summary>Bridge kept while the UI moves to <see cref="IProgramsClient"/>.</summary>
 public sealed partial class WorkoutStateService
 {
-    public Task<WorkoutResult> ImportProgramsAsync(ProgramPackage package, CancellationToken cancellationToken = default) =>
-        MutateAsync(() => ImportPrograms(package), cancellationToken);
+    private ProgramsClient ProgramsFeature => _programs ??= new ProgramsClient(_store, catalog);
 
-    private Change ImportPrograms(ProgramPackage package)
-    {
-        try { ProgramPackageValidation.Validate(package); }
-        catch (FormatException) { return Change.Failure("InvalidProgramPackage"); }
-
-        var imported = ImportedExercises.From(AllExercises, package.Exercises);
-        var copies = package.Programs.Select(program => program with
-        {
-            Id = $"imported-program-{Guid.NewGuid():N}",
-            Sessions = program.Sessions.Select(session => session with
-            {
-                Id = $"imported-session-{Guid.NewGuid():N}",
-                Exercises = imported.Remap(session.Exercises),
-                OptionalExercises = imported.Remap(session.OptionalExercises)
-            }).ToArray()
-        }).ToArray();
-        return new Change(Data with { Programs = [.. Data.Programs, .. copies], Exercises = [.. Data.Exercises, .. imported.Additions] });
-    }
+    public async Task<WorkoutResult> ImportProgramsAsync(ProgramPackage package, CancellationToken cancellationToken = default) =>
+        (await ProgramsFeature.ImportAsync(new ImportProgramsRequest(package), cancellationToken)).ToWorkoutResult();
 }

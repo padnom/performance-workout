@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Programs;
 using Performance.Application.Sessions;
 using Performance.Application.Sessions.Categories;
 
@@ -19,6 +20,8 @@ public static class DependencyInjection
         services.AddSingleton(provider => new WorkoutStateService(provider.GetRequiredService<IPerformanceStore>(),
             provider.GetRequiredService<ITrainingCatalog>(), provider.GetRequiredService<TimeProvider>()));
         services.AddSingleton<ISessionCategoriesClient>(provider => new SessionCategoriesClient(
+            provider.GetRequiredService<IPerformanceStore>(), provider.GetRequiredService<ITrainingCatalog>()));
+        services.AddSingleton<IProgramsClient>(provider => new ProgramsClient(
             provider.GetRequiredService<IPerformanceStore>(), provider.GetRequiredService<ITrainingCatalog>()));
         services.AddSingleton<ISessionsClient>(provider => new SessionsClient(
             provider.GetRequiredService<IPerformanceStore>(), provider.GetRequiredService<ITrainingCatalog>()));

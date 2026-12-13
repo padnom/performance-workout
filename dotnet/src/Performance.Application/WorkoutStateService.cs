@@ -19,6 +19,7 @@ public sealed partial class WorkoutStateService
     private readonly IPerformanceStore _store;
     private SessionCategoriesClient? _categories;
     private Sessions.SessionsClient? _sessions;
+    private Performance.Application.Programs.ProgramsClient? _programs;
     private readonly ITrainingCatalog catalog;
     private readonly TimeProvider timeProvider;
 
