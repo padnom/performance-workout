@@ -2,7 +2,6 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Performance.Application;
-using Performance.Domain;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
 using Shouldly;

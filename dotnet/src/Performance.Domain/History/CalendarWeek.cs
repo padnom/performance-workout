@@ -1,4 +1,4 @@
-namespace Performance.Application;
+namespace Performance.Domain.History;
 
 /// <summary>The calendar week (Monday 00:00 to the next Monday 00:00) in the user's time zone.</summary>
 public static class CalendarWeek

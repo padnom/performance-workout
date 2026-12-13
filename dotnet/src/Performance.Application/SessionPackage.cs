@@ -1,5 +1,5 @@
-using Performance.Domain;
-
+using Performance.Domain.Exercises;
+using Performance.Domain.Programs;
 namespace Performance.Application;
 
 /// <summary>Shareable single-session structure. Loads, repetitions and effort are deliberately absent.</summary>

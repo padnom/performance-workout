@@ -1,6 +1,5 @@
 using JetBrains.Annotations;
 using Performance.Application;
-using Performance.Domain;
 using Shouldly;
 using System.Text.Json;
 using Performance.Infrastructure.Backup;

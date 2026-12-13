@@ -1,4 +1,4 @@
-namespace Performance.Domain;
+namespace Performance.Domain.Exercises;
 
 /// <summary>Canonical movement. Gym-specific machine, load history and image remain variants.</summary>
 public sealed record Exercise
@@ -14,12 +14,4 @@ public sealed record Exercise
     public IReadOnlyList<string> Tags { get; init; } = [];
     public IReadOnlyList<GymVariant> Variants { get; init; } = [];
     public bool IsCustom { get; init; }
-}
-
-public sealed record GymVariant
-{
-    public required string Gym { get; init; }
-    public string? MachineName { get; init; }
-    public string? PhotoUrl { get; init; }
-    public string? Equipment { get; init; }
 }

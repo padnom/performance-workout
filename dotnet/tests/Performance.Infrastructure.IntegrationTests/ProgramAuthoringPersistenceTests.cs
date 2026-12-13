@@ -1,6 +1,7 @@
 using JetBrains.Annotations;
 using Performance.Application;
-using Performance.Domain;
+using Performance.Domain.Programs;
+using Performance.Domain.Workouts;
 using Shouldly;
 using Xunit;
 using Performance.Infrastructure.Backup;

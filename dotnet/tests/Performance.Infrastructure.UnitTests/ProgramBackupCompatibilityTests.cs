@@ -1,7 +1,8 @@
 using System.Text.Json;
 using JetBrains.Annotations;
 using Performance.Application;
-using Performance.Domain;
+using Performance.Domain.Programs;
+using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;

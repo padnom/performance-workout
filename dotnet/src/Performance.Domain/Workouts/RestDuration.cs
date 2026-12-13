@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Performance.Application;
+namespace Performance.Domain.Workouts;
 
 public static class RestDuration
 {

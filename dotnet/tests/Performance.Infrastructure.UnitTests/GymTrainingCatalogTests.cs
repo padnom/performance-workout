@@ -2,6 +2,7 @@ using JetBrains.Annotations;
 using Performance.Application;
 using Performance.Infrastructure.Exercises;
 using Shouldly;
+using Performance.Domain.Workouts;
 
 namespace Performance.Infrastructure.UnitTests;
 

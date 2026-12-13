@@ -1,7 +1,9 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Performance.Domain;
-
+using Performance.Domain.Exercises;
+using Performance.Domain.History;
+using Performance.Domain.Programs;
+using Performance.Domain.Workouts;
 namespace Performance.Application;
 
 public sealed record ProgressCount(string Name, int Count);

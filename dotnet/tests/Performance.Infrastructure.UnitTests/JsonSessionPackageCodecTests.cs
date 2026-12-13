@@ -1,7 +1,8 @@
 using System.Text.Json.Nodes;
 using JetBrains.Annotations;
 using Performance.Application;
-using Performance.Domain;
+using Performance.Domain.Exercises;
+using Performance.Domain.Programs;
 using Shouldly;
 using Performance.Infrastructure.Programs;
 using Performance.Infrastructure.Sessions;
