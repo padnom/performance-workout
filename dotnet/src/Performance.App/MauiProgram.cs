@@ -1,7 +1,17 @@
 using Microsoft.Extensions.Logging;
 using Performance.Application;
-using Performance.Infrastructure;
-using Performance.App.Services;
+using Performance.Infrastructure.Backup;
+using Performance.Infrastructure.Exercises;
+using Performance.Infrastructure.Persistence;
+using Performance.Infrastructure.Programs;
+using Performance.Infrastructure.Sessions;
+using Performance.App.Diagnostics;
+using Performance.App.Features.AppUpdates;
+using Performance.App.Features.Programs;
+using Performance.App.Features.Settings;
+using Performance.App.Features.Sharing;
+using Performance.App.Features.Workouts.Rest;
+using Performance.App.Shared;
 
 namespace Performance.App;
 

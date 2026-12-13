@@ -1,13 +1,13 @@
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Performance.App.Components;
-using Performance.App.Pages;
-using Performance.App.Services;
 using Performance.Application;
 using Performance.Domain;
-using Performance.Infrastructure;
+using Performance.Infrastructure.Exercises;
 using Shouldly;
 using Xunit;
+using Performance.App.Features.Exercises;
+using Performance.App.Features.Progress;
+using Performance.App.Features.Sessions;
 
 namespace Performance.App.UnitTests.Localization;
 
@@ -43,7 +43,7 @@ public sealed class WorkoutEnglishTests : IDisposable
         });
         using (DisplayLanguage.Use("en-US"))
         {
-            var page = _context.Render<Progress>();
+            var page = _context.Render<ProgressPage>();
             page.Find("h1").TextContent.ShouldBe("My progress");
             page.Find(".program-bars").TextContent.ShouldContain("Free workout");
             page.Find(".program-bars").TextContent.ShouldContain("1 workout");
@@ -57,7 +57,7 @@ public sealed class WorkoutEnglishTests : IDisposable
     {
         using (DisplayLanguage.Use("en-US"))
         {
-            var page = _context.Render<Exercises>();
+            var page = _context.Render<ExercisesPage>();
             page.WaitForAssertion(() => page.FindAll(".catalog-card").Count.ShouldBeGreaterThan(0));
             page.Find("h1").TextContent.ShouldBe("Exercises");
             page.Markup.ShouldContain("Filter by gym");

@@ -3,8 +3,12 @@ using Android.Content.PM;
 using Android.Content;
 using Android.OS;
 using Android.Views;
-using Performance.App.Services;
 using static Performance.App.Resources.Text;
+using Performance.App.Diagnostics;
+using Performance.App.Features.AppUpdates;
+using Performance.App.Features.Sharing;
+using Performance.App.Features.Workouts.Rest;
+using Performance.App.Shared;
 
 namespace Performance.App;
 

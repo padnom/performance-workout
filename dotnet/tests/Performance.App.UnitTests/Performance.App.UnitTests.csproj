@@ -20,27 +20,14 @@
   <ItemGroup>
     <ProjectReference Include="../../src/Performance.Application/Performance.Application.csproj" />
     <ProjectReference Include="../../src/Performance.Infrastructure/Performance.Infrastructure.csproj" />
-    <RazorComponent Include="../../src/Performance.App/Pages/**/*.razor" Link="Pages/%(RecursiveDir)%(Filename)%(Extension)" />
-    <RazorComponent Include="../../src/Performance.App/Components/**/*.razor" Exclude="../../src/Performance.App/Components/Routes.razor;../../src/Performance.App/Components/_Imports.razor" Link="Components/%(RecursiveDir)%(Filename)%(Extension)" />
-    <RazorComponent Include="../../src/Performance.App/Layout/**/*.razor" Link="Layout/%(RecursiveDir)%(Filename)%(Extension)" />
+    <RazorComponent Include="../../src/Performance.App/Features/**/*.razor" Link="Features/%(RecursiveDir)%(Filename)%(Extension)" />
+    <RazorComponent Include="../../src/Performance.App/Shared/**/*.razor" Exclude="../../src/Performance.App/Shared/Routes.razor" Link="Shared/%(RecursiveDir)%(Filename)%(Extension)" />
     <RazorComponent Include="../../src/Performance.App/_Imports.razor" Link="_Imports.razor" />
-    <Compile Include="../../src/Performance.App/Services/IBackupFiles.cs" Link="Services/IBackupFiles.cs" />
-    <Compile Include="../../src/Performance.App/Services/IProgramFiles.cs" Link="Services/IProgramFiles.cs" />
-    <Compile Include="../../src/Performance.App/Services/BoundedTextReader.cs" Link="Services/BoundedTextReader.cs" />
-    <Compile Include="../../src/Performance.App/Services/ShareFileName.cs" Link="Services/ShareFileName.cs" />
-    <Compile Include="../../src/Performance.App/Services/IncomingShareService.cs" Link="Services/IncomingShareService.cs" />
-    <Compile Include="../../src/Performance.App/Services/IWorkoutFeedback.cs" Link="Services/IWorkoutFeedback.cs" />
-    <Compile Include="../../src/Performance.App/Services/AppNavigationService.cs" Link="Services/AppNavigationService.cs" />
-    <Compile Include="../../src/Performance.App/Services/IRestNotificationScheduler.cs" Link="Services/IRestNotificationScheduler.cs" />
-    <Compile Include="../../src/Performance.App/Services/RestNotificationCoordinator.cs" Link="Services/RestNotificationCoordinator.cs" />
-    <Compile Include="../../src/Performance.App/Services/IAppDiagnostics.cs" Link="Services/IAppDiagnostics.cs" />
-    <Compile Include="../../src/Performance.App/Services/DiagnosticJournal.cs" Link="Services/DiagnosticJournal.cs" />
-    <Compile Include="../../src/Performance.App/Services/DiagnosticPerformanceDataRepository.cs" Link="Services/DiagnosticPerformanceDataRepository.cs" />
-    <Compile Include="../../src/Performance.App/Services/IApkInstaller.cs" Link="Services/IApkInstaller.cs" />
-    <Compile Include="../../src/Performance.App/Services/AppUpdateService.cs" Link="Services/AppUpdateService.cs" />
-    <Compile Include="../../src/Performance.App/Components/*.cs" Link="Components/%(Filename)%(Extension)" />
+    <!-- Portable code only: Maui* adapters and Platforms/ need the Android workload. -->
+    <Compile Include="../../src/Performance.App/Features/**/*.cs" Exclude="../../src/Performance.App/Features/**/Maui*.cs" Link="Features/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../src/Performance.App/Shared/**/*.cs" Link="Shared/%(RecursiveDir)%(Filename)%(Extension)" />
+    <Compile Include="../../src/Performance.App/Diagnostics/*.cs" Exclude="../../src/Performance.App/Diagnostics/Maui*.cs" Link="Diagnostics/%(Filename)%(Extension)" />
     <Compile Include="../../src/Performance.App/Resources/Text.cs" Link="Resources/Text.cs" />
     <EmbeddedResource Include="../../src/Performance.App/Resources/Strings*.resx" Link="Resources/%(Filename)%(Extension)" />
-    <Compile Include="../../src/Performance.App/Services/ILanguagePreference.cs" Link="Services/ILanguagePreference.cs" />
   </ItemGroup>
 </Project>

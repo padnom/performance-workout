@@ -4,6 +4,8 @@ using JetBrains.Annotations;
 using Performance.Application;
 using Performance.Domain;
 using Shouldly;
+using Performance.Infrastructure.Exercises;
+using Performance.Infrastructure.Programs;
 
 namespace Performance.Infrastructure.UnitTests;
 

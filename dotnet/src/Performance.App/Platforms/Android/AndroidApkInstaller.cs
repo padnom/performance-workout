@@ -1,7 +1,8 @@
 using Android.Content;
 using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Storage;
-using Performance.App.Services;
+using Performance.App.Diagnostics;
+using Performance.App.Features.AppUpdates;
 
 namespace Performance.App;
 

@@ -9,6 +9,6 @@
     <ProjectReference Include="../Performance.Application/Performance.Application.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <EmbeddedResource Include="default-training-catalog.json" LogicalName="Performance.Infrastructure.default-training-catalog.json" />
+    <EmbeddedResource Include="Exercises/default-training-catalog.json" LogicalName="Performance.Infrastructure.default-training-catalog.json" />
   </ItemGroup>
 </Project>

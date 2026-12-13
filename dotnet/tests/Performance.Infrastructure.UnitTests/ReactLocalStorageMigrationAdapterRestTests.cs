@@ -2,7 +2,7 @@ using JetBrains.Annotations;
 using System.Text.Json;
 using Performance.Application;
 using Performance.Domain;
-using Performance.Infrastructure;
+using Performance.Infrastructure.Backup;
 using Shouldly;
 
 namespace Performance.Infrastructure.UnitTests;

@@ -2,7 +2,7 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:blazor="clr-namespace:Microsoft.AspNetCore.Components.WebView.Maui;assembly=Microsoft.AspNetCore.Components.WebView.Maui"
-             xmlns:components="clr-namespace:Performance.App.Components"
+             xmlns:components="clr-namespace:Performance.App.Shared"
              x:Class="Performance.App.MainPage"
              SafeAreaEdges="Container"
              BackgroundColor="#101512">
