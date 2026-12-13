@@ -8,7 +8,8 @@ Application **.NET MAUI Blazor Hybrid** destinée à Android, organisée par cou
 - `Performance.App` : hôte MAUI et interface Blazor ;
 - `Performance.Application.UnitTests` et `Performance.Infrastructure.UnitTests` : logique métier, catalogue et conversions en mémoire ;
 - `Performance.App.UnitTests` : pages, composants et services, avec bUnit pour les composants Razor ;
-- `Performance.Infrastructure.IntegrationTests` : sauvegarde et réouverture sur de vrais fichiers JSON temporaires.
+- `Performance.Infrastructure.IntegrationTests` : sauvegarde et réouverture sur de vrais fichiers JSON temporaires ;
+- `Performance.ArchitectureTests` : sens des dépendances entre couches (Domain ← Application ← Infrastructure, App n’utilise Infrastructure que dans `MauiProgram.cs`).
 
 L’interface est embarquée dans l’application : l’APK est autonome, utilisable hors ligne et sans hébergement. L’ancienne implémentation React reste consultable [dans l’historique Git](https://github.com/padnom/performance-workout/tree/164650f/legacy/web).
 
@@ -29,6 +30,7 @@ dotnet test tests/Performance.Application.UnitTests/Performance.Application.Unit
 dotnet test tests/Performance.Infrastructure.UnitTests/Performance.Infrastructure.UnitTests.csproj
 dotnet test tests/Performance.Infrastructure.IntegrationTests/Performance.Infrastructure.IntegrationTests.csproj
 dotnet test tests/Performance.App.UnitTests/Performance.App.UnitTests.csproj
+dotnet test tests/Performance.ArchitectureTests/Performance.ArchitectureTests.csproj
 ```
 
 Les pages **Programmes**, **Exercices**, **Progrès**, **Historique** et **Réglages** sont fonctionnelles. Le catalogue embarqué reprend 75 identifiants d’exercices, 11 programmes et leurs 44 variantes proposées. Les séries sont enregistrées localement ; une séance inachevée reprend à la réouverture. La fin de séance conserve les séries saisies dans chaque salle.
