@@ -1,7 +1,9 @@
-@using Performance.Application
+@using Performance.App.Features.Programs.State
+@using Performance.App.Shared.Store
+@using Performance.Application.Sessions
 @using Performance.Domain.Exercises
 @using Performance.Domain.Programs
-@inject WorkoutStateService State
+@inherits StoreComponent
 
 <section class="program-library" aria-label="@T("Library.AriaLabel")">
     <input class="search-input library-search" type="search" aria-label="@T("Library.SearchLabel")" placeholder="@T("Library.SearchPlaceholder")"
@@ -14,14 +16,14 @@
     </div>
     <div class="library-filters library-categories" role="group" aria-label="@T("Categories.FilterLabel")">
         <button type="button" class="icon-button manage-categories" aria-label="@T("Categories.Manage")" title="@T("Categories.Manage")" disabled="@Disabled" @onclick="() => _manager?.Open()"><Icon Name="pencil" /></button>
-        @foreach (var category in State.SessionCategories)
+        @foreach (var category in View.Categories)
         {
             <button type="button" class="secondary-button category-filter" data-category="@category.Id" aria-pressed="@Pressed(_category == category.Id)" disabled="@Disabled" @onclick="() => _category = _category == category.Id ? null : category.Id">@category.DisplayName</button>
         }
     </div>
     <CategoryManager @ref="_manager" Changed="CategoriesChangedAsync" />
-    @{ var favorites = State.FavoriteSessionIds; var groups = VisibleGroups(favorites).ToArray(); }
-    @if (_error.Length > 0) { <p class="notice favorite-error" role="alert">@_error</p> }
+    @{ var favorites = View.Favorites; var groups = VisibleGroups(favorites).ToArray(); }
+    @if (FavoriteError.Length > 0) { <p class="notice favorite-error" role="alert">@FavoriteError</p> }
     @if (groups.Length == 0)
     {
         <p class="muted library-empty">@EmptyMessage</p>
@@ -53,7 +55,7 @@
                         <small>@Summary(session)</small>
                     </button>
                     @{ var isFavorite = favorites.Contains(session.Id); var favoriteLabel = isFavorite ? T("Favorite.Remove", session.Name) : T("Favorite.Add", session.Name); var startLabel = T("Library.Start", session.Name); }
-                    <button type="button" class="icon-button session-favorite @(isFavorite ? "is-on" : "")" data-favorite-session="@session.Id" aria-pressed="@Pressed(isFavorite)" aria-label="@favoriteLabel" title="@favoriteLabel" disabled="@(Disabled || _busy)" @onclick="() => ToggleFavoriteAsync(session.Id)"><Icon Name="@(isFavorite ? "star-filled" : "star")" /></button>
+                    <button type="button" class="icon-button session-favorite @(isFavorite ? "is-on" : "")" data-favorite-session="@session.Id" aria-pressed="@Pressed(isFavorite)" aria-label="@favoriteLabel" title="@favoriteLabel" disabled="@(Disabled || _busy)" @onclick="() => ToggleFavorite(session.Id)"><Icon Name="@(isFavorite ? "star-filled" : "star")" /></button>
                     <button type="button" class="icon-button is-go library-start" aria-label="@startLabel" title="@startLabel" disabled="@Disabled" @onclick="() => Started.InvokeAsync(session)"><Icon Name="play" /></button>
                 </div>
             }
@@ -65,7 +67,9 @@
     [Parameter] public EventCallback<WorkoutSession> Selected { get; set; }
     [Parameter] public EventCallback<WorkoutSession> Started { get; set; }
     [Parameter] public EventCallback Changed { get; set; }
-    [Parameter] public PerformanceData? Snapshot { get; set; }
+    /// <summary>The page's view; without one, the library reads (and opens) the programs state itself.</summary>
+    [Parameter] public ProgramsView? Snapshot { get; set; }
+    private ProgramsView View => Snapshot ?? _state.Value.View ?? Empty;
     [Parameter] public bool Disabled { get; set; }
 
     public const string AllFilter = "all", FavoritesFilter = "favorites", MineFilter = "mine", GymFilter = "gym", ClassicFilter = "classic", TargetedFilter = "targeted";
@@ -76,25 +80,38 @@
     private string? _category;
     private CategoryManager? _manager;
     private string _search = "";
-    private string _error = "";
-    private bool _busy;
+    private IState<ProgramsState> _state = default!;
+    private bool _busy => _state.Value.IsBusy;
+    private Guid? _favorite;
+    // The last favorite toggle's error; creations show theirs in the editor.
+    private string FavoriteError => _state.Value.LastOutcome is { Step: ProgramsStep.FavoriteToggled } ? _state.Value.Message : "";
 
-    private async Task ToggleFavoriteAsync(string sessionId)
+    protected override void OnInitialized()
+    {
+        _state = Use<ProgramsState>();
+        if (Snapshot is null) Dispatch(new ProgramsOpened());
+    }
+
+    private static readonly ProgramsView Empty = new(new Performance.Application.PerformanceData(), [], [], [], new HashSet<string>(), [],
+        new Dictionary<string, IReadOnlyList<string>>(), null, false, "One Air", null);
+
+    protected override void OnStateChanged()
+    {
+        if (_state.Value.LastOutcome is not { } outcome || outcome.Operation != _favorite) return;
+        _favorite = null;
+        if (outcome.Success) _ = Changed.InvokeAsync();
+    }
+
+    private void ToggleFavorite(string sessionId)
     {
         if (_busy || Disabled) return;
-        _busy = true;
-        try
-        {
-            var result = await State.ToggleSessionFavoriteAsync(sessionId);
-            _error = result.IsSuccess ? "" : WorkoutUi.Error(result.Error);
-            if (result.IsSuccess) await Changed.InvokeAsync();
-        }
-        catch { _error = WorkoutUi.Error(null); }
-        finally { _busy = false; }
+        var command = new ProgramsFavoriteToggled(sessionId);
+        _favorite = command.Operation;
+        Dispatch(command);
     }
 
     /// <summary>The stored name of the personal workouts program is French; it is displayed in the current language.</summary>
-    public static string DisplayName(WorkoutProgram program) => program.Id == WorkoutStateService.SessionsProgramId ? T("Library.MyWorkouts") : program.Name;
+    public static string DisplayName(WorkoutProgram program) => program.Id == MySessions.ProgramId ? T("Library.MyWorkouts") : program.Name;
 
     public sealed record LibraryGroup(WorkoutProgram Program, string Name, string Family, IReadOnlyList<WorkoutSession> Sessions);
 
@@ -102,12 +119,12 @@
     /// Every startable session, grouped by program: personal programs first, then the recommended program of the current gym,
     /// then the classic and targeted families. The weekly plan stays stored but is no longer shown.
     /// </summary>
-    public static IReadOnlyList<LibraryGroup> Groups(WorkoutStateService state)
+    public static IReadOnlyList<LibraryGroup> Groups(ProgramsView view)
     {
-        var programs = state.Programs;
+        var programs = view.Programs;
         var mine = programs.Where(program => !HiddenIds.Contains(program.Id) && !ClassicIds.Contains(program.Id) && !TargetedIds.Contains(program.Id))
             .Select(program => new LibraryGroup(program, DisplayName(program), MineFilter, program.Sessions));
-        var gym = state.GetRecommendedProgram(state.CurrentGym) is { } recommended
+        var gym = view.Recommended is { } recommended
             ? [new LibraryGroup(recommended, T("Library.GymProgram", WorkoutUi.GymName(recommended.Gym)), GymFilter, recommended.Sessions)]
             : Array.Empty<LibraryGroup>();
         var families = programs.Where(program => ClassicIds.Contains(program.Id) || TargetedIds.Contains(program.Id))
@@ -126,7 +143,7 @@
             yield return (AllFilter, T("Library.All"));
             yield return (FavoritesFilter, T("Library.Favorites"));
             yield return (MineFilter, T("Library.MyWorkouts"));
-            if (State.GetRecommendedProgram(State.CurrentGym) is { } program) yield return (GymFilter, WorkoutUi.GymName(program.Gym));
+            if (View.Recommended is { } program) yield return (GymFilter, WorkoutUi.GymName(program.Gym));
             yield return (ClassicFilter, T("Library.Classic"));
             yield return (TargetedFilter, T("Library.Targeted"));
         }
@@ -135,11 +152,11 @@
     private IEnumerable<(LibraryGroup Group, WorkoutSession[] Sessions)> VisibleGroups(IReadOnlySet<string> favorites)
     {
         var search = WorkoutUi.NormalizeName(_search);
-        foreach (var group in Groups(State))
+        foreach (var group in Groups(View))
         {
             if (_filter is not (AllFilter or FavoritesFilter) && group.Family != _filter) continue;
             var sessions = group.Sessions.Where(session => (_filter != FavoritesFilter || favorites.Contains(session.Id))
-                && (_category is null || State.GetSessionCategoryIds(session.Id).Contains(_category)) && (search.Length == 0 || SearchText(group, session).Contains(search, StringComparison.Ordinal))).ToArray();
+                && (_category is null || View.CategoriesOf(session.Id).Contains(_category)) && (search.Length == 0 || SearchText(group, session).Contains(search, StringComparison.Ordinal))).ToArray();
             if (sessions.Length > 0) yield return (group, sessions);
         }
     }
@@ -148,7 +165,7 @@
         new[] { group.Name, session.Name, session.Focus ?? "" }.Concat(Definitions(session).SelectMany(exercise => exercise.Tags.Append(exercise.Name)))));
 
     private IEnumerable<Exercise> Definitions(WorkoutSession session) => session.Exercises
-        .Select(plan => State.AllExercises.FirstOrDefault(exercise => exercise.Id == plan.ExerciseId)).OfType<Exercise>();
+        .Select(plan => View.AllExercises.FirstOrDefault(exercise => exercise.Id == plan.ExerciseId)).OfType<Exercise>();
 
     /// <summary>
     /// For a family of at least three variants, the exercises each variant shares with at most one sibling (three max: its own exercises first, then session order),
@@ -158,7 +175,7 @@
     {
         var labels = new Dictionary<string, string>(StringComparer.Ordinal);
         if (group.Family is not (ClassicFilter or TargetedFilter) || group.Sessions.Count < 3) return labels;
-        var names = State.AllExercises.GroupBy(exercise => exercise.Id).ToDictionary(g => g.Key, g => g.First().Name, StringComparer.Ordinal);
+        var names = View.AllExercises.GroupBy(exercise => exercise.Id).ToDictionary(g => g.Key, g => g.First().Name, StringComparer.Ordinal);
         var usage = group.Sessions.SelectMany(session => session.Exercises.Select(plan => plan.ExerciseId).Distinct())
             .GroupBy(id => id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
         foreach (var session in group.Sessions)
@@ -178,14 +195,16 @@
 
     private string CategoryNames(string sessionId)
     {
-        var ids = State.GetSessionCategoryIds(sessionId);
-        return string.Join(" · ", State.SessionCategories.Where(category => ids.Contains(category.Id)).Select(category => category.DisplayName));
+        var ids = View.CategoriesOf(sessionId);
+        return string.Join(" · ", View.Categories.Where(category => ids.Contains(category.Id)).Select(category => category.DisplayName));
     }
 
-    private async Task CategoriesChangedAsync()
+    private Task CategoriesChangedAsync() => Changed.InvokeAsync();
+
+    // A deleted category stops filtering as soon as the refreshed view no longer has it.
+    protected override void OnParametersSet()
     {
-        if (_category is not null && State.SessionCategories.All(category => category.Id != _category)) _category = null;
-        await Changed.InvokeAsync();
+        if (_category is not null && View.Categories.All(category => category.Id != _category)) _category = null;
     }
 
     private string EmptyMessage => _category is not null && _search.Length == 0 ? T("Categories.Empty")

@@ -18,7 +18,8 @@ public sealed class HistoryClientGateway(IPerformanceStore data, ISessionsClient
 {
     public async Task<HistoryView> LoadAsync(CancellationToken cancellationToken = default)
     {
-        await data.InitializeAsync(cancellationToken);
+        // Skips the store lock once loaded: a refresh runs inside a mutation that still holds it.
+        if (!data.IsInitialized) await data.InitializeAsync(cancellationToken);
         var planned = programs.Programs.SelectMany(program => program.Sessions).ToArray();
         var favorites = sessions.FavoriteSessionIds;
         // Newest first; among equal dates, the last saved first.

@@ -1,7 +1,7 @@
-@using Performance.Application
+@using Performance.App.Features.Programs.State
+@using Performance.App.Shared.Store
 @using Performance.Domain.Exercises
-@implements IDisposable
-@inject WorkoutStateService State
+@inherits StoreComponent
 @inject IServiceProvider Services
 
 @if (_draft is { } draft)
@@ -33,7 +33,7 @@
                     @foreach (var plan in session.Exercises)
                     {
                         var exerciseIndex = session.Exercises.IndexOf(plan);
-                        var exercise = State.AllExercises.FirstOrDefault(item => item.Id == plan.ExerciseId);
+                        var exercise = AllExercises.FirstOrDefault(item => item.Id == plan.ExerciseId);
                         <article class="draft-exercise" data-draft-exercise="@plan.ExerciseId" @key="plan.ExerciseId">
                             <strong>@(exercise?.Name ?? plan.ExerciseId)</strong>
                             @if (exercise is null || !ProgramDraft.Compatible(exercise, draft.Gym)) { <p class="notice">@T("ProgramEditor.ExerciseUnavailable")</p> }
@@ -67,7 +67,7 @@
             }
         </fieldset>
         @if (_message.Length > 0) { <p class="notice" role="alert">@_message</p> }
-        <div class="settings-actions program-editor-actions"><button class="primary-button save-program" disabled="@_busy" @onclick="SaveAsync">@T(_busy ? "ProgramEditor.Saving" : draft.SingleSession ? "ProgramEditor.SaveSession" : "ProgramEditor.SaveProgram")</button><button class="secondary-button cancel-program" disabled="@_busy" @onclick="Close">@T("ProgramEditor.Cancel")</button></div>
+        <div class="settings-actions program-editor-actions"><button class="primary-button save-program" disabled="@_busy" @onclick="Save">@T(_busy ? "ProgramEditor.Saving" : draft.SingleSession ? "ProgramEditor.SaveSession" : "ProgramEditor.SaveProgram")</button><button class="secondary-button cancel-program" disabled="@_busy" @onclick="Close">@T("ProgramEditor.Cancel")</button></div>
     </section></div>
 }
 
@@ -75,16 +75,21 @@
     [Parameter] public EventCallback Changed { get; set; }
     private ProgramDraft? _draft;
     private string _message = "";
-    private bool _busy;
+    private IState<ProgramsState> _state = default!;
+    private ProgramsView? View => _state.Value.View;
+    private IReadOnlyList<Exercise> AllExercises => View?.AllExercises ?? [];
+    private Guid? _saving;
+    private bool _busy => _saving is not null;
     private IDisposable? _backRegistration;
     protected override void OnInitialized()
     {
+        _state = Use<ProgramsState>();
         if (Services.GetService(typeof(AppNavigationService)) is AppNavigationService navigation) _backRegistration = navigation.RegisterBackHandler(BackAsync, 10);
     }
     public void Open(bool singleSession = false)
     {
         if (_busy || _draft is not null) return;
-        _draft = new ProgramDraft { SingleSession = singleSession, Gym = WorkoutUi.Gyms.Contains(State.CurrentGym) ? State.CurrentGym : "One Air" };
+        _draft = new ProgramDraft { SingleSession = singleSession, Gym = View is { } view && WorkoutUi.Gyms.Contains(view.CurrentGym) ? view.CurrentGym : "One Air" };
         _message = "";
         StateHasChanged();
     }
@@ -93,7 +98,7 @@
     {
         var search = WorkoutUi.NormalizeName(session.Search);
         var selected = session.Exercises.Select(plan => plan.ExerciseId).ToHashSet(StringComparer.Ordinal);
-        return State.Exercises.Where(exercise => ProgramDraft.Compatible(exercise, gym) && !selected.Contains(exercise.Id)
+        return (View?.Catalog ?? []).Where(exercise => ProgramDraft.Compatible(exercise, gym) && !selected.Contains(exercise.Id)
             && (WorkoutUi.NormalizeName(exercise.Name).Contains(search, StringComparison.Ordinal)
                 || exercise.Tags.Append(ExerciseMuscles.Primary(exercise)).Any(tag => WorkoutUi.NormalizeName(tag).Contains(search, StringComparison.Ordinal)))).Take(12).ToArray();
     }
@@ -114,30 +119,37 @@
         if (index < 0 || next < 0 || next >= items.Count) return;
         items.RemoveAt(index); items.Insert(next, item);
     }
-    private async Task SaveAsync()
+    private void Save()
     {
         if (_busy || _draft is null) return;
-        _message = _draft.SingleSession ? _draft.ValidateSingleSession(State.AllExercises) : _draft.Validate(State.AllExercises);
+        _message = _draft.SingleSession ? _draft.ValidateSingleSession(AllExercises) : _draft.Validate(AllExercises);
         if (_message.Length > 0) return;
-        _busy = true;
-        try
-        {
-            var result = await PersistAsync(_draft);
-            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
-            _draft = null; _message = "";
-            await Changed.InvokeAsync();
-        }
-        catch { _message = WorkoutUi.Error(null); }
-        finally { _busy = false; }
+        ProgramsCommand command = _draft.SingleSession
+            ? new ProgramSessionCreated(_draft.ToSession(_draft.Sessions[0]), _draft.Gym)
+            : new ProgramCreated(_draft.ToProgram(), _draft.Favorite);
+        // Kept before dispatching: the save can end before Dispatch returns.
+        _saving = command.Operation;
+        Dispatch(command);
+        if (_state.Value.Operation != command.Operation && _state.Value.LastOutcome?.Operation != command.Operation)
+            _saving = null; // Refused while a favorite toggle runs: the button is free again for a new tap.
     }
-    private Task<WorkoutResult> PersistAsync(ProgramDraft draft) => draft.SingleSession
-        ? State.CreateSessionAsync(draft.ToSession(draft.Sessions[0]), draft.Gym)
-        : State.CreateProgramAsync(draft.ToProgram(), draft.Favorite);
+    protected override void OnStateChanged()
+    {
+        if (_state.Value.LastOutcome is not { } outcome || outcome.Operation != _saving) return;
+        _saving = null;
+        if (!outcome.Success) { _message = _state.Value.Message; return; }
+        _draft = null; _message = "";
+        _ = Changed.InvokeAsync();
+    }
     private void Close() { if (!_busy) { _draft = null; _message = ""; } }
     private async Task<bool> BackAsync()
     {
         if (_draft is null) return false;
         await InvokeAsync(() => { Close(); StateHasChanged(); }); return true;
     }
-    public void Dispose() => _backRegistration?.Dispose();
+    public override void Dispose()
+    {
+        _backRegistration?.Dispose();
+        base.Dispose();
+    }
 }
