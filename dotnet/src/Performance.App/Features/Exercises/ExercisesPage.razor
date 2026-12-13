@@ -1,23 +1,26 @@
 @attribute [Route(ExercisesRoutes.Page)]
-@using Performance.Application
+@using Performance.App.Features.Exercises.State
+@using Performance.App.Shared.Store
 @using Performance.Domain.Exercises
-@inject WorkoutStateService State
+@inherits StoreComponent
 
 <PageTitle>@T("Exercises.PageTitle")</PageTitle>
 <p class="eyebrow">@T("Exercises.Eyebrow")</p>
 <div class="page-heading">
     <div><h1>@T("Exercises.Title")</h1><p class="muted">@T("Exercises.Subtitle")</p></div>
-    <button class="primary-button" disabled="@_loading" @onclick="NewExercise">＋ @T("Exercises.Create")</button>
+    <button class="primary-button" disabled="@(Exercises.Value.View is null)" @onclick="NewExercise">＋ @T("Exercises.Create")</button>
 </div>
-@if (!string.IsNullOrEmpty(_message)) { <p class="notice" role="status">@_message</p> }
-@if (_loading) { <p class="loading">@T("Exercises.Loading")</p> }
-@if (!_loading)
+@if (Exercises.Value.Status == LoadStatus.Failed) { <p class="notice" role="status">@T("Exercises.LoadFailed")</p> }
+@if (Exercises.Value.Saved) { <p class="notice" role="status">@T("Exercises.Saved")</p> }
+@if (Exercises.Value.View is null && Exercises.Value.Status != LoadStatus.Failed) { <p class="loading">@T("Exercises.Loading")</p> }
+@if (Exercises.Value.View is { } view)
 {
-    <input class="search-input" aria-label="@T("Exercises.SearchLabel")" placeholder="@T("Exercises.SearchPlaceholder")" @bind="_search" @bind:event="oninput" />
-    <label class="field gym-field">@T("Exercises.FilterGym")<select @bind="_gym"><option value="">@T("Exercises.AllGyms")</option>@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
-    <p class="muted results-count">@T("Exercises.Count", FilteredExercises.Count())</p>
+    var filtered = ExercisesSelectors.Filtered.Select((view, Exercises.Value.Gym, Exercises.Value.Search));
+    <input class="search-input" aria-label="@T("Exercises.SearchLabel")" placeholder="@T("Exercises.SearchPlaceholder")" value="@Exercises.Value.Search" @oninput="@(e => Dispatch(new ExercisesSearchChanged(e.Value?.ToString() ?? "")))" />
+    <label class="field gym-field">@T("Exercises.FilterGym")<select value="@Exercises.Value.Gym" @onchange="@(e => Dispatch(new ExercisesGymChanged(e.Value?.ToString() ?? "")))"><option value="">@T("Exercises.AllGyms")</option>@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
+    <p class="muted results-count">@T("Exercises.Count", filtered.Count)</p>
     <div class="card-list">
-    @foreach (var exercise in FilteredExercises)
+    @foreach (var exercise in filtered)
     {
         <article class="panel catalog-card">
             <h2>@exercise.Name</h2>
@@ -31,13 +34,13 @@
         </article>
     }
     </div>
-    @if (!FilteredExercises.Any()) { <section class="panel empty-state"><h3>@T("Exercises.NoneFound")</h3><p class="muted">@T("Exercises.NoneFoundHint")</p></section> }
+    @if (filtered.Count == 0) { <section class="panel empty-state"><h3>@T("Exercises.NoneFound")</h3><p class="muted">@T("Exercises.NoneFoundHint")</p></section> }
 }
-@if (_editing)
+@if (Exercises.Value.Editor.Open)
 {
     <div class="modal-backdrop"><section class="panel editor-dialog" role="dialog" aria-modal="true" aria-labelledby="exercise-editor-title">
         <h2 id="exercise-editor-title">@(_original is null ? T("Exercises.CreateTitle") : T("Exercises.EditTitle"))</h2>
-        <form @onsubmit="SaveAsync" @onsubmit:preventDefault>
+        <form @onsubmit="Save" @onsubmit:preventDefault>
             <label class="field">@T("Exercises.Name")<input required maxlength="150" @bind="_name" /></label>
             <div class="field-pair">
                 <label class="field">@T("Exercises.Sets")<input type="number" min="1" max="20" @bind="_sets" /></label>
@@ -45,7 +48,7 @@
             </div>
             <label class="field">@T("Exercises.RestSeconds")<input type="number" min="15" max="600" @bind="_restSeconds" /></label>
             <label class="field">@T("Exercises.Link")<input type="url" @bind="_link" placeholder="https://…" /></label>
-            <TagPicker @bind-Value="_tags" Disabled="_busy" />
+            <TagPicker @bind-Value="_tags" Disabled="Busy" />
             <fieldset class="gym-checkboxes">
                 <legend>@T("Exercises.GymsAvailable")</legend>
                 @foreach (var gym in WorkoutUi.Gyms)
@@ -53,7 +56,7 @@
                     <label><input type="checkbox" checked="@_selectedGyms.Contains(gym)" @onchange="() => ToggleGym(gym)" />@WorkoutUi.GymName(gym)</label>
                 }
             </fieldset>
-            @if (SimilarExercises.Any())
+            @if (SimilarExercises.Count > 0)
             {
                 <aside class="notice">
                     <strong>@T("Exercises.SimilarTitle")</strong><p>@T("Exercises.SimilarHint")</p>
@@ -63,23 +66,17 @@
                     }
                 </aside>
             }
-            @if (!string.IsNullOrEmpty(_editorMessage)) { <p class="notice" role="alert">@_editorMessage</p> }
+            @if (Exercises.Value.Editor.Message.Length > 0) { <p class="notice" role="alert">@Exercises.Value.Editor.Message</p> }
             <div class="settings-actions">
-                <button class="primary-button" type="submit" disabled="@_busy">@T("Exercises.Save")</button>
-                <button class="secondary-button" type="button" disabled="@_busy" @onclick="() => _editing = false">@T("Exercises.Cancel")</button>
+                <button class="primary-button" type="submit" disabled="@Busy">@T("Exercises.Save")</button>
+                <button class="secondary-button" type="button" disabled="@Busy" @onclick="() => Dispatch(new ExerciseEditorClosed())">@T("Exercises.Cancel")</button>
             </div>
         </form>
     </section></div>
 }
 
 @code {
-    private bool _loading = true;
-    private bool _editing;
-    private bool _busy;
-    private string _search = "";
-    private string _gym = "";
-    private string _message = "";
-    private string _editorMessage = "";
+    private IState<ExercisesState> Exercises = default!;
     private Exercise? _original;
     private string _name = "";
     private string _target = "8–12";
@@ -88,22 +85,17 @@
     private int _sets = 4;
     private int _restSeconds = 90;
     private HashSet<string> _selectedGyms = ["One Air"];
-    private IEnumerable<Exercise> Catalog => State.Exercises.GroupBy(exercise => WorkoutUi.NormalizeName(exercise.Name))
-        .Select(group => group.First()).OrderBy(exercise => exercise.Name);
-    private IEnumerable<Exercise> FilteredExercises => Catalog.Where(exercise =>
-        (_gym.Length == 0 || WorkoutUi.ExerciseGyms(exercise).Contains(_gym)) &&
-        $"{exercise.Name} {ExerciseMuscles.Primary(exercise)} {WorkoutUi.TagName(ExerciseMuscles.Primary(exercise))} {string.Join(' ', exercise.Tags)} {string.Join(' ', exercise.Tags.Select(WorkoutUi.TagName))}".Contains(_search, StringComparison.CurrentCultureIgnoreCase));
-    private IEnumerable<Exercise> SimilarExercises => _name.Trim().Length < 3 ? [] : Catalog
-        .Where(exercise => exercise.Id != _original?.Id && WorkoutUi.NormalizeName(exercise.Name) == WorkoutUi.NormalizeName(_name));
-    protected override async Task OnInitializedAsync()
+    private bool Busy => Exercises.Value.Editor.Saving;
+    private IReadOnlyList<Exercise> SimilarExercises => Exercises.Value.View is { } view ? ExercisesSelectors.Similar(view, _name, _original?.Id) : [];
+
+    protected override void OnInitialized()
     {
-        try { await State.InitializeAsync(); }
-        catch { _message = T("Exercises.LoadFailed"); }
-        finally { _loading = false; }
+        Exercises = Use<ExercisesState>();
+        Dispatch(new ExercisesOpened());
     }
     private void NewExercise()
     {
-        EditExercise(new Exercise { Id = "", Name = "", Sets = 4, RepTarget = "8–12", Rest = "1:30", Variants = [new GymVariant { Gym = State.CurrentGym }] });
+        EditExercise(new Exercise { Id = "", Name = "", Sets = 4, RepTarget = "8–12", Rest = "1:30", Variants = [new GymVariant { Gym = Exercises.Value.View?.CurrentGym ?? "One Air" }] });
         _original = null;
     }
     private void EditExercise(Exercise exercise)
@@ -116,24 +108,13 @@
         _link = exercise.Link ?? "";
         _tags = TagPicker.Format(ExerciseMuscles.EditableTags(exercise));
         _selectedGyms = exercise.Variants.Count == 0 ? ["Toutes"] : exercise.Variants.Select(variant => variant.Gym).ToHashSet();
-        _editorMessage = "";
-        _editing = true;
+        Dispatch(new ExerciseEditorOpened());
     }
     private void ToggleGym(string gym) { if (!_selectedGyms.Remove(gym)) _selectedGyms.Add(gym); }
-    private async Task SaveAsync()
+    private void Save()
     {
-        _editorMessage = ValidationMessage();
-        if (_editorMessage.Length > 0) return;
-        _busy = true;
-        try
-        {
-            var result = await State.SaveExerciseAsync(BuildExercise());
-            if (!result.IsSuccess) { _editorMessage = WorkoutUi.Error(result.Error); return; }
-            _editing = false;
-            _message = T("Exercises.Saved");
-        }
-        catch { _editorMessage = WorkoutUi.Error(null); }
-        finally { _busy = false; }
+        var message = ValidationMessage();
+        Dispatch(message.Length > 0 ? new ExerciseEditorRejected(message) : new ExerciseSaveRequested(BuildExercise()));
     }
     private string ValidationMessage()
     {

@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using JetBrains.Annotations;
 using Bunit;
@@ -24,9 +25,7 @@ public sealed class ProgressTests : IDisposable
     public ProgressTests()
     {
         var clock = new Clock();
-        _state = new(_repository, new DefaultTrainingCatalog(), clock);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, _repository, new DefaultTrainingCatalog(), clock);
         _context.Services.AddSingleton<TimeProvider>(clock);
     }
 

@@ -1,25 +1,24 @@
 using Performance.App.Shared.Store;
 using Performance.Application;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.App.Shared.Data;
 
-/// <summary>
-/// Turns <see cref="WorkoutStateService.DataChanged"/> into a <see cref="PerformanceDataChanged"/> action while features still
-/// save through the service; it goes away with the service once every feature calls its own application façade.
-/// </summary>
+/// <summary>Turns <see cref="IPerformanceStore.DataChanged"/> (raised after a load or a successful save) into a
+/// <see cref="PerformanceDataChanged"/> action, so features showing saved data reload their view.</summary>
 public sealed class PerformanceDataBridge : IDisposable
 {
-    private readonly WorkoutStateService _service;
+    private readonly IPerformanceStore _data;
     private readonly IActionDispatcher _dispatcher;
 
-    public PerformanceDataBridge(WorkoutStateService service, IActionDispatcher dispatcher)
+    public PerformanceDataBridge(IPerformanceStore data, IActionDispatcher dispatcher)
     {
-        _service = service;
+        _data = data;
         _dispatcher = dispatcher;
-        _service.DataChanged += OnDataChanged;
+        _data.DataChanged += OnDataChanged;
     }
 
     private void OnDataChanged(PerformanceData data) => _dispatcher.Dispatch(new PerformanceDataChanged());
 
-    public void Dispose() => _service.DataChanged -= OnDataChanged;
+    public void Dispose() => _data.DataChanged -= OnDataChanged;
 }

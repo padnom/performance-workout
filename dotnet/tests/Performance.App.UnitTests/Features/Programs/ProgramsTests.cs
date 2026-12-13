@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using JetBrains.Annotations;
 using Bunit;
@@ -32,9 +33,7 @@ public sealed class ProgramsTests : IDisposable
     public ProgramsTests()
     {
         var catalog = new DefaultTrainingCatalog();
-        _state = new WorkoutStateService(_repository, catalog, TimeProvider.System);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, _repository, catalog, TimeProvider.System);
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IWorkoutFeedback>(new FakeWorkoutFeedback());
         _context.Services.AddSingleton<IBackupFiles>(_files);

@@ -1,3 +1,5 @@
+using Performance.App.UnitTests.Setup;
+using Performance.App.Shared;
 using System.Globalization;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,7 +63,7 @@ public sealed class SettingsEnglishTests
         public Setup()
         {
             var catalog = new DefaultTrainingCatalog();
-            Context.Services.AddSingleton(new WorkoutStateService(new Repository(), catalog, TimeProvider.System));
+            TestApp.Register(Context.Services, new Repository(), catalog, TimeProvider.System);
             Context.Services.AddSingleton<IAppDiagnostics>(new Diagnostics());
             Context.Services.AddSingleton<IBackupFiles>(new Files());
             Context.Services.AddSingleton<IBackupCodec>(new ReactLocalStorageMigrationAdapter(catalog));

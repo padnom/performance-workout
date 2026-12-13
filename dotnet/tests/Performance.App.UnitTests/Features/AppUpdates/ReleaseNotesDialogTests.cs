@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using Bunit;
 using JetBrains.Annotations;
@@ -22,9 +23,7 @@ public sealed class ReleaseNotesDialogTests : IDisposable
 
     public ReleaseNotesDialogTests()
     {
-        _state = new(_repository, new DefaultTrainingCatalog(), TimeProvider.System);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, _repository, new DefaultTrainingCatalog(), TimeProvider.System);
         _context.Services.AddSingleton<IApkInstaller>(new Installer("1.5.1"));
     }
 
