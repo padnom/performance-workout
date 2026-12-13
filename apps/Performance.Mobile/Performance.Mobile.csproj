@@ -30,6 +30,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Blazor discovers routed pages and components by reflection; keep the UI library whole when the APK is trimmed. -->
+    <TrimmerRootAssembly Include="Performance.UI" />
+  </ItemGroup>
+
+  <ItemGroup>
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundScale="0.65" Color="#101510" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#101512" BaseSize="256,256" />
   </ItemGroup>

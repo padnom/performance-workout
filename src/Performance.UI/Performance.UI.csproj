@@ -4,7 +4,8 @@
     <RootNamespace>Performance.UI</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <IsTrimmable>true</IsTrimmable>
+    <!-- Not IsTrimmable: the Router finds pages by reflection, so the APK keeps this assembly whole (see TrimmerRootAssembly in the host). The analyzer still flags trim-unsafe code. -->
+    <EnableTrimAnalyzer>true</EnableTrimAnalyzer>
   </PropertyGroup>
 
   <ItemGroup>
