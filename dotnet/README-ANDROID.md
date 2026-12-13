@@ -20,11 +20,11 @@ dotnet/
     Performance.App.UnitTests/
 ```
 
-Le projet `Performance.App` cible `net10.0-android`. Les tests de composants compilent les mêmes pages Razor sans lancer Android ; ils complètent les tests de logique et de persistance.
+Le projet `Performance.App` cible `net11.0-android`. Les tests de composants compilent les mêmes pages Razor sans lancer Android ; ils complètent les tests de logique et de persistance.
 
 ## Génération locale
 
-Prérequis : SDK .NET 10, workload Android MAUI, JDK (21 recommandé) et Android SDK avec la plateforme et les build-tools 36. L’application cible les téléphones Android API 23 ou supérieure. Depuis la racine du dépôt :
+Prérequis : SDK .NET 11, workload Android MAUI, JDK (21 recommandé) et Android SDK avec la plateforme et les build-tools 36. L’application cible les téléphones Android API 24 (Android 7.0) ou supérieure. Depuis la racine du dépôt :
 
 ```bash
 dotnet workload install maui-android
@@ -35,11 +35,11 @@ dotnet test dotnet/tests/Performance.Infrastructure.IntegrationTests/Performance
 dotnet test dotnet/tests/Performance.App.UnitTests/Performance.App.UnitTests.csproj
 dotnet build dotnet/src/Performance.App/Performance.App.csproj \
   --configuration Debug \
-  --framework net10.0-android \
+  --framework net11.0-android \
   -p:AndroidPackageFormats=apk
 ```
 
-L’APK installable est `fr.padnom.performance-Signed.apk`, sous `dotnet/src/Performance.App/bin/Debug/net10.0-android/`. Un éventuel réglage MSBuild global peut rediriger ce dossier ; le journal de compilation indique le chemin effectif. Utiliser le fichier signé.
+L’APK installable est `fr.padnom.performance-Signed.apk`, sous `dotnet/src/Performance.App/bin/Debug/net11.0-android/`. Un éventuel réglage MSBuild global peut rediriger ce dossier ; le journal de compilation indique le chemin effectif. Utiliser le fichier signé.
 
 `EmbedAssembliesIntoApk=true` est défini dans le projet pour inclure le code C# même en Debug. Sans ce réglage, le Fast Deployment peut produire un APK signé qui plante lors d’une installation manuelle avec `No assemblies found`.
 
@@ -48,7 +48,7 @@ Vérifier le paquet, puis le lancer sur un appareil ou émulateur connecté :
 ```bash
 dotnet run --project dotnet/tools/Performance.ReleaseTools -- verify-debug-apk chemin/vers/fr.padnom.performance-Signed.apk
 dotnet run --project dotnet/src/Performance.App/Performance.App.csproj \
-  --framework net10.0-android --device emulator-5554
+  --framework net11.0-android --device emulator-5554
 ```
 
 Pour valider une livraison autonome, installer aussi directement le fichier avec `adb install` sur un appareil de test propre. Un lancement par l’IDE peut masquer des assemblies absentes de l’APK en les déployant séparément.
@@ -60,23 +60,22 @@ Pour les essais de navigation sur téléphone, générer un paquet optimisé :
 ```bash
 dotnet build dotnet/src/Performance.App/Performance.App.csproj \
   --configuration Release \
-  --framework net10.0-android \
+  --framework net11.0-android \
   -p:AndroidPackageFormats=apk \
-  -p:RunAOTCompilation=true \
   -p:PublishTrimmed=true
 ```
 
-Le fichier signé se trouve sous `dotnet/src/Performance.App/bin/Release/net10.0-android/`. La version cible est **1.12.0, code Android 19**. Le certificat local actuel est conservé : utiliser le même environnement de signature pour installer par-dessus l’application existante et conserver son stockage. Ne pas désinstaller pour effectuer cette mise à jour.
+Le fichier signé se trouve sous `dotnet/src/Performance.App/bin/Release/net11.0-android/`. La version cible est **1.12.0, code Android 19**. Le certificat local actuel est conservé : utiliser le même environnement de signature pour installer par-dessus l’application existante et conserver son stockage. Ne pas désinstaller pour effectuer cette mise à jour.
 
-Les contrôles de livraison sont écrits en C# dans `dotnet/tools/Performance.ReleaseTools` (outil console `performance-release`, testé par `dotnet/tests/Performance.ReleaseTools.UnitTests`). `verify-debug-apk` reste disponible pour le format Debug. Le contrôle Release vérifie les bibliothèques AOT et le stockage des assemblies pour arm64-v8a/x86_64, l’interface embarquée, l’intégrité du ZIP, la signature Android, l’absence du drapeau Debug et la concordance des versions :
+Les contrôles de livraison sont écrits en C# dans `dotnet/tools/Performance.ReleaseTools` (outil console `performance-release`, testé par `dotnet/tests/Performance.ReleaseTools.UnitTests`). `verify-debug-apk` reste disponible pour le format Debug. Le contrôle Release vérifie le runtime CoreCLR et le stockage des assemblies (ReadyToRun) pour arm64-v8a/x86_64, l’interface embarquée, l’intégrité du ZIP, la signature Android, l’absence du drapeau Debug et la concordance des versions :
 
 ```bash
 dotnet run --project dotnet/tools/Performance.ReleaseTools -- verify-release-apk \
-  dotnet/src/Performance.App/bin/Release/net10.0-android/fr.padnom.performance-Signed.apk \
+  dotnet/src/Performance.App/bin/Release/net11.0-android/fr.padnom.performance-Signed.apk \
   --project dotnet/src/Performance.App/Performance.App.csproj \
   --build-tools "$ANDROID_HOME/build-tools/36.0.0"
 dotnet run --project dotnet/tools/Performance.ReleaseTools -- smoke-android \
-  dotnet/src/Performance.App/bin/Release/net10.0-android/fr.padnom.performance-Signed.apk \
+  dotnet/src/Performance.App/bin/Release/net11.0-android/fr.padnom.performance-Signed.apk \
   --output /tmp/performance-android-smoke
 ```
 
@@ -84,7 +83,7 @@ Le second contrôle nécessite un émulateur/appareil de test connecté. Il inst
 
 ## Release dans GitHub Actions
 
-Le workflow `.github/workflows/android.yml` exécute les quatre suites .NET en **Release**, les tests des contrôles de livraison, puis construit un APK **Release AOT et trimming** pour les deux architectures. Il vérifie le paquet et le lance sur un émulateur API 36/x86_64. Il se déclenche pour les changements Android, les pull requests, les tags `android-v*` et les exécutions manuelles. Les preuves de lancement sont téléchargeables dans les artefacts.
+Le workflow `.github/workflows/android.yml` exécute les quatre suites .NET en **Release**, les tests des contrôles de livraison, puis construit un APK **Release CoreCLR (ReadyToRun) et trimming** pour les deux architectures. Il vérifie le paquet et le lance sur un émulateur API 36/x86_64. Il se déclenche pour les changements Android, les pull requests, les tags `android-v*` et les exécutions manuelles. Les preuves de lancement sont téléchargeables dans les artefacts.
 
 Le job de vérification utilise un certificat de diagnostic jetable généré sur le runner, y compris pour les pull requests ; il ne lit aucun secret. Son artefact `performance-release-diagnostic-not-an-update` sert aux essais sur une installation de test et **ne permet pas de mettre à jour l’installation de ton téléphone**.
 

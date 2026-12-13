@@ -33,6 +33,37 @@ public sealed class ReleaseChecksTests
         return stream;
     }
 
+    /// <summary>A .NET 11 CoreCLR release: runtime and ReadyToRun assemblies in libassemblies.&lt;abi&gt;.so, no per-assembly AOT library.</summary>
+    private static MemoryStream CoreClrApk(string? omit = null)
+    {
+        var stream = new MemoryStream();
+        using (var package = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            void Write(string name, byte[] content)
+            {
+                if (name == omit) return;
+                using var entry = package.CreateEntry(name).Open();
+                entry.Write(content);
+            }
+            foreach (var entry in ReleaseChecks.WebPayload) Write(entry, "<html>offline</html>"u8.ToArray());
+            foreach (var arch in ReleaseChecks.Architectures)
+            {
+                Write($"lib/{arch}/libcoreclr.so", ElfLibrary);
+                Write($"lib/{arch}/libassemblies.{arch}.so", ElfLibrary);
+            }
+        }
+        stream.Position = 0;
+        return stream;
+    }
+
+    [Fact]
+    public void CoreClr_release_payload_is_accepted_without_aot_libraries() => ReleaseChecks.VerifyPayload(CoreClrApk());
+
+    [Fact]
+    public void CoreClr_release_without_its_assemblies_is_rejected_and_lists_what_it_found() =>
+        Should.Throw<ReleaseCheckException>(() => ReleaseChecks.VerifyPayload(CoreClrApk(omit: "lib/x86_64/libassemblies.x86_64.so")))
+            .Message.ShouldContain("lib/x86_64/libcoreclr.so");
+
     public static TheoryData<string> AotLibraries() =>
         [.. ReleaseChecks.Architectures.SelectMany(arch => ReleaseChecks.Assemblies.Select(assembly => $"lib/{arch}/libaot-Performance.{assembly}.dll.so"))];
 

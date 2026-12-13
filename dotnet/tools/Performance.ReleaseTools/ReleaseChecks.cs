@@ -65,12 +65,17 @@ public static partial class ReleaseChecks
         var required = new HashSet<string>(WebPayload);
         foreach (var arch in Architectures)
         {
-            required.Add($"lib/{arch}/libassembly-store.so");
+            // .NET 11 packs the assemblies as libassemblies.<abi>.so (CoreCLR, ReadyToRun inside); .NET 10 used libassembly-store.so.
+            var store = new[] { $"lib/{arch}/libassemblies.{arch}.so", $"lib/{arch}/libassembly-store.so" }.FirstOrDefault(entries.ContainsKey);
+            required.Add(store ?? $"lib/{arch}/libassemblies.{arch}.so");
+            if (entries.ContainsKey($"lib/{arch}/libcoreclr.so")) continue;
+            // Mono runtime (.NET 10): every app assembly is AOT-compiled to its own library.
             foreach (var assembly in Assemblies) required.Add($"lib/{arch}/libaot-Performance.{assembly}.dll.so");
         }
         var missing = required.Where(entry => !entries.ContainsKey(entry)).Order().ToList();
         if (missing.Count > 0)
-            throw new ReleaseCheckException("Release APK missing standalone/AOT payload: " + string.Join(", ", missing));
+            throw new ReleaseCheckException("Release APK missing standalone runtime payload: " + string.Join(", ", missing)
+                + ". Native libraries found: " + string.Join(", ", entries.Keys.Where(name => name.StartsWith("lib/", StringComparison.Ordinal)).Order()));
         foreach (var name in required)
         {
             if (entries[name].Length == 0) throw new ReleaseCheckException($"Empty APK payload: {name}");
