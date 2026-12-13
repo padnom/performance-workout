@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using System.Collections.Immutable;
 using JetBrains.Annotations;
 using Performance.App.Features.Workouts.State;
@@ -78,7 +79,7 @@ public sealed class WorkoutStateTests
     }
 
     [Fact]
-    public void ADoubleTap_RunsTheCommandOnce()
+    public async Task ADoubleTap_RunsTheCommandOnce()
     {
         var (store, gateway) = CreateStore();
         store.Dispatch(new WorkoutOpened());
@@ -89,8 +90,8 @@ public sealed class WorkoutStateTests
         store.Dispatch(new WorkoutFinished());
         gateway.Pending.SetResult(null);
 
+        await Eventually.Until(() => store.Get<WorkoutState>().Value is { Running.IsEmpty: true, PageOperation: null });
         gateway.Calls.ShouldBe(["WorkoutSetAdded", "WorkoutFinished"]);
-        store.Get<WorkoutState>().Value.Running.ShouldBeEmpty();
     }
 
     [Fact]

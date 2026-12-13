@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using JetBrains.Annotations;
 using Performance.App.Features.Settings.State;
 using Performance.App.Shared.Data;
@@ -99,7 +100,7 @@ public sealed class SettingsStateTests
     }
 
     [Fact]
-    public void Effects_ADoubleChangeWhileSavingRunsOnce()
+    public async Task Effects_ADoubleChangeWhileSavingRunsOnce()
     {
         var (store, gateway) = CreateStore();
         gateway.PendingGym = new();
@@ -108,6 +109,7 @@ public sealed class SettingsStateTests
         store.Dispatch(new SettingsGymChanged("One Air"));
         gateway.PendingGym.SetResult(null);
 
+        await Eventually.Until(() => !store.Get<SettingsState>().Value.IsBusy);
         gateway.Calls.ShouldBe(["gym:Basic-Fit"]);
         store.Get<SettingsState>().Value.Message.ShouldBe(T("Settings.Message.GymSaved"));
     }
