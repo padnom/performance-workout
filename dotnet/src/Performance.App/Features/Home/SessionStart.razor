@@ -133,7 +133,7 @@
         try { _message = await share(() => SessionExport.FromPlan(resolved, _gym, State.AllExercises)); }
         finally { _busy = false; }
     }
-    private SessionSharer Sharer => new(Services, State);
+    private SessionSharer Sharer => new(Services);
     private async Task ConfirmAsync()
     {
         if (_preview) { _preview = false; return; }
