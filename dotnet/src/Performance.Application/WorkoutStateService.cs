@@ -3,17 +3,35 @@ using Performance.Domain.History;
 using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 using System.Globalization;
+using Performance.Application.Common.Functional;
+using Performance.Application.Common.Persistence;
 
 namespace Performance.Application;
 
-public sealed partial class WorkoutStateService(
-    IPerformanceDataRepository repository,
-    ITrainingCatalog catalog,
-    TimeProvider timeProvider)
+/// <summary>
+/// Facade the UI still talks to. Loading, locking, saving and change notification live in
+/// <see cref="IPerformanceStore"/>; features move out of this class one by one into their own folders.
+/// </summary>
+public sealed partial class WorkoutStateService
 {
+    private readonly IPerformanceStore _store;
+    private readonly ITrainingCatalog catalog;
+    private readonly TimeProvider timeProvider;
+
+    public WorkoutStateService(IPerformanceDataRepository repository, ITrainingCatalog catalog, TimeProvider timeProvider)
+        : this(new PerformanceStore(repository), catalog, timeProvider)
+    {
+    }
+
+    public WorkoutStateService(IPerformanceStore store, ITrainingCatalog catalog, TimeProvider timeProvider)
+    {
+        _store = store ?? throw new ArgumentNullException(nameof(store));
+        this.catalog = catalog;
+        this.timeProvider = timeProvider;
+    }
+
     private const string WeekProgramId = WorkoutTransforms.WeekProgramId;
     private const string RestNotificationSetting = "training-rest-notifications-enabled";
-    private readonly SemaphoreSlim _mutationLock = new(1, 1);
     private readonly object _catalogCacheLock = new();
     private IReadOnlyList<Exercise>? _mergedExerciseSource;
     private IReadOnlyList<Exercise> _mergedExercises = [];
@@ -25,10 +43,14 @@ public sealed partial class WorkoutStateService(
     private IReadOnlyList<Exercise>? _historyExerciseSource;
     private IReadOnlyList<TrainingSessionLog>? _historySource;
     private WorkoutHistoryIndex? _historyIndex;
-    private bool _initialized;
 
-    public PerformanceData Data { get; private set; } = new();
-    public event Action<PerformanceData>? DataChanged;
+    public PerformanceData Data => _store.Data;
+
+    public event Action<PerformanceData>? DataChanged
+    {
+        add => _store.DataChanged += value;
+        remove => _store.DataChanged -= value;
+    }
     public bool RestNotificationsEnabled => bool.TryParse(Data.Settings.GetValueOrDefault(RestNotificationSetting), out var enabled) && enabled;
     public IReadOnlyList<Exercise> AllExercises => GetAllExercises(Data.Exercises);
     public IReadOnlyList<Exercise> Exercises => GetVisibleExercises();
@@ -45,8 +67,8 @@ public sealed partial class WorkoutStateService(
         MutateAsync(() => RemoveWeekSession(index), cancellationToken);
     public string CurrentGym => Data.Settings.GetValueOrDefault("training-workout-gym") ?? Data.Settings.GetValueOrDefault("workoutGym") ?? "One Air";
 
-    public Task InitializeAsync(CancellationToken cancellationToken = default) => LoadAsync(false, cancellationToken);
-    public Task ReloadAsync(CancellationToken cancellationToken = default) => LoadAsync(true, cancellationToken);
+    public Task InitializeAsync(CancellationToken cancellationToken = default) => _store.InitializeAsync(cancellationToken);
+    public Task ReloadAsync(CancellationToken cancellationToken = default) => _store.ReloadAsync(cancellationToken);
 
     public string GetExerciseGym(string exerciseId) => ResolveGym(Data.ActiveWorkout, exerciseId);
 
@@ -153,7 +175,7 @@ public sealed partial class WorkoutStateService(
         MutateAsync(() => new(Data with { Settings = new Dictionary<string, string>(Data.Settings, StringComparer.Ordinal)
             { [RestNotificationSetting] = enabled.ToString(CultureInfo.InvariantCulture) } }), cancellationToken);
 
-    public bool IsInitialized => _initialized;
+    public bool IsInitialized => _store.IsInitialized;
     public string? ReleaseNotesSeenVersion => Data.Settings.GetValueOrDefault(ReleaseNotes.SeenSetting);
 
     public Task<WorkoutResult> MarkReleaseNotesSeenAsync(string version, CancellationToken cancellationToken = default) =>
@@ -198,51 +220,11 @@ public sealed partial class WorkoutStateService(
     public Task<WorkoutResult> CancelAsync(CancellationToken cancellationToken = default) =>
         MutateAsync(() => Data.ActiveWorkout is null ? Change.Failure("NoActiveWorkout") : new(Data with { ActiveWorkout = null }), cancellationToken);
 
-    private async Task LoadAsync(bool reload, CancellationToken cancellationToken)
-    {
-        await _mutationLock.WaitAsync(cancellationToken);
-        try { await LoadCoreAsync(reload, cancellationToken); }
-        finally { _mutationLock.Release(); }
-    }
+    private async Task<WorkoutResult> MutateAsync(Func<Change> mutation, CancellationToken cancellationToken) =>
+        (await _store.MutateAsync(_ => mutation().ToResult(), cancellationToken)).ToWorkoutResult();
 
-    private async Task LoadCoreAsync(bool reload, CancellationToken cancellationToken)
-    {
-        if (_initialized && !reload) return;
-        Data = await repository.LoadAsync(cancellationToken);
-        _initialized = true;
-        PublishDataChanged();
-    }
-
-    private async Task<WorkoutResult> MutateAsync(Func<Change> mutation, CancellationToken cancellationToken)
-    {
-        await _mutationLock.WaitAsync(cancellationToken);
-        try { return await PersistMutationAsync(mutation, cancellationToken); }
-        catch (IOException) { return WorkoutResult.Failure("PersistenceFailed"); }
-        catch (UnauthorizedAccessException) { return WorkoutResult.Failure("PersistenceFailed"); }
-        finally { _mutationLock.Release(); }
-    }
-
-    private async Task<WorkoutResult> PersistMutationAsync(Func<Change> mutation, CancellationToken cancellationToken)
-    {
-        await LoadCoreAsync(false, cancellationToken);
-        var change = mutation();
-        if (change.Data is null) return WorkoutResult.Failure(change.Error!);
-        if (ReferenceEquals(change.Data, Data)) return WorkoutResult.Success();
-        await repository.SaveAsync(change.Data, cancellationToken);
-        Data = change.Data;
-        PublishDataChanged();
-        return WorkoutResult.Success();
-    }
-
-    private void PublishDataChanged()
-    {
-        if (DataChanged is not { } observers) return;
-        foreach (Action<PerformanceData> observer in observers.GetInvocationList())
-        {
-            try { observer(Data); }
-            catch (Exception exception) { System.Diagnostics.Trace.TraceError("Workout observer failed: {0}", exception.GetType().Name); }
-        }
-    }
+    private async Task<WorkoutResult> MutateAsync(Func<PerformanceData, Result<PerformanceData>> mutation, CancellationToken cancellationToken) =>
+        (await _store.MutateAsync(mutation, cancellationToken)).ToWorkoutResult();
 
     private Change AddWeekSession(string sessionId)
     {
@@ -684,5 +666,7 @@ public sealed partial class WorkoutStateService(
     private sealed record Change(PerformanceData? Data, string? Error = null)
     {
         public static Change Failure(string error) => new(null, error);
+
+        public Result<PerformanceData> ToResult() => Data is not null ? Data : new Error(Error!);
     }
 }
