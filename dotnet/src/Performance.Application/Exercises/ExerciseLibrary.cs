@@ -11,4 +11,11 @@ public static class ExerciseLibrary
 
     public static Dictionary<string, Exercise> ById(IEnumerable<Exercise> exercises) =>
         exercises.ToDictionary(exercise => exercise.Id, StringComparer.Ordinal);
+
+    /// <summary>The exercises not hidden by the user.</summary>
+    public static IReadOnlyList<Exercise> Visible(IReadOnlyList<Exercise> exercises, IReadOnlyList<string> hiddenIds)
+    {
+        var hidden = hiddenIds.ToHashSet(StringComparer.Ordinal);
+        return exercises.Where(exercise => !hidden.Contains(exercise.Id)).ToArray();
+    }
 }
