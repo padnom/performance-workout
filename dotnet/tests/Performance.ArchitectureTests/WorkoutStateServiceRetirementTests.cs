@@ -12,9 +12,6 @@ public sealed partial class WorkoutStateServiceRetirementTests
 {
     private static readonly string[] StillAllowed =
     [
-        "Features/Home/Dashboard.razor",
-        "Features/Home/HomePage.razor",
-        "Features/Home/SessionStart.razor",
         "Features/Programs/ProgramEditor.razor",
         "Features/Programs/ProgramLibrary.razor",
         "Features/Programs/ProgramSharing.razor",

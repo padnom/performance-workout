@@ -241,9 +241,10 @@ public sealed class HomeTests : IDisposable
         var page = _context.Render<RouteHarness>();
         await _state.SetGymAsync("Basic-Fit");
         page.Find(".free-workout-card").Click();
-        page.Find("[role=dialog] select").GetAttribute("value").ShouldBe("Basic-Fit");
+        // The store may still be applying the gym change on another thread: the dialog opens right after it.
+        page.WaitForElement("[role=dialog] select").GetAttribute("value").ShouldBe("Basic-Fit");
         page.Find("[role=dialog] .primary-button").Click();
-        _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit");
+        page.WaitForAssertion(() => _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit"));
     }
 
     private static TrainingSessionLog Log(string id, DateTimeOffset date, string weight, string reps) => new()

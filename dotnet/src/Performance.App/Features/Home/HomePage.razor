@@ -1,32 +1,33 @@
 @attribute [Route(HomeRoutes.Page)]
-@using Performance.Application
+@using Performance.App.Features.Home.State
+@using Performance.App.Shared.Store
 @using Performance.Domain.Programs
-@inject WorkoutStateService State
+@inherits StoreComponent
 
 <PageTitle>@T("Home.PageTitle")</PageTitle>
 <p class="eyebrow">@T("Home.Eyebrow")</p>
 <div class="page-heading"><div><h1>@T("Home.Title")</h1><p class="muted">@T("Home.Tagline")</p></div></div>
-@if (_loading) { <p class="loading" role="status">@T("Home.Loading")</p> }
-@if (!_loading)
+@if (Home.Status is LoadStatus.Idle or LoadStatus.Loading) { <p class="loading" role="status">@T("Home.Loading")</p> }
+else
 {
-    @if (State.Data.ActiveWorkout?.Session is { } active)
+    var view = Home.View;
+    @if (view?.ActiveSessionName is { } active)
     {
-        <a class="resume-workout" href="@WorkoutsRoutes.Page"><span>@T("Home.InProgress")<strong>@(active.Name == "Séance libre" ? T("Home.FreeWorkoutName") : active.Name)</strong></span><b>@T("Home.Resume")</b></a>
+        <a class="resume-workout" href="@WorkoutsRoutes.Page"><span>@T("Home.InProgress")<strong>@(active == "Séance libre" ? T("Home.FreeWorkoutName") : active)</strong></span><b>@T("Home.Resume")</b></a>
     }
-    <Dashboard Free="FreeWorkout" Disabled="@(State.Data.ActiveWorkout is not null)" />
+    <Dashboard Free="FreeWorkout" Disabled="@(view?.HasActiveWorkout ?? false)" WeekWorkouts="@(view?.WeekWorkouts ?? 0)" WeekSets="@(view?.WeekSets ?? 0)" />
     <SessionStart @ref="_starter" />
 }
-@if (_message.Length > 0) { <p class="notice" role="status">@_message</p> }
+@if (Home.Status == LoadStatus.Failed) { <p class="notice" role="status">@T("Home.LoadFailed")</p> }
 
 @code {
-    private bool _loading = true;
-    private string _message = "";
+    private IState<HomeState> _home = default!;
+    private HomeState Home => _home.Value;
     private SessionStart? _starter;
-    protected override async Task OnInitializedAsync()
+    protected override void OnInitialized()
     {
-        try { await State.InitializeAsync(); }
-        catch { _message = T("Home.LoadFailed"); }
-        finally { _loading = false; }
+        _home = Use<HomeState>();
+        Dispatch(new HomeOpened());
     }
     private void FreeWorkout() => _starter?.Select(new WorkoutSession { Id = "free", Name = "Séance libre", Focus = T("Home.FreeWorkoutFocus") }, confirmOnly: true);
 }
