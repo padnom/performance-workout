@@ -30,6 +30,7 @@ public sealed class DependencyInjectionTests
         provider.GetRequiredService<WorkoutStateService>().Data.ShouldBeSameAs(store.Data);
         provider.GetRequiredService<ISessionCategoriesClient>().ShouldNotBeNull();
         provider.GetRequiredService<ISessionsClient>().ShouldNotBeNull();
+        provider.GetRequiredService<Performance.Application.Programs.IProgramsClient>().ShouldNotBeNull();
         provider.GetRequiredService<ReadSharedFileUseCase>().ShouldNotBeNull();
         provider.GetRequiredService<ExportPerformanceBackupUseCase>().ShouldNotBeNull();
     }
