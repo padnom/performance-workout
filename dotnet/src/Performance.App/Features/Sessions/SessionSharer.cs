@@ -1,4 +1,4 @@
-using Performance.Application;
+using Performance.Application.Exercises;
 using Performance.Domain.Programs;
 using static Performance.App.Resources.Text;
 using Performance.App.Diagnostics;
@@ -7,16 +7,19 @@ using Performance.Application.Sessions.Sharing;
 
 namespace Performance.App.Features.Sessions;
 
-public sealed class SessionSharer(IServiceProvider services, WorkoutStateService state)
+/// <summary>Shares a session as a file or as text; returns the message to show.</summary>
+public sealed class SessionSharer(IServiceProvider services)
 {
+    private IReadOnlyList<Performance.Domain.Exercises.Exercise> Exercises => Get<IExercisesClient>().All;
+
     public Task<string> ShareFileAsync(Func<WorkoutSession> build) => ShareAsync(build, async session =>
     {
-        var json = Get<ExportWorkoutSessionUseCase>().Execute(session, state.AllExercises);
+        var json = Get<ExportWorkoutSessionUseCase>().Execute(session, Exercises);
         await Get<IProgramFiles>().ShareSessionAsync(json, session.Name);
     });
 
     public Task<string> ShareTextAsync(Func<WorkoutSession> build) => ShareAsync(build, session =>
-        Get<IProgramFiles>().ShareTextAsync(SessionText.Format(session, state.AllExercises), session.Name));
+        Get<IProgramFiles>().ShareTextAsync(SessionText.Format(session, Exercises), session.Name));
 
     private async Task<string> ShareAsync(Func<WorkoutSession> build, Func<WorkoutSession, Task> share)
     {

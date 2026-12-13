@@ -1,29 +1,34 @@
 using Performance.App.Features.Workouts;
-using Performance.Application;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Exercises;
+using Performance.Application.History;
+using Performance.Application.Programs;
 using Performance.Application.Progress;
+using Performance.Application.Settings;
 
 namespace Performance.App.Features.Progress.State;
 
 /// <summary>
-/// <see cref="IProgressQueries"/> over <see cref="WorkoutStateService"/>, until the application layer has a Progress façade.
+/// <see cref="IProgressQueries"/> over the application's exercises, history, programs and settings clients.
 /// Past logs only: a log dated in the future (clock change) is left out everywhere, as before.
 /// </summary>
-public sealed class WorkoutStateProgressQueries(WorkoutStateService service, TimeProvider clock) : IProgressQueries
+public sealed class ProgressClientQueries(IPerformanceStore data, IExercisesClient exerciseCatalog, IHistoryClient exerciseHistory,
+    IProgramsClient programs, ISettingsClient settings, TimeProvider clock) : IProgressQueries
 {
     public async Task<ProgressView> LoadAsync(ProgressFilter filter, CancellationToken cancellationToken = default)
     {
-        await service.InitializeAsync(cancellationToken);
+        await data.InitializeAsync(cancellationToken);
         var now = clock.GetUtcNow();
-        var exercises = service.AllExercises;
+        var exercises = exerciseCatalog.All;
         var gym = filter.Gym.Length == 0 ? null : filter.Gym;
         var exerciseId = exercises.Any(exercise => exercise.Id == filter.ExerciseId) ? filter.ExerciseId! : exercises.FirstOrDefault()?.Id ?? "";
-        var resolved = filter with { ExerciseId = exerciseId, ExerciseGym = filter.ExerciseGym ?? service.CurrentGym };
-        var history = service.Data.History;
+        var resolved = filter with { ExerciseId = exerciseId, ExerciseGym = filter.ExerciseGym ?? settings.CurrentGym };
+        var history = data.Data.History;
 
-        var curve = service.GetExerciseHistory(exerciseId, resolved.ExerciseGym)
+        var curve = exerciseHistory.GetExerciseHistory(exerciseId, resolved.ExerciseGym)
             .Where(entry => entry.Date <= now && entry.Performance.Sets.Any(WorkoutUi.HasData)).ToArray();
         var curveGyms = WorkoutUi.Gyms.Concat(history.SelectMany(log => log.Exercises).Select(WorkoutUi.Gym))
-            .Append(service.CurrentGym).Distinct().ToArray();
+            .Append(settings.CurrentGym).Distinct().ToArray();
         string Name(string id) => exercises.FirstOrDefault(exercise => exercise.Id == id)?.Name ?? id;
         var records = history.Where(log => log.Date <= now).SelectMany(log => log.Exercises)
             .Where(performance => gym is null || WorkoutUi.Gym(performance) == gym)
@@ -35,7 +40,7 @@ public sealed class WorkoutStateProgressQueries(WorkoutStateService service, Tim
             .ToArray();
 
         return new ProgressView(resolved,
-            WorkoutProgress.Summarize(history, exercises, service.Programs, now, gym),
+            WorkoutProgress.Summarize(history, exercises, programs.Programs, now, gym),
             exercises.Select(exercise => new ExerciseOption(exercise.Id, exercise.Name)).ToArray(),
             curveGyms, curve, records);
     }

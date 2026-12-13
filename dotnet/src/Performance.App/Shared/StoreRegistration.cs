@@ -6,7 +6,10 @@ using Performance.App.Features.Progress.State;
 using Performance.App.Features.Settings.State;
 using Performance.App.Features.Workouts.State;
 using Performance.App.Shared.Data;
-using Performance.Application;
+using Performance.Application.Exercises;
+using Performance.Application.History;
+using Performance.Application.Programs;
+using Performance.Application.Settings;
 using Performance.Application.Common.Persistence;
 
 using Performance.App.Shared.Store;
@@ -19,9 +22,11 @@ public static class StoreRegistration
     /// <summary>Adds the store and the default read adapters (registered first wins, so tests can swap them).</summary>
     public static IServiceCollection AddPerformanceStore(this IServiceCollection services)
     {
-        services.TryAddSingleton<IProgressQueries>(provider => new WorkoutStateProgressQueries(
-            provider.GetRequiredService<WorkoutStateService>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
-        services.TryAddSingleton<IHistoryGateway, WorkoutStateHistoryGateway>();
+        services.TryAddSingleton<IProgressQueries>(provider => new ProgressClientQueries(
+            provider.GetRequiredService<IPerformanceStore>(), provider.GetRequiredService<IExercisesClient>(),
+            provider.GetRequiredService<IHistoryClient>(), provider.GetRequiredService<IProgramsClient>(),
+            provider.GetRequiredService<ISettingsClient>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+        services.TryAddSingleton<IHistoryGateway, HistoryClientGateway>();
         services.TryAddSingleton<IExercisesGateway, ExercisesClientGateway>();
         services.TryAddSingleton<ISettingsGateway, SettingsClientGateway>();
         services.TryAddSingleton<IWorkoutsGateway, WorkoutsClientGateway>();

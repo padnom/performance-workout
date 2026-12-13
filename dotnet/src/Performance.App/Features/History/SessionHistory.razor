@@ -8,7 +8,6 @@
 @using Performance.Application.Sessions.Sharing
 @using Performance.Application.Settings
 @inherits StoreComponent
-@inject WorkoutStateService State
 @inject IHistoryGateway Gateway
 @inject IServiceProvider Services
 
@@ -101,7 +100,7 @@
         try { message = await share(() => Gateway.BuildSession(entry.Log, ExportName(entry))); }
         finally { Dispatch(new HistoryActionCompleted(entry.Log.Id, message)); }
     }
-    private SessionSharer Sharer => new(Services, State);
+    private SessionSharer Sharer => new(Services);
     private static bool HasData(TrainingSet set) => WorkoutUi.HasData(set);
     private static string Value(string text) => string.IsNullOrWhiteSpace(text) ? "—" : text;
 }
