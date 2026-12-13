@@ -23,7 +23,7 @@
 - [x] #21 T-21 Review and test the new seams; deliver signed Release APK with in-place emulator update proof.
 - [x] #22 T-22 Restore deployed Progress overview, program/muscle bars and exercise chart; test calculations/rendering and deliver Release 1.1.1/code 3.
 - [x] #23 T-23 Pin compact workout/rest controls at the top, replace cumulative tonnage with useful set metrics and verify Android scrolling/keyboard.
-- [ ] #24 T-24 Archive the web reference, clean generated files, refresh Android documentation and commit/push main. Local cleanup and commits are complete; GitHub denied write access (403), so push remains pending.
+- [x] #24 T-24 Archive the web reference, clean generated files, refresh Android documentation and commit/push main. Closed 2026-12-13: the web app lives under `legacy/web` and the archive/cleanup commits (`1710992`, `8a67c93`) are on GitHub `main`; the October 403 no longer applies.
 - [x] #25 T-25 Structure Performance.slnx, name UnitTests/IntegrationTests explicitly, mirror UI source folders and verify directly on main.
 - [x] #26 T-26 Add gym-specific balanced four-session programs without modifying legacy catalog/history.
 - [x] #27 T-27 Add two optional abdominal exercises with atomic manual activation and persistent duplicate prevention.
@@ -33,6 +33,20 @@
 - [x] #31 T-31 Implement atomic personal program creation and persisted program favorites, with validation and failure tests.
 - [x] #32 T-32 Add a cancelable multi-session program editor, favorites section and integrated star controls with component tests.
 - [x] #33 T-33 Verify file/backup/share compatibility, review and deliver signed Release 1.2.1/code 5 with emulator update proof.
+- [x] #34 T-34 Share, import and build a single session (structure only), including WhatsApp intents; release 1.3.0/code 6 (`7647311`, see `session-sharing.md`).
+- [x] #35 T-35 In-app update from GitHub releases (size + SHA-256 checks, Android installer) and gym colour themes/logos (One Air red and black, Basic-Fit); CI publishes `android-v<version>` releases; release 1.4.0/code 7.
+- [x] #36 T-36 Replay a finished session from history with the same exercises, order, set count, gym and last loads; finished sessions keep their name; C# release tool replaces the Python checks; release 1.5.0/code 8.
+- [x] #37 T-37 Show a bilingual "Nouveautés" window once after an update, from a single `ReleaseNotes` source that also feeds the GitHub release; release 1.5.1/code 9.
+- [x] #38 T-38 Switch gym and theme from the header button, including the active workout's gym; release 1.5.2/code 10.
+- [x] #39 T-39 Turn Programs into a searchable session library with a ⋯ menu and hide the planned week (`programs-ux.md`); add/remove sets during a workout (`set-editing.md`); muscles from tags only (`muscle-tags.md`); release 1.6.0/code 11.
+- [x] #40 T-40 Add French/English display language (phone language, Settings → Language) and clearer library variant names/descriptions; release 1.7.0/code 12.
+- [x] #41 T-41 Move favorites from programs to sessions, star from History or Programs, "★ Favoris" filter, favorited free sessions saved to "Mes séances"; release 1.8.0/code 13.
+- [x] #42 T-42 Rename your own sessions from "Mes séances" or your programs; release 1.9.0/code 14.
+- [x] #43 T-43 Compact icon buttons across preview, history and library; favorite from the preview; short history cards; release 1.10.0/code 15.
+- [x] #44 T-44 Open shared files in the app's own task instead of inside WhatsApp; release 1.10.1/code 16.
+- [x] #45 T-45 Count "Cette semaine" on Home from Monday to Sunday instead of the last 7 days; release 1.10.2/code 17.
+- [x] #46 T-46 Reorder exercises in a workout with ↑/↓; replacing an exercise by creating a new one keeps its position and removes the old one; release 1.11.0/code 18 (PR #1).
+- [x] #47 T-47 Session categories (several per session, custom ones, library filter), exercise history in its own dialog, compact exercise card; release 1.12.0/code 19 (PR #2).
 
 | Acceptance | Implementation | Proof |
 |---|---|---|
@@ -61,3 +75,12 @@
 | AC-32 | T-31/32/33 | Persisted/stale/built-in/custom/imported favorite cases; UI stars and retained selection; ProgramAuthoringPersistenceTests native full-backup and package privacy |
 | AC-33 | T-32/33 | Immediate My programs/Favorites/ProgramSharing refresh, preview/week/start/export component cases; real-file export/import copy and planned-set start |
 | AC-34 | T-33 | 609 .NET/11 script checks; review-dotnet/micro PASS; signed 1.2.1/code 5 arm64/x64 AOT package and byte-identical emulator update |
+| Session sharing | T-34 | SessionPackageTests, WorkoutSessionSharingTests, JsonSessionPackageCodecTests, SessionExport/ImportUiTests, IncomingShareServiceTests |
+| In-app update and themes | T-35/38 | AppUpdateServiceTests, AppReleaseParserTests, GymThemeLayoutTests |
+| Replay from history | T-36 | SessionHistoryTests, GymTrainingStateTests, WorkoutStateServiceTests |
+| Release notes | T-37 | ReleaseNotesTests, ReleaseNotesDialogTests, ReleaseNotesCommandTests, ReleaseChecksTests |
+| Library, set editing, muscle tags | T-39 | ProgramsTests, HomeTests, TrainingProgramsUiTests, WorkoutEditingUiTests, WorkoutSessionEditingTests, ExerciseMusclesTests |
+| English UI and variants | T-40 | LocalizationTests, SettingsEnglishTests, WorkoutEnglishTests, ProgramLibraryVariantsTests |
+| Session favorites and rename | T-41/42/43 | SessionFavoritesTests, SessionFavoritesUiTests, SessionRenameTests, SessionEditingTests, SessionHistoryTests |
+| Shared-file task and calendar week | T-44/45 | ReleaseChecksTests (manifest); CalendarWeekTests, HomeTests |
+| Exercise reorder and categories | T-46/47 | WorkoutSessionEditingTests, SessionCategoriesTests, TrainingProgramsUiTests, WorkoutParityTests |
