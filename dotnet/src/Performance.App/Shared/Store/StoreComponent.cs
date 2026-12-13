@@ -14,6 +14,8 @@ public abstract class StoreComponent : ComponentBase, IDisposable
 
     protected void Dispatch(object action) => Store.Dispatch(action);
 
+    /// <summary>Subscribes this component to a feature state. Call it once per state, in <c>OnInitialized</c>:
+    /// every call adds a subscription until the component is disposed.</summary>
     protected IState<TState> Use<TState>() where TState : class
     {
         var state = Store.Get<TState>();

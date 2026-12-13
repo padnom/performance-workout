@@ -60,15 +60,23 @@ public sealed class Store : IDispatcher
             _reducing = true;
         }
 
+        // Every queued action is reduced even if one reducer or Changed handler throws, so the store never stays
+        // locked in "reducing"; the first failure is rethrown to the dispatcher once the queue is empty.
+        List<Exception>? failures = null;
         while (true)
         {
             object next;
             lock (_gate)
             {
-                if (!_pending.TryDequeue(out next!)) { _reducing = false; return; }
+                // Leaving "reducing" in the same lock that sees the empty queue, so no dispatch from another thread is stranded.
+                if (!_pending.TryDequeue(out next!)) { _reducing = false; break; }
             }
-            Reduce(next);
+            try { Reduce(next); }
+            catch (Exception exception) { (failures ??= []).Add(exception); }
         }
+
+        if (failures is { Count: 1 }) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failures[0]);
+        if (failures is { Count: > 1 }) throw new AggregateException(failures);
     }
 
     private void Reduce(object action)
@@ -76,9 +84,16 @@ public sealed class Store : IDispatcher
         var changed = new List<IFeatureSlot>();
         foreach (var slot in _features.Values)
             if (slot.Reduce(action)) changed.Add(slot);
-        foreach (var slot in changed) slot.Notify();
-        foreach (var effect in _effects)
-            if (effect.CanHandle(action)) _ = RunEffectAsync(effect, action);
+        try
+        {
+            foreach (var slot in changed) slot.Notify();
+        }
+        finally
+        {
+            // A throwing subscriber must not cancel the side effects of an action that was already reduced.
+            foreach (var effect in _effects)
+                if (effect.CanHandle(action)) _ = RunEffectAsync(effect, action);
+        }
     }
 
     private async Task RunEffectAsync(IEffect effect, object action)
@@ -119,6 +134,7 @@ public sealed class Feature<TState>(string name, TState initialState) where TSta
     public TState InitialState { get; } = initialState;
 
     /// <summary>Adds a reducer for one action type (NgRx <c>on(action, reducer)</c>). Return the same instance when nothing changes.</summary>
+    /// <remarks>Matched on the exact runtime type of the action, like <see cref="Effect{TAction}"/>: actions are sealed records, not hierarchies.</remarks>
     public Feature<TState> On<TAction>(Func<TState, TAction, TState> reducer)
     {
         ArgumentNullException.ThrowIfNull(reducer);
@@ -138,10 +154,10 @@ public interface IEffect
     Task HandleAsync(object action, IDispatcher dispatcher);
 }
 
-/// <summary>Effect for one action type.</summary>
+/// <summary>Effect for one action type, matched on the exact runtime type like reducers.</summary>
 public abstract class Effect<TAction> : IEffect
 {
-    public bool CanHandle(object action) => action is TAction;
+    public bool CanHandle(object action) => action.GetType() == typeof(TAction);
     public Task HandleAsync(object action, IDispatcher dispatcher) => HandleAsync((TAction)action, dispatcher);
     protected abstract Task HandleAsync(TAction action, IDispatcher dispatcher);
 }

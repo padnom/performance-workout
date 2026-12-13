@@ -28,7 +28,6 @@
     <Compile Include="../../src/Performance.App/Shared/**/*.cs" Link="Shared/%(RecursiveDir)%(Filename)%(Extension)" />
     <Compile Include="../../src/Performance.App/Diagnostics/*.cs" Exclude="../../src/Performance.App/Diagnostics/Maui*.cs" Link="Diagnostics/%(Filename)%(Extension)" />
     <Compile Include="../../src/Performance.App/Resources/Text.cs" Link="Resources/Text.cs" />
-    <Compile Include="../../src/Performance.App/Shared/Store/*.cs" Link="Shared/Store/%(Filename)%(Extension)" />
     <EmbeddedResource Include="../../src/Performance.App/Resources/Strings*.resx" Link="Resources/%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>
