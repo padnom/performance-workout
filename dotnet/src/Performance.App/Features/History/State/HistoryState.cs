@@ -19,7 +19,9 @@ public sealed record HistoryNotice(string LogId, string Text);
 
 /// <param name="Gym">Gym filter of the History page ("" for all).</param>
 /// <param name="BusyLogId">Card whose favorite or share action is running; every card's buttons wait for it.</param>
-public sealed record HistoryState(LoadStatus Status, string Gym, HistoryView? View, int Request, string? BusyLogId, HistoryNotice? Notice)
+/// <param name="Operation">The running card action, so a second tap before the re-render is ignored.</param>
+public sealed record HistoryState(LoadStatus Status, string Gym, HistoryView? View, int Request, string? BusyLogId, HistoryNotice? Notice,
+    Guid? Operation = null)
 {
     public static readonly HistoryState Initial = new(LoadStatus.Idle, "", null, 0, null, null);
     public bool IsBusy => BusyLogId is not null;

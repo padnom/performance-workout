@@ -13,14 +13,15 @@ public static class HistoryReducers
         .On<HistoryLoaded>((state, action) => action.Request != state.Request ? state
             : state with { Status = LoadStatus.Loaded, View = action.View })
         .On<HistoryLoadFailed>((state, action) => action.Request != state.Request ? state : state with { Status = LoadStatus.Failed })
-        .On<HistoryFavoriteToggled>((state, action) => Start(state, action.LogId))
-        .On<HistoryActionStarted>((state, action) => Start(state, action.LogId))
+        .On<HistoryFavoriteToggled>((state, action) => Start(state, action.LogId, action.Operation))
+        .On<HistoryActionStarted>((state, action) => Start(state, action.LogId, action.Operation))
         .On<HistoryActionCompleted>((state, action) => state with
         {
             BusyLogId = state.BusyLogId == action.LogId ? null : state.BusyLogId,
+            Operation = state.BusyLogId == action.LogId ? null : state.Operation,
             Notice = action.Message.Length == 0 ? null : new HistoryNotice(action.LogId, action.Message),
         });
 
-    private static HistoryState Start(HistoryState state, string logId) =>
-        state.IsBusy ? state : state with { BusyLogId = logId, Notice = null };
+    private static HistoryState Start(HistoryState state, string logId, Guid operation) =>
+        state.IsBusy ? state : state with { BusyLogId = logId, Notice = null, Operation = operation };
 }

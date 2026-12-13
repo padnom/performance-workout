@@ -70,6 +70,7 @@ public sealed class HistoryStateTests
     {
         public HistoryView View { get; set; } = HistoryStateTests.View(Log("a", "One Air"));
         public FavoriteOutcome Outcome { get; set; } = new(FavoriteChange.Added);
+        public TaskCompletionSource<FavoriteOutcome>? Pending { get; set; }
         public List<string> Toggled { get; } = [];
         public int Loads { get; private set; }
 
@@ -78,7 +79,7 @@ public sealed class HistoryStateTests
         public Task<FavoriteOutcome> ToggleFavoriteAsync(HistoryEntry entry, string exportName, CancellationToken cancellationToken = default)
         {
             Toggled.Add($"{entry.FavoriteTarget}:{exportName}");
-            return Task.FromResult(Outcome);
+            return Pending?.Task ?? Task.FromResult(Outcome);
         }
     }
 
@@ -136,5 +137,29 @@ public sealed class HistoryStateTests
         gateway.Toggled.ShouldBeEmpty();
         store.Get<HistoryState>().Value.Notice!.Text.ShouldNotBeNullOrEmpty();
         store.Get<HistoryState>().Value.IsBusy.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void FavoriteEffect_ADoubleTapOnTheSameStarTogglesOnce()
+    {
+        var (store, gateway) = CreateStore();
+        store.Dispatch(new HistoryOpened());
+        gateway.Pending = new();
+
+        store.Dispatch(new HistoryFavoriteToggled("a", "Push"));
+        store.Dispatch(new HistoryFavoriteToggled("a", "Push"));
+        gateway.Pending.SetResult(new(FavoriteChange.Added));
+
+        gateway.Toggled.Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public void CardActionStart_OnlyTheAcceptedStartOwnsTheOperation()
+    {
+        var first = new HistoryActionStarted("a");
+        var state = Reduce(HistoryState.Initial, first, new HistoryActionStarted("a"));
+
+        state.Operation.ShouldBe(first.Operation);
+        Reduce(state, new HistoryActionCompleted("a", "")).Operation.ShouldBeNull();
     }
 }

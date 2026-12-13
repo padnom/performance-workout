@@ -25,8 +25,8 @@ public sealed class ToggleHistoryFavoriteEffect(IState<HistoryState> state, IHis
 {
     protected override async Task HandleAsync(HistoryFavoriteToggled action, IActionDispatcher dispatcher)
     {
-        // The reducer marked this card busy; another card's action already running means this toggle was refused.
-        if (state.Value.BusyLogId != action.LogId) return;
+        // Only the tap the reducer accepted runs: a second tap, on this card or another, was refused.
+        if (state.Value.Operation != action.Operation) return;
         var entry = state.Value.View?.Entries.FirstOrDefault(item => item.Log.Id == action.LogId);
         string message;
         if (entry is null) message = WorkoutUi.Error(null);

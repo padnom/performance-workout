@@ -24,6 +24,8 @@
     protected override void OnInitialized()
     {
         History = Use<HistoryState>();
+        // The gym filter starts on "all" each time the page opens, as before the store.
+        Dispatch(new HistoryGymChanged(""));
         Dispatch(new HistoryOpened());
     }
 

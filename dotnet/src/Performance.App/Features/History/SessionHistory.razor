@@ -92,7 +92,9 @@
     private async Task ShareAsync(HistoryEntry entry, Func<Func<WorkoutSession>, Task<string>> share)
     {
         if (Busy) return;
-        Dispatch(new HistoryActionStarted(entry.Log.Id));
+        var started = new HistoryActionStarted(entry.Log.Id);
+        Dispatch(started);
+        if (History.Value.Operation != started.Operation) return;
         var message = "";
         try { message = await share(() => Gateway.BuildSession(entry.Log, ExportName(entry))); }
         finally { Dispatch(new HistoryActionCompleted(entry.Log.Id, message)); }
