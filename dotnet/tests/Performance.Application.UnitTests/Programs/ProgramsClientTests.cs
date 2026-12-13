@@ -62,6 +62,20 @@ public sealed class ProgramsClientTests
     }
 
     [Fact]
+    public async Task Programs_OverrideTheCatalogAndRefreshAfterAMutation()
+    {
+        var client = Client(out _);
+        var before = client.Programs;
+        client.Programs.ShouldBeSameAs(before);
+
+        (await CreateProgramRequest.Build().WithDraft(Draft()).Create().BindAsync(valid => client.CreateAsync(valid))).IsSuccess.ShouldBeTrue();
+
+        client.Programs.ShouldNotBeSameAs(before);
+        client.Programs.Select(program => program.Name).ShouldContain("Mon programme");
+        client.Programs.Select(program => program.Id).ShouldContain("builtin");
+    }
+
+    [Fact]
     public async Task ImportAsync_RejectsAnInvalidPackage() =>
         (await Client(out _).ImportAsync(new ImportProgramsRequest(new ProgramPackage { Programs = [] })))
             .Match(_ => "", error => error.Code).ShouldBe(ImportProgramsHandler.InvalidPackage.Code);
@@ -83,7 +97,7 @@ public sealed class ProgramsClientTests
     private sealed class Catalog : ITrainingCatalog
     {
         public IReadOnlyList<Exercise> Exercises => [Bench];
-        public IReadOnlyList<WorkoutProgram> Programs => [];
+        public IReadOnlyList<WorkoutProgram> Programs => [new WorkoutProgram { Id = "builtin", Name = "Built-in", Sessions = [] }];
     }
 
     private sealed class Repository : IPerformanceDataRepository
