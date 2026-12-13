@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Components;
@@ -70,9 +71,8 @@ public sealed class StoreTests
         store.Dispatch(new Load());
         store.Get<CounterState>().Value.Count.ShouldBe(0);
         completion.SetResult(7);
-        await Task.Yield();
 
-        store.Get<CounterState>().Value.Count.ShouldBe(7);
+        await Eventually.Until(() => store.Get<CounterState>().Value.Count == 7);
     }
 
     [Fact]

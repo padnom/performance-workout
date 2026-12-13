@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using JetBrains.Annotations;
 using Performance.App.Features.History.State;
 using Performance.App.Shared.Data;
@@ -140,7 +141,7 @@ public sealed class HistoryStateTests
     }
 
     [Fact]
-    public void FavoriteEffect_ADoubleTapOnTheSameStarTogglesOnce()
+    public async Task FavoriteEffect_ADoubleTapOnTheSameStarTogglesOnce()
     {
         var (store, gateway) = CreateStore();
         store.Dispatch(new HistoryOpened());
@@ -150,6 +151,7 @@ public sealed class HistoryStateTests
         store.Dispatch(new HistoryFavoriteToggled("a", "Push"));
         gateway.Pending.SetResult(new(FavoriteChange.Added));
 
+        await Eventually.Until(() => store.Get<HistoryState>().Value.Operation is null);
         gateway.Toggled.Count.ShouldBe(1);
     }
 
