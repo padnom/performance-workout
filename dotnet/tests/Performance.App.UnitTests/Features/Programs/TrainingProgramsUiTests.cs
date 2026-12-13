@@ -3,7 +3,7 @@ using JetBrains.Annotations;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Performance.Application;
-using Performance.Domain;
+using Performance.Domain.Workouts;
 using Performance.Infrastructure.Exercises;
 using Performance.Infrastructure.Programs;
 using Shouldly;

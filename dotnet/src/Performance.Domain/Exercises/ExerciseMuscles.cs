@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Performance.Domain;
+namespace Performance.Domain.Exercises;
 
 /// <summary>
 /// Muscles are read from an exercise's tags. <see cref="Exercise.MuscleGroup"/> is kept only as a stored,

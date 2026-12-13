@@ -1,4 +1,5 @@
-using Performance.Domain;
+using Performance.Domain.Exercises;
+using Performance.Domain.History;
 using System.Globalization;
 using System.Text;
 

@@ -96,7 +96,7 @@ public sealed class GymThemeLayoutTests : IDisposable
     public async Task HeaderSwitch_DuringWorkout_ChangesWorkoutGymOnly()
     {
         await _state.SetGymAsync("One Air");
-        await _state.StartAsync(new Performance.Domain.WorkoutSession { Id = "free", Name = "Séance libre" }, "One Air");
+        await _state.StartAsync(new Performance.Domain.Programs.WorkoutSession { Id = "free", Name = "Séance libre" }, "One Air");
         var page = _context.Render<MainLayout>();
 
         page.Find(".gym-switch").Click();

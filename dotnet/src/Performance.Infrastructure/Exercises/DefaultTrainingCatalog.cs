@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Performance.Application;
-using Performance.Domain;
-
+using Performance.Domain.Exercises;
+using Performance.Domain.Programs;
 namespace Performance.Infrastructure.Exercises;
 
 public sealed class DefaultTrainingCatalog : ITrainingCatalog

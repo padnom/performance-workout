@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using Performance.Application;
-using Performance.Domain;
 using Performance.App.Diagnostics;
 
 namespace Performance.App.Features.Workouts.Rest;

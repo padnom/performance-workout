@@ -1,5 +1,3 @@
-using Performance.Domain;
-
 namespace Performance.Application;
 
 public sealed partial class WorkoutStateService

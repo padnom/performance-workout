@@ -3,7 +3,6 @@ using Performance.App.Features.Progress.State;
 using Performance.App.Shared.Data;
 using Performance.App.Shared.Store;
 using Performance.Application;
-using Performance.Domain;
 using Shouldly;
 using Xunit;
 

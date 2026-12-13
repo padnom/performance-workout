@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Diagnostics.CodeAnalysis;
-using Performance.Domain;
-
+using Performance.Domain.Exercises;
+using Performance.Domain.Programs;
 namespace Performance.Application;
 
 public sealed partial class WorkoutStateService

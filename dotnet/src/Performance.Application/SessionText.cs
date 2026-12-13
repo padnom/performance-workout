@@ -1,5 +1,5 @@
-using Performance.Domain;
-
+using Performance.Domain.Exercises;
+using Performance.Domain.Programs;
 namespace Performance.Application;
 
 /// <summary>Plain-text summary of a workout to share, e.g. on WhatsApp, in the display language.</summary>
