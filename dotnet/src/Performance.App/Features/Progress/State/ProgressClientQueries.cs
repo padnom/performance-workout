@@ -17,7 +17,8 @@ public sealed class ProgressClientQueries(IPerformanceStore data, IExercisesClie
 {
     public async Task<ProgressView> LoadAsync(ProgressFilter filter, CancellationToken cancellationToken = default)
     {
-        await data.InitializeAsync(cancellationToken);
+        // Skips the store lock once loaded: a refresh runs inside a mutation that still holds it.
+        if (!data.IsInitialized) await data.InitializeAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var exercises = exerciseCatalog.All;
         var gym = filter.Gym.Length == 0 ? null : filter.Gym;

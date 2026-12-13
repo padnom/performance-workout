@@ -2,17 +2,19 @@
 @implements IDisposable
 @using Performance.Application
 @using Performance.Application.AppUpdates
+@using Performance.Application.Common.Persistence
 @using Performance.Application.Settings
+@using Performance.Application.Workouts
 @inject IServiceProvider Services
 @inject NavigationManager Navigation
 
 <div class="app-shell" data-gym="@GymTheme.For(Gym)">
-    <header class="topbar"><a class="brand" href="@HomeRoutes.Page" aria-label="@T("Layout.HomeAria")"><img class="brand-mark" src="logo.svg" alt="" width="32" height="32" /><span>PERFORMANCE</span></a><button class="offline-pill gym-switch" title="@T("Layout.SwitchGym")" aria-label="@T("Layout.CurrentGymAria", GymLabel)" aria-haspopup="menu" aria-expanded="@(_gymOpen ? "true" : "false")" disabled="@(_state is null || _gymBusy)" @onclick="ToggleGym">@if (GymTheme.Logo(Gym) is { } logo) { <img class="gym-logo" src="@logo" alt="" width="20" height="20" /> } else { <span></span> } @GymLabel <b aria-hidden="true">▾</b></button></header>
+    <header class="topbar"><a class="brand" href="@HomeRoutes.Page" aria-label="@T("Layout.HomeAria")"><img class="brand-mark" src="logo.svg" alt="" width="32" height="32" /><span>PERFORMANCE</span></a><button class="offline-pill gym-switch" title="@T("Layout.SwitchGym")" aria-label="@T("Layout.CurrentGymAria", GymLabel)" aria-haspopup="menu" aria-expanded="@(_gymOpen ? "true" : "false")" disabled="@(_shell is null || _gymBusy)" @onclick="ToggleGym">@if (GymTheme.Logo(Gym) is { } logo) { <img class="gym-logo" src="@logo" alt="" width="20" height="20" /> } else { <span></span> } @GymLabel <b aria-hidden="true">▾</b></button></header>
     @if (_gymOpen)
     {
         <div class="plus-menu-backdrop" @onclick="CloseGym"></div>
         <section class="panel gym-menu" role="menu" aria-label="@T("Layout.ChooseGym")">
-            <p class="eyebrow">@(_state?.Data.ActiveWorkout is null ? T("Layout.GymEyebrow") : T("Layout.GymEyebrowWorkout"))</p>
+            <p class="eyebrow">@(_shell?.Store.Data.ActiveWorkout is null ? T("Layout.GymEyebrow") : T("Layout.GymEyebrowWorkout"))</p>
             @foreach (var gym in WorkoutUi.Gyms)
             {
                 <button role="menuitemradio" aria-checked="@(gym == Gym ? "true" : "false")" class="@(gym == Gym ? "active" : "")" data-gym="@gym" disabled="@_gymBusy" @onclick="() => SelectGymAsync(gym)">@if (GymTheme.Logo(gym) is { } icon) { <img src="@icon" alt="" width="20" height="20" /> } else { <span class="gym-dot"></span> }@WorkoutUi.GymName(gym)@if (gym == Gym) { <b aria-hidden="true">✓</b> }</button>
@@ -48,20 +50,26 @@
     private AppNavigationService? _navigation;
     private IDisposable? _backRegistration;
     private IncomingShareService? _incomingShare;
-    private WorkoutStateService? _state;
+    /// <summary>The data and clients the shell reads; null when the app runs without them (some tests).</summary>
+    private sealed record Shell(IPerformanceStore Store, ISettingsClient Settings, IWorkoutsClient Workouts);
+    private Shell? _shell;
     private AppUpdateService? _updates;
     private IApkInstaller? _installer;
     private IReadOnlyList<ReleaseNote> _releaseNotes = [];
     private bool _releaseNotesChecked;
     private bool _closingNotes;
-    private string? Gym => _state is null ? null : GymTheme.CurrentGym(_state);
+    private string? Gym => _shell is null ? null : GymTheme.CurrentGym(_shell.Store.Data.ActiveWorkout, _shell.Settings.CurrentGym);
     private string GymLabel => Gym switch { null => T("Layout.GymLocal"), "Toutes" => T("Layout.GymAll"), var gym => WorkoutUi.GymName(gym).ToUpperInvariant() };
     protected override void OnInitialized()
     {
         Navigation.LocationChanged += LocationChanged;
         DisplayLanguage.Changed += LanguageChanged;
-        _state = Services.GetService(typeof(WorkoutStateService)) as WorkoutStateService;
-        if (_state is not null) _state.DataChanged += Refresh;
+        if (Services.GetService(typeof(IPerformanceStore)) is IPerformanceStore store && Services.GetService(typeof(ISettingsClient)) is ISettingsClient settings
+            && Services.GetService(typeof(IWorkoutsClient)) is IWorkoutsClient workouts)
+        {
+            _shell = new Shell(store, settings, workouts);
+            store.DataChanged += Refresh;
+        }
         _installer = Services.GetService(typeof(IApkInstaller)) as IApkInstaller;
         CheckReleaseNotes();
         _updates = Services.GetService(typeof(AppUpdateService)) as AppUpdateService;
@@ -81,15 +89,15 @@
     private void Refresh(PerformanceData data) => _ = InvokeAsync(() => { CheckReleaseNotes(); StateHasChanged(); });
     private void CheckReleaseNotes()
     {
-        if (_releaseNotesChecked || _state is not { IsInitialized: true } || _installer is null) return;
+        if (_releaseNotesChecked || _shell is not { Store.IsInitialized: true } || _installer is null) return;
         _releaseNotesChecked = true;
-        _releaseNotes = ReleaseNotes.Unseen(_state.ReleaseNotesSeenVersion, _installer.InstalledVersion);
+        _releaseNotes = ReleaseNotes.Unseen(_shell.Settings.ReleaseNotesSeenVersion, _installer.InstalledVersion);
     }
     private async Task CloseReleaseNotesAsync()
     {
-        if (_closingNotes || _state is null || _installer is null) return;
+        if (_closingNotes || _shell is null || _installer is null) return;
         _closingNotes = true;
-        try { await _state.MarkReleaseNotesSeenAsync(_installer.InstalledVersion); }
+        try { await _shell.Settings.MarkReleaseNotesSeenAsync(_installer.InstalledVersion); }
         finally { _closingNotes = false; _releaseNotes = []; }
     }
     private void LanguageChanged() => _ = InvokeAsync(StateHasChanged);
@@ -104,13 +112,13 @@
     private void CloseGym() => _gymOpen = false;
     private async Task SelectGymAsync(string gym)
     {
-        if (_state is null || _gymBusy) return;
+        if (_shell is null || _gymBusy) return;
         if (gym == Gym) { CloseGym(); return; }
         _gymBusy = true; _gymError = "";
         try
         {
-            var result = _state.Data.ActiveWorkout is null ? await _state.SetGymAsync(gym) : await _state.SetActiveWorkoutGymAsync(gym);
-            if (result.IsSuccess) CloseGym(); else _gymError = WorkoutUi.Error(result.Error);
+            var result = _shell.Store.Data.ActiveWorkout is null ? await _shell.Settings.SetGymAsync(gym) : await _shell.Workouts.SetActiveWorkoutGymAsync(gym);
+            if (result.IsSuccess) CloseGym(); else _gymError = result.Match(_ => "", error => WorkoutUi.Error(error.Code));
         }
         catch { _gymError = WorkoutUi.Error(null); }
         finally { _gymBusy = false; }
@@ -136,7 +144,7 @@
     {
         Navigation.LocationChanged -= LocationChanged;
         DisplayLanguage.Changed -= LanguageChanged;
-        if (_state is not null) _state.DataChanged -= Refresh;
+        if (_shell is not null) _shell.Store.DataChanged -= Refresh;
         if (_updates is not null) _updates.Changed -= RefreshUpdates;
         if (_incomingShare is not null) _incomingShare.Received -= OpenPrograms;
         if (_navigation is not null) _navigation.WorkoutRequested -= OpenWorkout;

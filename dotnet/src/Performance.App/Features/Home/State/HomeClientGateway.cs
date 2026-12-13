@@ -26,7 +26,8 @@ public sealed class HomeClientGateway(IPerformanceStore data, IWorkoutsClient wo
 {
     public async Task<HomeView> LoadAsync(CancellationToken cancellationToken = default)
     {
-        await data.InitializeAsync(cancellationToken);
+        // Skips the store lock once loaded: a refresh runs inside a mutation that still holds it.
+        if (!data.IsInitialized) await data.InitializeAsync(cancellationToken);
         var now = clock.GetUtcNow();
         var zone = clock.LocalTimeZone;
         var week = data.Data.History.Where(log => CalendarWeek.Contains(log.Date, now, zone)).ToArray();
@@ -36,7 +37,8 @@ public sealed class HomeClientGateway(IPerformanceStore data, IWorkoutsClient wo
 
     public async Task<string?> OpeningGymAsync(WorkoutSession session, bool preferPlanGym, CancellationToken cancellationToken = default)
     {
-        await data.InitializeAsync(cancellationToken);
+        // Skips the store lock once loaded: a refresh runs inside a mutation that still holds it.
+        if (!data.IsInitialized) await data.InitializeAsync(cancellationToken);
         if (data.Data.ActiveWorkout is not null) return null;
         var library = programs.Programs;
         var programGym = library.FirstOrDefault(program => (program.Gym is "One Air" or "Basic-Fit" or "Basic Fit")

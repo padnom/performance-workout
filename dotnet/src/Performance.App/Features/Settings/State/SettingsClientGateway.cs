@@ -15,7 +15,8 @@ public sealed class SettingsClientGateway(IPerformanceStore data, ISettingsClien
 {
     public async Task<SettingsView> LoadAsync(CancellationToken cancellationToken = default)
     {
-        await data.InitializeAsync(cancellationToken);
+        // Skips the store lock once loaded: a refresh runs inside a mutation that still holds it.
+        if (!data.IsInitialized) await data.InitializeAsync(cancellationToken);
         if (Get<RestNotificationCoordinator>() is { } notifications) await notifications.SynchronizeAsync();
         return new SettingsView(settings.CurrentGym, data.Data.History.Count, settings.RestNotificationsEnabled);
     }

@@ -1,4 +1,4 @@
-using Performance.Application;
+using Performance.Domain.Workouts;
 
 namespace Performance.App.Shared;
 
@@ -23,5 +23,5 @@ public static class GymTheme
     };
 
     /// <summary>The gym of the session in progress wins over the gym chosen in the settings.</summary>
-    public static string CurrentGym(WorkoutStateService state) => state.Data.ActiveWorkout?.DefaultGym ?? state.CurrentGym;
+    public static string CurrentGym(ActiveWorkout? active, string chosenGym) => active?.DefaultGym ?? chosenGym;
 }

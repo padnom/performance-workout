@@ -1,7 +1,7 @@
+@using Performance.App.Features.Programs.State
+@using Performance.App.Shared.Store
 @using Performance.Application.Sessions.Categories
-@implements IDisposable
-@using Performance.Application
-@inject WorkoutStateService State
+@inherits StoreComponent
 @inject IServiceProvider Services
 
 @if (_open)
@@ -13,12 +13,12 @@
         </div>
         <p class="muted">@T("Categories.Hint")</p>
         <ul class="category-list">
-            @foreach (var category in State.SessionCategories)
+            @foreach (var category in Categories)
             {
                 <li class="category-item" data-category="@category.Id" @key="category.Id">
                     @if (_renamingId == category.Id)
                     {
-                        <input class="category-rename-input" maxlength="@WorkoutStateService.MaximumCategoryNameLength" aria-label="@T("Categories.RenameLabel", category.DisplayName)"
+                        <input class="category-rename-input" maxlength="@SessionCategoryRules.MaximumNameLength" aria-label="@T("Categories.RenameLabel", category.DisplayName)"
                             @bind="_renameValue" @bind:event="oninput" disabled="@_busy" @onkeydown="args => RenameKeyAsync(args, category.Id)" />
                         <button type="button" class="icon-button is-go category-rename-save" aria-label="@T("Categories.Save")" title="@T("Categories.Save")" disabled="@_busy" @onclick="() => RenameAsync(category.Id)"><Icon Name="check" /></button>
                         <button type="button" class="icon-button category-rename-cancel" aria-label="@T("Categories.Cancel")" title="@T("Categories.Cancel")" disabled="@_busy" @onclick="() => _renamingId = null"><Icon Name="close" /></button>
@@ -33,7 +33,7 @@
             }
         </ul>
         <div class="category-add">
-            <input class="category-new-input" maxlength="@WorkoutStateService.MaximumCategoryNameLength" placeholder="@T("Categories.NewPlaceholder")" aria-label="@T("Categories.NewLabel")"
+            <input class="category-new-input" maxlength="@SessionCategoryRules.MaximumNameLength" placeholder="@T("Categories.NewPlaceholder")" aria-label="@T("Categories.NewLabel")"
                 @bind="_newName" @bind:event="oninput" disabled="@_busy" @onkeydown="NewKeyAsync" />
             <button type="button" class="primary-button category-add-button" disabled="@(_busy || _newName.Trim().Length == 0)" @onclick="AddAsync">@T("Categories.Add")</button>
         </div>
@@ -45,7 +45,12 @@
     /// <summary>Raised after any category change, so the library can refresh its filters.</summary>
     [Parameter] public EventCallback Changed { get; set; }
     private bool _open;
-    private bool _busy;
+    private IState<ProgramsState> _state = default!;
+    private IReadOnlyList<SessionCategory> Categories => _state.Value.View?.Categories ?? [];
+    // The command sent from this dialog, and what to reset once it worked.
+    private Guid? _running;
+    private Action? _onSuccess;
+    private bool _busy => _running is not null;
     private string _message = "";
     private string _newName = "";
     private string? _renamingId;
@@ -54,6 +59,8 @@
 
     protected override void OnInitialized()
     {
+        _state = Use<ProgramsState>();
+        if (_state.Value.Status == LoadStatus.Idle) Dispatch(new ProgramsOpened());
         if (Services.GetService(typeof(AppNavigationService)) is AppNavigationService navigation)
             _backRegistration = navigation.RegisterBackHandler(HandleBackAsync, 10);
     }
@@ -71,11 +78,11 @@
         _renamingId = category.Id; _renameValue = category.DisplayName; _message = "";
     }
 
-    private Task AddAsync() => RunAsync(() => State.CreateSessionCategoryAsync(_newName), () => _newName = "");
+    private Task AddAsync() => Run(new ProgramsCategoryCreated(_newName), () => _newName = "");
 
-    private Task RenameAsync(string id) => RunAsync(() => State.RenameSessionCategoryAsync(id, _renameValue), () => _renamingId = null);
+    private Task RenameAsync(string id) => Run(new ProgramsCategoryRenamed(id, _renameValue), () => _renamingId = null);
 
-    private Task DeleteAsync(string id) => RunAsync(() => State.DeleteSessionCategoryAsync(id), () => { });
+    private Task DeleteAsync(string id) => Run(new ProgramsCategoryDeleted(id), () => { });
 
     private async Task NewKeyAsync(KeyboardEventArgs args)
     {
@@ -88,19 +95,24 @@
         else if (args.Key == "Escape") _renamingId = null;
     }
 
-    private async Task RunAsync(Func<Task<WorkoutResult>> action, Action onSuccess)
+    private Task Run(ProgramsCommand command, Action onSuccess)
     {
-        if (_busy) return;
-        _busy = true; _message = "";
-        try
-        {
-            var result = await action();
-            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
-            onSuccess();
-            await Changed.InvokeAsync();
-        }
-        catch { _message = WorkoutUi.Error(null); }
-        finally { _busy = false; }
+        if (_busy) return Task.CompletedTask;
+        _message = "";
+        // Kept before dispatching: the command can end before Dispatch returns.
+        (_running, _onSuccess) = (command.Operation, onSuccess);
+        Dispatch(command);
+        if (_state.Value.Operation != command.Operation && _state.Value.LastOutcome?.Operation != command.Operation) _running = null;
+        return Task.CompletedTask;
+    }
+
+    protected override void OnStateChanged()
+    {
+        if (_state.Value.LastOutcome is not { } outcome || outcome.Operation != _running) return;
+        _running = null;
+        if (!outcome.Success) { _message = _state.Value.Message; return; }
+        _onSuccess?.Invoke();
+        _ = Changed.InvokeAsync();
     }
 
     private async Task<bool> HandleBackAsync()
@@ -110,5 +122,9 @@
         return true;
     }
 
-    public void Dispose() => _backRegistration?.Dispose();
+    public override void Dispose()
+    {
+        _backRegistration?.Dispose();
+        base.Dispose();
+    }
 }

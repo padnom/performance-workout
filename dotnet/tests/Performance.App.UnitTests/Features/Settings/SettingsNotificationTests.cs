@@ -1,3 +1,5 @@
+using Performance.Application.Workouts;
+using Performance.Application.Settings;
 using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using JetBrains.Annotations;
@@ -80,20 +82,20 @@ public sealed class SettingsNotificationTests
         public WorkoutStateService State { get; }
         public Scheduler Scheduler { get; } = new();
         public Diagnostics Diagnostics { get; } = new();
-        private readonly RestNotificationCoordinator _coordinator;
         public Setup()
         {
             var catalog = new DefaultTrainingCatalog();
             State = TestApp.Register(Context.Services, new Repository(), catalog, TimeProvider.System);
-            _coordinator = new(State, Scheduler, new Feedback(), TimeProvider.System, Diagnostics);
-            Context.Services.AddSingleton(_coordinator);
+            Context.Services.AddSingleton(provider => new RestNotificationCoordinator(provider.GetRequiredService<IPerformanceStore>(),
+                provider.GetRequiredService<IWorkoutsClient>(), provider.GetRequiredService<ISettingsClient>(),
+                Scheduler, new Feedback(), TimeProvider.System, Diagnostics));
             Context.Services.AddSingleton<IAppDiagnostics>(Diagnostics);
             Context.Services.AddSingleton<IBackupFiles>(new Files());
             Context.Services.AddSingleton<IBackupCodec>(new ReactLocalStorageMigrationAdapter(catalog));
             Context.Services.AddTransient<ImportPerformanceBackupUseCase>();
             Context.Services.AddTransient<ExportPerformanceBackupUseCase>();
         }
-        public void Dispose() { Context.Dispose(); _coordinator.Dispose(); }
+        public void Dispose() => Context.Dispose();
     }
     private sealed class Repository : IPerformanceDataRepository
     {
