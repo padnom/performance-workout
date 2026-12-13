@@ -4,7 +4,7 @@ using System.Text.Json.Serialization.Metadata;
 using Performance.Application;
 using Performance.Domain;
 
-namespace Performance.Infrastructure;
+namespace Performance.Infrastructure.Persistence;
 
 /// <summary>
 /// Reads personal data and shared packages with source-generated metadata while keeping the reflection-era rule

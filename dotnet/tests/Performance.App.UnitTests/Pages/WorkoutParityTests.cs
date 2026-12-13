@@ -7,7 +7,7 @@ using Performance.Application;
 using Performance.App.Pages;
 using Performance.App.Services;
 using Performance.Domain;
-using Performance.Infrastructure;
+using Performance.Infrastructure.Exercises;
 using Shouldly;
 using Xunit;
 

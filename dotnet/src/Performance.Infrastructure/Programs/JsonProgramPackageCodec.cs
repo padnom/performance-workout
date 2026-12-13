@@ -1,9 +1,10 @@
+using Performance.Infrastructure.Persistence;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Performance.Application;
 
-namespace Performance.Infrastructure;
+namespace Performance.Infrastructure.Programs;
 
 public sealed class JsonProgramPackageCodec : IProgramPackageCodec
 {

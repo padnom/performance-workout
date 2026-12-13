@@ -3,7 +3,7 @@ using System.Text.Json;
 using Performance.Application;
 using Performance.Domain;
 
-namespace Performance.Infrastructure;
+namespace Performance.Infrastructure.Backup;
 
 internal static class BackupValidation
 {

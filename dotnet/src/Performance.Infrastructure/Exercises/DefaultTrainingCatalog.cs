@@ -3,7 +3,7 @@ using System.Text.Json.Serialization;
 using Performance.Application;
 using Performance.Domain;
 
-namespace Performance.Infrastructure;
+namespace Performance.Infrastructure.Exercises;
 
 public sealed class DefaultTrainingCatalog : ITrainingCatalog
 {

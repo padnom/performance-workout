@@ -1,9 +1,11 @@
+using Performance.Infrastructure.Exercises;
+using Performance.Infrastructure.Persistence;
 using System.Globalization;
 using System.Text.Json;
 using Performance.Application;
 using Performance.Domain;
 
-namespace Performance.Infrastructure;
+namespace Performance.Infrastructure.Backup;
 
 /// <summary>Compatibility bridge for the React PWA's known localStorage keys plus opaque preservation of unknown keys.</summary>
 public sealed class ReactLocalStorageMigrationAdapter(ITrainingCatalog? catalog = null) : IReactLocalStorageAdapter

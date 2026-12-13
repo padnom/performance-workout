@@ -1,6 +1,10 @@
 using Microsoft.Extensions.Logging;
 using Performance.Application;
-using Performance.Infrastructure;
+using Performance.Infrastructure.Backup;
+using Performance.Infrastructure.Exercises;
+using Performance.Infrastructure.Persistence;
+using Performance.Infrastructure.Programs;
+using Performance.Infrastructure.Sessions;
 using Performance.App.Services;
 
 namespace Performance.App;

@@ -4,7 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Performance.Application;
 using Performance.App.Pages;
 using Performance.Domain;
-using Performance.Infrastructure;
+using Performance.Infrastructure.Exercises;
 using Shouldly;
 using Xunit;
 

@@ -1,8 +1,9 @@
+using Performance.Infrastructure.Backup;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Performance.Application;
 
-namespace Performance.Infrastructure;
+namespace Performance.Infrastructure.Persistence;
 
 /// <summary>
 /// Source-generated metadata for personal data and React backup/migration payloads, so saves stay

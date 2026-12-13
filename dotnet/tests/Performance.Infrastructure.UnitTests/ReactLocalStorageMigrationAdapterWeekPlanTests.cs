@@ -3,6 +3,8 @@ using Performance.Application;
 using Performance.Domain;
 using Shouldly;
 using System.Text.Json;
+using Performance.Infrastructure.Backup;
+using Performance.Infrastructure.Exercises;
 
 namespace Performance.Infrastructure.UnitTests;
 

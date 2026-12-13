@@ -1,9 +1,10 @@
+using Performance.Infrastructure.Persistence;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Performance.Application;
 
-namespace Performance.Infrastructure;
+namespace Performance.Infrastructure.Sessions;
 
 public sealed class JsonSessionPackageCodec : ISessionPackageCodec
 {
