@@ -9,6 +9,9 @@ public sealed partial class ScreamingLayoutTests
 {
     private static readonly string[] AppTopLevelFolders = ["Diagnostics", "Features", "Platforms", "Resources", "Shared", "wwwroot"];
     private static readonly string[] InfrastructureFolders = ["Backup", "Exercises", "Persistence", "Programs", "Sessions"];
+    // Shared contracts kept at the Application root; WorkoutStateService*.cs goes once the App no longer injects it.
+    private static readonly string[] ApplicationRootFiles = ["DependencyInjection.cs", "ITrainingCatalog.cs", "PerformanceData.cs", "WorkoutResult.cs"];
+    private static readonly string[] TechnicalFolderNames = ["Services", "Models", "Interfaces", "Helpers", "Dtos", "Handlers", "Requests", "Utils"];
 
     [Fact]
     public void App_HasOnlyFeatureSharedAndPlatformFolders() =>
@@ -28,6 +31,19 @@ public sealed partial class ScreamingLayoutTests
         Directory.EnumerateFiles(ProjectDirectory("Performance.Domain"), "*.cs").ShouldBeEmpty("Domain types belong in a feature folder.");
 
     [Fact]
+    public void Application_KeepsOnlySharedContractsAtItsRoot() =>
+        Directory.EnumerateFiles(ProjectDirectory("Performance.Application"), "*.cs")
+            .Select(path => Path.GetFileName(path)!)
+            .Where(name => !name.StartsWith("WorkoutStateService", StringComparison.Ordinal))
+            .ShouldBe(ApplicationRootFiles, ignoreOrder: true,
+                "Put new Application code in its feature folder (Application/<Feature>/<UseCase>) or Common, not at the root.");
+
+    [Fact]
+    public void Application_HasNoTechnicalTopLevelFolders() =>
+        TopLevelFolders("Performance.Application").Intersect(TechnicalFolderNames, StringComparer.OrdinalIgnoreCase)
+            .ShouldBeEmpty("Application folders are features (Sessions, Programs, ...) or Common, not technical layers.");
+
+    [Fact]
     public void RoutedPages_LiveInAFeatureAndEndWithPage()
     {
         var appDirectory = ProjectDirectory("Performance.App");
@@ -45,6 +61,7 @@ public sealed partial class ScreamingLayoutTests
     [InlineData("Performance.App", "Shared")]
     [InlineData("Performance.App", "Diagnostics")]
     [InlineData("Performance.Infrastructure", "")]
+    [InlineData("Performance.Application", "")]
     [InlineData("Performance.Domain", "")]
     public void Namespaces_FollowFolders(string project, string folder)
     {
