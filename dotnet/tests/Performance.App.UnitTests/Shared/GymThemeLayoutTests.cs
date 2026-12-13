@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,9 +21,7 @@ public sealed class GymThemeLayoutTests : IDisposable
 
     public GymThemeLayoutTests()
     {
-        _state = new(new Repository(), _catalog, TimeProvider.System);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, new Repository(), _catalog, TimeProvider.System);
     }
 
     [Theory]

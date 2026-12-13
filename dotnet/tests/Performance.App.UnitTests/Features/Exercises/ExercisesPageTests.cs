@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,9 +19,7 @@ public sealed class ExercisesPageTests : IDisposable
 
     public ExercisesPageTests()
     {
-        _state = new WorkoutStateService(new MemoryRepository(), new DefaultTrainingCatalog(), TimeProvider.System);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, new MemoryRepository(), new DefaultTrainingCatalog(), TimeProvider.System);
     }
 
     [Fact]

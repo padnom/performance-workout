@@ -1,27 +1,26 @@
 using Performance.App.Diagnostics;
 using Performance.App.Features.Workouts.Rest;
 using Performance.Application;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Settings;
 
 namespace Performance.App.Features.Settings.State;
 
 /// <summary>
-/// <see cref="ISettingsGateway"/> over <see cref="WorkoutStateService"/> and the device services. Device services are
-/// optional (absent in some tests and hosts), so they are resolved when used.
+/// <see cref="ISettingsGateway"/> over the application's settings client and data store, and the device services.
+/// Device services are optional (absent in some tests and hosts), so they are resolved when used.
 /// </summary>
-public sealed class WorkoutStateSettingsGateway(WorkoutStateService service, IServiceProvider services) : ISettingsGateway
+public sealed class SettingsClientGateway(IPerformanceStore data, ISettingsClient settings, IServiceProvider services) : ISettingsGateway
 {
     public async Task<SettingsView> LoadAsync(CancellationToken cancellationToken = default)
     {
-        await service.InitializeAsync(cancellationToken);
+        await data.InitializeAsync(cancellationToken);
         if (Get<RestNotificationCoordinator>() is { } notifications) await notifications.SynchronizeAsync();
-        return new SettingsView(service.CurrentGym, service.Data.History.Count, service.RestNotificationsEnabled);
+        return new SettingsView(settings.CurrentGym, data.Data.History.Count, settings.RestNotificationsEnabled);
     }
 
-    public async Task<string?> SetGymAsync(string gym, CancellationToken cancellationToken = default)
-    {
-        var result = await service.SetGymAsync(gym, cancellationToken);
-        return result.IsSuccess ? null : result.Error ?? "";
-    }
+    public async Task<string?> SetGymAsync(string gym, CancellationToken cancellationToken = default) =>
+        (await settings.SetGymAsync(gym, cancellationToken)).Match<string?>(_ => null, error => error.Code);
 
     public async Task<NotificationChange> SetNotificationsAsync(bool enabled)
     {
@@ -46,20 +45,17 @@ public sealed class WorkoutStateSettingsGateway(WorkoutStateService service, ISe
     }
 
     public Task ShareBackupAsync(CancellationToken cancellationToken = default) =>
-        Require<IBackupFiles>().ShareBackupAsync(Require<ExportPerformanceBackupUseCase>().Execute(service.Data));
+        Require<IBackupFiles>().ShareBackupAsync(Require<ExportPerformanceBackupUseCase>().Execute(data.Data), cancellationToken);
 
     public async Task<PerformanceData?> PickBackupAsync(CancellationToken cancellationToken = default)
     {
-        var json = await Require<IBackupFiles>().PickBackupAsync();
+        var json = await Require<IBackupFiles>().PickBackupAsync(cancellationToken);
         return json is null ? null : Require<ImportPerformanceBackupUseCase>().Execute(json);
-    }
-
-    public async Task<(string? Error, int HistoryCount)> ImportAsync(PerformanceData data, CancellationToken cancellationToken = default)
-    {
-        var result = await service.ReplaceDataAsync(data, cancellationToken);
-        return result.IsSuccess ? (null, service.Data.History.Count) : (result.Error ?? "", 0);
     }
 
     private T? Get<T>() where T : class => services.GetService(typeof(T)) as T;
     private T Require<T>() where T : class => Get<T>() ?? throw new InvalidOperationException($"{typeof(T).Name} is not registered.");
+
+    public async Task<(string? Error, int HistoryCount)> ImportAsync(PerformanceData backup, CancellationToken cancellationToken = default) =>
+        (await data.MutateAsync(_ => backup, cancellationToken)).Match<(string?, int)>(_ => (null, data.Data.History.Count), error => (error.Code, 0));
 }

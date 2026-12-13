@@ -29,9 +29,7 @@ public sealed class WorkoutParityTests : IDisposable
 
     public WorkoutParityTests()
     {
-        _state = new WorkoutStateService(_repository, new DefaultTrainingCatalog(), _clock);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, _repository, new DefaultTrainingCatalog(), _clock);
         _context.Services.AddSingleton<TimeProvider>(_clock);
         _context.Services.AddSingleton<IWorkoutFeedback>(_feedback);
         _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/workouts");

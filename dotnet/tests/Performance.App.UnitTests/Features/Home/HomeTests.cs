@@ -29,9 +29,7 @@ public sealed class HomeTests : IDisposable
 
     public HomeTests()
     {
-        _state = new(_repository, _catalog, _clock);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, _repository, _catalog, _clock);
         _context.Services.AddSingleton<TimeProvider>(_clock);
         _context.Services.AddSingleton<IWorkoutFeedback>(new Feedback());
     }

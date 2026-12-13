@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using JetBrains.Annotations;
 using Bunit;
@@ -81,16 +82,14 @@ public sealed class SettingsNotificationTests
         public Setup()
         {
             var catalog = new DefaultTrainingCatalog();
-            State = new(new Repository(), catalog, TimeProvider.System);
+            State = TestApp.Register(Context.Services, new Repository(), catalog, TimeProvider.System);
             _coordinator = new(State, Scheduler, new Feedback(), TimeProvider.System, Diagnostics);
-            Context.Services.AddSingleton(State);
             Context.Services.AddSingleton(_coordinator);
             Context.Services.AddSingleton<IAppDiagnostics>(Diagnostics);
             Context.Services.AddSingleton<IBackupFiles>(new Files());
             Context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
             Context.Services.AddTransient<ImportPerformanceBackupUseCase>();
             Context.Services.AddTransient<ExportPerformanceBackupUseCase>();
-            Context.Services.AddPerformanceStore();
         }
         public void Dispose() { Context.Dispose(); _coordinator.Dispose(); }
     }

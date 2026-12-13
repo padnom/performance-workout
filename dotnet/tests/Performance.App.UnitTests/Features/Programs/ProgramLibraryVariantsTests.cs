@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -21,9 +22,7 @@ public sealed class ProgramLibraryVariantsTests : IDisposable
     public ProgramLibraryVariantsTests()
     {
         var catalog = new DefaultTrainingCatalog();
-        _state = new WorkoutStateService(new FakeRepository(), catalog, TimeProvider.System);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, new FakeRepository(), catalog, TimeProvider.System);
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IWorkoutFeedback>(new FakeWorkoutFeedback());
         _context.Services.AddSingleton<IBackupFiles>(new FakeBackupFiles());

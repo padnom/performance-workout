@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Components;
@@ -31,9 +32,7 @@ public sealed class SessionImportUiTests : IDisposable
 
     public SessionImportUiTests()
     {
-        _state = new(_repository, new DefaultTrainingCatalog(), TimeProvider.System);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, _repository, new DefaultTrainingCatalog(), TimeProvider.System);
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton(new AppNavigationService());
         _context.Services.AddSingleton<IWorkoutFeedback>(new Feedback());

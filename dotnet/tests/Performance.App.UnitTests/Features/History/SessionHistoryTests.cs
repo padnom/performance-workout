@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using JetBrains.Annotations;
 using Bunit;
@@ -21,9 +22,7 @@ public sealed class SessionHistoryTests : IDisposable
 
     public SessionHistoryTests()
     {
-        _state = new WorkoutStateService(new MemoryRepository(), new DefaultTrainingCatalog(), TimeProvider.System);
-        _context.Services.AddSingleton(_state);
-        _context.Services.AddPerformanceStore();
+        _state = TestApp.Register(_context.Services, new MemoryRepository(), new DefaultTrainingCatalog(), TimeProvider.System);
     }
 
     [Fact]

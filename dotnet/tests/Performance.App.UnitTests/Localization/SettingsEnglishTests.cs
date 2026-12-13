@@ -1,3 +1,4 @@
+using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using System.Globalization;
 using Bunit;
@@ -59,13 +60,12 @@ public sealed class SettingsEnglishTests
         public Setup()
         {
             var catalog = new DefaultTrainingCatalog();
-            Context.Services.AddSingleton(new WorkoutStateService(new Repository(), catalog, TimeProvider.System));
+            TestApp.Register(Context.Services, new Repository(), catalog, TimeProvider.System);
             Context.Services.AddSingleton<IAppDiagnostics>(new Diagnostics());
             Context.Services.AddSingleton<IBackupFiles>(new Files());
             Context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
             Context.Services.AddTransient<ImportPerformanceBackupUseCase>();
             Context.Services.AddTransient<ExportPerformanceBackupUseCase>();
-            Context.Services.AddPerformanceStore();
         }
         public void Dispose() => Context.Dispose();
     }
