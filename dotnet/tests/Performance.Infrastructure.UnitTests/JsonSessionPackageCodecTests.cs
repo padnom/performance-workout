@@ -3,6 +3,8 @@ using JetBrains.Annotations;
 using Performance.Application;
 using Performance.Domain;
 using Shouldly;
+using Performance.Infrastructure.Programs;
+using Performance.Infrastructure.Sessions;
 
 namespace Performance.Infrastructure.UnitTests;
 

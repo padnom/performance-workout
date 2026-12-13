@@ -1,5 +1,5 @@
 using JetBrains.Annotations;
-using Performance.Infrastructure;
+using Performance.Infrastructure.Exercises;
 using Shouldly;
 
 namespace Performance.Infrastructure.UnitTests;

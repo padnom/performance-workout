@@ -1,0 +1,113 @@
+@implements IDisposable
+@using Performance.Application
+@inject WorkoutStateService State
+@inject IServiceProvider Services
+
+@if (_open)
+{
+    <div class="modal-backdrop"><section class="panel confirm-dialog category-manager" role="dialog" aria-modal="true" aria-labelledby="category-manager-title">
+        <div class="card-heading">
+            <h2 id="category-manager-title">@T("Categories.Title")</h2>
+            <button type="button" class="icon-button category-manager-close" aria-label="@T("Categories.Close")" title="@T("Categories.Close")" disabled="@_busy" @onclick="Close"><Icon Name="close" /></button>
+        </div>
+        <p class="muted">@T("Categories.Hint")</p>
+        <ul class="category-list">
+            @foreach (var category in State.SessionCategories)
+            {
+                <li class="category-item" data-category="@category.Id" @key="category.Id">
+                    @if (_renamingId == category.Id)
+                    {
+                        <input class="category-rename-input" maxlength="@WorkoutStateService.MaximumCategoryNameLength" aria-label="@T("Categories.RenameLabel", category.DisplayName)"
+                            @bind="_renameValue" @bind:event="oninput" disabled="@_busy" @onkeydown="args => RenameKeyAsync(args, category.Id)" />
+                        <button type="button" class="icon-button is-go category-rename-save" aria-label="@T("Categories.Save")" title="@T("Categories.Save")" disabled="@_busy" @onclick="() => RenameAsync(category.Id)"><Icon Name="check" /></button>
+                        <button type="button" class="icon-button category-rename-cancel" aria-label="@T("Categories.Cancel")" title="@T("Categories.Cancel")" disabled="@_busy" @onclick="() => _renamingId = null"><Icon Name="close" /></button>
+                    }
+                    else
+                    {
+                        <span class="category-name">@category.DisplayName</span>
+                        <button type="button" class="icon-button category-rename" aria-label="@T("Categories.Rename", category.DisplayName)" title="@T("Categories.Rename", category.DisplayName)" disabled="@_busy" @onclick="() => StartRename(category)"><Icon Name="pencil" /></button>
+                        <button type="button" class="icon-button is-danger category-delete" aria-label="@T("Categories.Delete", category.DisplayName)" title="@T("Categories.Delete", category.DisplayName)" disabled="@_busy" @onclick="() => DeleteAsync(category.Id)"><Icon Name="trash" /></button>
+                    }
+                </li>
+            }
+        </ul>
+        <div class="category-add">
+            <input class="category-new-input" maxlength="@WorkoutStateService.MaximumCategoryNameLength" placeholder="@T("Categories.NewPlaceholder")" aria-label="@T("Categories.NewLabel")"
+                @bind="_newName" @bind:event="oninput" disabled="@_busy" @onkeydown="NewKeyAsync" />
+            <button type="button" class="primary-button category-add-button" disabled="@(_busy || _newName.Trim().Length == 0)" @onclick="AddAsync">@T("Categories.Add")</button>
+        </div>
+        @if (_message.Length > 0) { <p class="notice" role="alert">@_message</p> }
+    </section></div>
+}
+
+@code {
+    /// <summary>Raised after any category change, so the library can refresh its filters.</summary>
+    [Parameter] public EventCallback Changed { get; set; }
+    private bool _open;
+    private bool _busy;
+    private string _message = "";
+    private string _newName = "";
+    private string? _renamingId;
+    private string _renameValue = "";
+    private IDisposable? _backRegistration;
+
+    protected override void OnInitialized()
+    {
+        if (Services.GetService(typeof(AppNavigationService)) is AppNavigationService navigation)
+            _backRegistration = navigation.RegisterBackHandler(HandleBackAsync, 10);
+    }
+
+    public void Open()
+    {
+        _open = true; _message = ""; _newName = ""; _renamingId = null;
+        StateHasChanged();
+    }
+
+    private void Close() { if (!_busy) _open = false; }
+
+    private void StartRename(SessionCategory category)
+    {
+        _renamingId = category.Id; _renameValue = category.DisplayName; _message = "";
+    }
+
+    private Task AddAsync() => RunAsync(() => State.CreateSessionCategoryAsync(_newName), () => _newName = "");
+
+    private Task RenameAsync(string id) => RunAsync(() => State.RenameSessionCategoryAsync(id, _renameValue), () => _renamingId = null);
+
+    private Task DeleteAsync(string id) => RunAsync(() => State.DeleteSessionCategoryAsync(id), () => { });
+
+    private async Task NewKeyAsync(KeyboardEventArgs args)
+    {
+        if (args.Key == "Enter" && _newName.Trim().Length > 0) await AddAsync();
+    }
+
+    private async Task RenameKeyAsync(KeyboardEventArgs args, string id)
+    {
+        if (args.Key == "Enter") await RenameAsync(id);
+        else if (args.Key == "Escape") _renamingId = null;
+    }
+
+    private async Task RunAsync(Func<Task<WorkoutResult>> action, Action onSuccess)
+    {
+        if (_busy) return;
+        _busy = true; _message = "";
+        try
+        {
+            var result = await action();
+            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
+            onSuccess();
+            await Changed.InvokeAsync();
+        }
+        catch { _message = WorkoutUi.Error(null); }
+        finally { _busy = false; }
+    }
+
+    private async Task<bool> HandleBackAsync()
+    {
+        if (!_open) return false;
+        await InvokeAsync(() => { Close(); StateHasChanged(); });
+        return true;
+    }
+
+    public void Dispose() => _backRegistration?.Dispose();
+}

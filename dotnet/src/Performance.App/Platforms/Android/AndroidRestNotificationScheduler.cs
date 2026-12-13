@@ -7,8 +7,9 @@ using Microsoft.Maui.ApplicationModel;
 using Microsoft.Maui.Storage;
 using Performance.Application;
 using static Performance.App.Resources.Text;
+using Performance.App.Features.Workouts.Rest;
 
-namespace Performance.App.Services;
+namespace Performance.App;
 
 public sealed class AndroidRestNotificationScheduler : IRestNotificationScheduler
 {

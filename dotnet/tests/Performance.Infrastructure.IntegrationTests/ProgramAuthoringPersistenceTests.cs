@@ -3,6 +3,10 @@ using Performance.Application;
 using Performance.Domain;
 using Shouldly;
 using Xunit;
+using Performance.Infrastructure.Backup;
+using Performance.Infrastructure.Exercises;
+using Performance.Infrastructure.Persistence;
+using Performance.Infrastructure.Programs;
 
 namespace Performance.Infrastructure.IntegrationTests;
 
