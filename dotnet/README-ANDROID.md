@@ -65,7 +65,7 @@ dotnet build dotnet/src/Performance.App/Performance.App.csproj \
   -p:PublishTrimmed=true
 ```
 
-The signed file is under `dotnet/src/Performance.App/bin/Release/net11.0-android/`. The target version is **1.12.0, Android code 19**. The current local certificate is kept: use the same signing environment to install over the existing app and keep its storage. Do not uninstall to apply this update.
+The signed file is under `dotnet/src/Performance.App/bin/Release/net11.0-android/`. The target version is **1.13.0, Android code 20**. The current local certificate is kept: use the same signing environment to install over the existing app and keep its storage. Do not uninstall to apply this update.
 
 Release checks are written in C# in `dotnet/tools/Performance.ReleaseTools` (console tool `performance-release`, tested by `dotnet/tests/Performance.ReleaseTools.UnitTests`). `verify-debug-apk` is still available for the Debug format. The Release check verifies the CoreCLR runtime and the assembly store (ReadyToRun) for arm64-v8a/x86_64, the embedded UI, ZIP integrity, the Android signature, the absence of the Debug flag and that versions match:
 

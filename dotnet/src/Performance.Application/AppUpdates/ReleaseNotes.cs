@@ -25,6 +25,17 @@ public static class ReleaseNotes
 
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
+        new(new Version(1, 13, 0),
+        [
+            "Android 7.0 ou plus récent est maintenant nécessaire.",
+            "Application reconstruite sur .NET 11 : même fonctionnement, base plus solide pour la suite.",
+            "Un double appui rapide (étoile, boutons de séance, réglages) ne lance plus l’action deux fois.",
+        ],
+        [
+            "Android 7.0 or later is now required.",
+            "App rebuilt on .NET 11: it works the same, on a sturdier base for what comes next.",
+            "A quick double tap (star, workout buttons, settings) no longer runs the action twice.",
+        ]),
         new(new Version(1, 12, 0),
         [
             "Programmes : classe tes séances par catégorie (Jambes, Upper, Dos…), crée les tiennes et filtre la bibliothèque. Une séance peut être dans plusieurs catégories.",
