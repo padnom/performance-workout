@@ -59,4 +59,13 @@ public sealed class ResultTests
         Result.Success().ToWorkoutResult().ShouldBe(WorkoutResult.Success());
         Result.Failure<Unit>(Errors.UnknownSession).ToWorkoutResult().ShouldBe(WorkoutResult.Failure("UnknownSession"));
     }
+
+    [Fact]
+    public void Default_IsAFailure()
+    {
+        var result = default(Result<int>);
+
+        result.IsSuccess.ShouldBeFalse();
+        result.Match(_ => "", error => error.Code).ShouldBe("Uninitialized");
+    }
 }
