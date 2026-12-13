@@ -6,19 +6,21 @@ namespace Performance.App.Shared.Store;
 public sealed class Selector<TInput, TResult>(Func<TInput, TResult> project, IEqualityComparer<TResult>? comparer = null)
 {
     private readonly IEqualityComparer<TResult> _comparer = comparer ?? EqualityComparer<TResult>.Default;
-    private bool _hasValue;
-    private TInput _lastInput = default!;
-    private TResult _lastResult = default!;
+    // Input and result are swapped together as one immutable pair: a selector can be shared by several stores
+    // and threads, and a reader must never get the result of another input.
+    private Memo? _memo;
 
     public TResult Select(TInput input)
     {
-        if (_hasValue && EqualityComparer<TInput>.Default.Equals(input, _lastInput)) return _lastResult;
+        var memo = Volatile.Read(ref _memo);
+        if (memo is not null && EqualityComparer<TInput>.Default.Equals(input, memo.Input)) return memo.Result;
         var result = project(input);
-        if (!_hasValue || !_comparer.Equals(result, _lastResult)) _lastResult = result;
-        _lastInput = input;
-        _hasValue = true;
-        return _lastResult;
+        if (memo is not null && _comparer.Equals(result, memo.Result)) result = memo.Result;
+        Volatile.Write(ref _memo, new Memo(input, result));
+        return result;
     }
+
+    private sealed record Memo(TInput Input, TResult Result);
 
     /// <summary>Composes a selector on this one's result (NgRx selectors built from other selectors).</summary>
     public Selector<TInput, TNext> Then<TNext>(Func<TResult, TNext> next, IEqualityComparer<TNext>? nextComparer = null)

@@ -181,4 +181,16 @@ public sealed class StoreTests
         store.Dispatch(new Increment(1));
         store.Get<CounterState>().Value.Count.ShouldBe(6);
     }
+
+    [Fact]
+    public void Selector_SharedByThreads_NeverReturnsTheResultOfAnotherInput()
+    {
+        // Static selectors are shared by every store (and by tests running in parallel).
+        var square = Selector.Create<int, long>(input => (long)input * input);
+        Parallel.For(0, 200_000, new ParallelOptions { MaxDegreeOfParallelism = 8 }, index =>
+        {
+            var input = index % 7;
+            square.Select(input).ShouldBe((long)input * input);
+        });
+    }
 }
