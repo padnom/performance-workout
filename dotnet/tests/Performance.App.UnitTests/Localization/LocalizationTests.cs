@@ -1,9 +1,9 @@
 using System.Globalization;
-using Performance.App.Components;
 using Performance.App.Resources;
 using Performance.Application;
 using Shouldly;
 using Xunit;
+using Performance.App.Features.Workouts;
 
 namespace Performance.App.UnitTests.Localization;
 

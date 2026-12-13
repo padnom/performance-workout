@@ -1,13 +1,13 @@
 using System.Globalization;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Performance.App.Pages;
-using Performance.App.Services;
 using Performance.Application;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
 using Shouldly;
 using Xunit;
+using Performance.App.Diagnostics;
+using Performance.App.Features.Settings;
 
 namespace Performance.App.UnitTests.Localization;
 
@@ -23,7 +23,7 @@ public sealed class SettingsEnglishTests
         using (DisplayLanguage.Use("en-US"))
         {
             using var setup = new Setup();
-            var page = setup.Context.Render<Settings>();
+            var page = setup.Context.Render<SettingsPage>();
             page.WaitForAssertion(() => page.Find(".notification-settings").ShouldNotBeNull());
             page.Find("h1").TextContent.ShouldBe("Settings");
             page.Find(".notification-settings").TextContent.ShouldContain("No sound");
@@ -41,7 +41,7 @@ public sealed class SettingsEnglishTests
         {
             using var setup = new Setup();
             setup.Context.Services.AddSingleton<ILanguagePreference>(preference);
-            var page = setup.Context.Render<Settings>();
+            var page = setup.Context.Render<SettingsPage>();
             page.WaitForAssertion(() => page.Find(".language-settings select").ShouldNotBeNull());
             page.FindAll(".language-settings option").Count.ShouldBe(3);
             page.Find(".language-settings select").Change("en");

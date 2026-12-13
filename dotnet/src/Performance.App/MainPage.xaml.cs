@@ -1,4 +1,6 @@
-using Performance.App.Services;
+using Performance.App.Diagnostics;
+using Performance.App.Features.Workouts.Rest;
+using Performance.App.Shared;
 
 namespace Performance.App;
 

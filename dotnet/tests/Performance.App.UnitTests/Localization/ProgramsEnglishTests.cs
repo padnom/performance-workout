@@ -1,14 +1,15 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Performance.App.Pages;
-using Performance.App.Services;
 using Performance.Application;
 using Performance.Domain;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
 using Shouldly;
 using Xunit;
+using Performance.App.Features.Programs;
+using Performance.App.Features.Settings;
+using Performance.App.Features.Workouts.Rest;
 
 namespace Performance.App.UnitTests.Localization;
 
@@ -37,7 +38,7 @@ public sealed class ProgramsEnglishTests : IDisposable
         using (DisplayLanguage.Use("en-US"))
         {
             // Act
-            var page = _context.Render<Programs>();
+            var page = _context.Render<ProgramsPage>();
             page.WaitForAssertion(() => page.FindAll(".library-row").Count.ShouldBeGreaterThan(0));
 
             // Assert
