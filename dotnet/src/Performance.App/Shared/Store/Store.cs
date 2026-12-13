@@ -81,12 +81,18 @@ public sealed class Store : IDispatcher
 
     private void Reduce(object action)
     {
-        var changed = new List<IFeatureSlot>();
+        // All reducers run before any state is committed: if one throws, no feature changes (no partial state).
+        var commits = new List<Action>();
         foreach (var slot in _features.Values)
-            if (slot.Reduce(action)) changed.Add(slot);
+            if (slot.Prepare(action) is { } commit) commits.Add(commit);
+        foreach (var commit in commits) commit();
         try
         {
-            foreach (var slot in changed) slot.Notify();
+            List<Exception>? failures = null;
+            foreach (var slot in _features.Values)
+                slot.Notify(ref failures);
+            if (failures is { Count: 1 }) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(failures[0]);
+            if (failures is { Count: > 1 }) throw new AggregateException(failures);
         }
         finally
         {
@@ -104,8 +110,10 @@ public sealed class Store : IDispatcher
 
     private interface IFeatureSlot
     {
-        bool Reduce(object action);
-        void Notify();
+        /// <summary>Runs the reducers; returns the commit of the new state, or null when nothing changed.</summary>
+        Action? Prepare(object action);
+        /// <summary>Notifies every subscriber once if the last commit changed the state, even if one of them throws.</summary>
+        void Notify(ref List<Exception>? failures);
     }
 
     private sealed class FeatureSlot<TState>(Feature<TState> feature) : IFeatureSlot, IState<TState> where TState : class
@@ -113,15 +121,26 @@ public sealed class Store : IDispatcher
         public TState Value { get; private set; } = feature.InitialState;
         public event Action? Changed;
 
-        public bool Reduce(object action)
+        private bool _dirty;
+
+        public Action? Prepare(object action)
         {
             var next = feature.Reduce(Value, action);
-            if (ReferenceEquals(next, Value)) return false;
-            Value = next;
-            return true;
+            if (ReferenceEquals(next, Value)) return null;
+            return () => { Value = next; _dirty = true; };
         }
 
-        public void Notify() => Changed?.Invoke();
+        public void Notify(ref List<Exception>? failures)
+        {
+            if (!_dirty) return;
+            _dirty = false;
+            if (Changed is not { } changed) return;
+            foreach (var subscriber in changed.GetInvocationList())
+            {
+                try { ((Action)subscriber)(); }
+                catch (Exception exception) { (failures ??= []).Add(exception); }
+            }
+        }
     }
 }
 

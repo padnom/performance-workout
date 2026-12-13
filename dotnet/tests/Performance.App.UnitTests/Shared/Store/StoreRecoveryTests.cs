@@ -59,3 +59,41 @@ public sealed class StoreRecoveryTests
         effect.Runs.ShouldBe(1);
     }
 }
+
+public sealed class StoreAtomicityTests
+{
+    private sealed record A(int N);
+    private sealed record B(int N);
+    private sealed record Go;
+
+    [Fact]
+    public void ThrowingReducerLeavesEveryFeatureUnchanged()
+    {
+        var store = new App.Shared.Store.Store()
+            .AddFeature(new Feature<A>("a", new A(0)).On<Go>((s, _) => s with { N = 1 }))
+            .AddFeature(new Feature<B>("b", new B(0)).On<Go>((_, _) => throw new InvalidOperationException()));
+        var notified = false;
+        store.Get<A>().Changed += () => notified = true;
+
+        Should.Throw<InvalidOperationException>(() => store.Dispatch(new Go()));
+
+        store.Get<A>().Value.N.ShouldBe(0);
+        notified.ShouldBeFalse();
+    }
+
+    [Fact]
+    public void ThrowingSubscriberDoesNotSkipTheOthers()
+    {
+        var store = new App.Shared.Store.Store()
+            .AddFeature(new Feature<A>("a", new A(0)).On<Go>((s, _) => s with { N = 1 }))
+            .AddFeature(new Feature<B>("b", new B(0)).On<Go>((s, _) => s with { N = 1 }));
+        var seen = new List<string>();
+        store.Get<A>().Changed += () => throw new InvalidOperationException();
+        store.Get<A>().Changed += () => seen.Add("a");
+        store.Get<B>().Changed += () => seen.Add("b");
+
+        Should.Throw<InvalidOperationException>(() => store.Dispatch(new Go()));
+
+        seen.ShouldBe(["a", "b"]);
+    }
+}
