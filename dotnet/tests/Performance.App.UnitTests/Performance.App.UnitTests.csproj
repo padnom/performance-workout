@@ -30,4 +30,8 @@
     <Compile Include="../../src/Performance.App/Resources/Text.cs" Link="Resources/Text.cs" />
     <EmbeddedResource Include="../../src/Performance.App/Resources/Strings*.resx" Link="Resources/%(Filename)%(Extension)" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Test support shared by the test projects: the Application clients over one store. -->
+    <Compile Include="../Shared/**/*.cs" Link="TestSupport/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

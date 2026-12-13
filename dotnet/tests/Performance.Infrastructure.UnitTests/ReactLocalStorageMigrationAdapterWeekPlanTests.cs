@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using JetBrains.Annotations;
 using Performance.Application;
 using Shouldly;
@@ -20,8 +21,8 @@ public sealed class ReactLocalStorageMigrationAdapterWeekPlanTests
         var service = Create(new MemoryRepository(initial));
 
         // Act
-        await service.MoveWeekSessionAsync(2, -1);
-        var output = adapter.Export(service.Data);
+        await service.Workouts.MoveWeekSessionAsync(2, -1);
+        var output = adapter.Export(service.Store.Data);
         var restored = adapter.Import(output.ToDictionary(pair => pair.Key, pair => (string?)pair.Value));
 
         // Assert
@@ -40,12 +41,12 @@ public sealed class ReactLocalStorageMigrationAdapterWeekPlanTests
         var service = Create(new MemoryRepository(initial));
 
         // Act
-        await service.RemoveWeekSessionAsync(0);
-        var output = adapter.Export(service.Data);
+        await service.Workouts.RemoveWeekSessionAsync(0);
+        var output = adapter.Export(service.Store.Data);
 
         // Assert
         output[ReactLocalStorageMigrationAdapter.WeekPlanKey].ShouldBe("[]");
-        service.WeekSessions.ShouldBeEmpty();
+        service.Workouts.WeekSessions.ShouldBeEmpty();
     }
 
     [Fact]
@@ -56,15 +57,15 @@ public sealed class ReactLocalStorageMigrationAdapterWeekPlanTests
         var service = Create(new MemoryRepository(new PerformanceData()));
 
         // Act
-        await service.AddWeekSessionAsync("pa");
-        await service.AddWeekSessionAsync("pa");
-        var output = adapter.Export(service.Data);
+        await service.Workouts.AddWeekSessionAsync("pa");
+        await service.Workouts.AddWeekSessionAsync("pa");
+        var output = adapter.Export(service.Store.Data);
 
         // Assert
         JsonSerializer.Deserialize<string[]>(output[ReactLocalStorageMigrationAdapter.WeekPlanKey]).ShouldBe(["pa", "pa"]);
     }
 
-    private static WorkoutStateService Create(IPerformanceDataRepository repository) => new(repository, new DefaultTrainingCatalog(), TimeProvider.System);
+    private static ApplicationClients Create(IPerformanceDataRepository repository) => new(repository, new DefaultTrainingCatalog(), TimeProvider.System);
 
     private sealed class MemoryRepository(PerformanceData data) : IPerformanceDataRepository
     {

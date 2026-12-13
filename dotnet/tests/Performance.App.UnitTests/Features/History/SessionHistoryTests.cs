@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using JetBrains.Annotations;
@@ -19,7 +20,7 @@ namespace Performance.App.UnitTests.Features.History;
 public sealed class SessionHistoryTests : IDisposable
 {
     private readonly BunitContext _context = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public SessionHistoryTests()
     {
@@ -29,7 +30,7 @@ public sealed class SessionHistoryTests : IDisposable
     [Fact]
     public async Task MixedGyms_ShowNamesAndSeparateAllNonemptySets()
     {
-        var exercise = _state.AllExercises.First();
+        var exercise = _state.Exercises.All.First();
         await _state.ReplaceDataAsync(new PerformanceData
         {
             History = [new TrainingSessionLog
@@ -57,7 +58,7 @@ public sealed class SessionHistoryTests : IDisposable
         component.FindAll(".history-set").Count.ShouldBe(2);
         component.FindAll(".history-set")[0].QuerySelectorAll("span").Select(cell => cell.TextContent).ShouldBe(["42,5", "8"]);
         component.Markup.ShouldNotContain("RIR");
-        _state.Data.History[0].Exercises[0].Sets[2].Rir.ShouldBe("3");
+        _state.Store.Data.History[0].Exercises[0].Sets[2].Rir.ShouldBe("3");
     }
 
     [Fact]
@@ -102,7 +103,7 @@ public sealed class SessionHistoryTests : IDisposable
     [Fact]
     public async Task GymFilter_KeepOnlyMatchingRecordsAndSets()
     {
-        var session = _state.Programs.First().Sessions.First();
+        var session = _state.Programs.Programs.First().Sessions.First();
         await _state.ReplaceDataAsync(new PerformanceData
         {
             History =
@@ -132,7 +133,7 @@ public sealed class SessionHistoryTests : IDisposable
     [Fact]
     public async Task Replay_WithoutCallback_HidesButton_AndStoredNameWins()
     {
-        await _state.ReplaceDataAsync(new PerformanceData { History = [ReplayLog(_state.AllExercises.First().Id) with { Name = "Jambes du lundi" }] });
+        await _state.ReplaceDataAsync(new PerformanceData { History = [ReplayLog(_state.Exercises.All.First().Id) with { Name = "Jambes du lundi" }] });
 
         var component = _context.Render<SessionHistory>();
 
@@ -143,7 +144,7 @@ public sealed class SessionHistoryTests : IDisposable
     [Fact]
     public async Task Replay_Click_SendsSessionBuiltFromLoggedExercises()
     {
-        var exercises = _state.AllExercises.Take(2).ToArray();
+        var exercises = _state.Exercises.All.Take(2).ToArray();
         var log = ReplayLog(exercises[1].Id) with
         {
             Exercises =
@@ -180,9 +181,9 @@ public sealed class SessionHistoryTests : IDisposable
     [Fact]
     public async Task Replay_WhileWorkoutActive_IsDisabled()
     {
-        var exercise = _state.AllExercises.First();
+        var exercise = _state.Exercises.All.First();
         await _state.ReplaceDataAsync(new PerformanceData { History = [ReplayLog(exercise.Id)] });
-        (await _state.StartAsync(new WorkoutSession { Id = "free", Name = "Séance libre" }, "One Air")).IsSuccess.ShouldBeTrue();
+        (await _state.Workouts.StartAsync(new WorkoutSession { Id = "free", Name = "Séance libre" }, "One Air")).IsSuccess.ShouldBeTrue();
 
         var component = _context.Render<SessionHistory>(parameters => parameters.Add(value => value.Replay, (WorkoutSession _) => { }));
 
@@ -193,7 +194,7 @@ public sealed class SessionHistoryTests : IDisposable
     [Fact]
     public async Task Card_ReplayExportAndText_AreIconButtonsWithLabelAndTitle()
     {
-        await _state.ReplaceDataAsync(new PerformanceData { History = [ReplayLog(_state.AllExercises.First().Id)] });
+        await _state.ReplaceDataAsync(new PerformanceData { History = [ReplayLog(_state.Exercises.All.First().Id)] });
 
         var component = _context.Render<SessionHistory>(parameters => parameters.Add(value => value.Replay, (WorkoutSession _) => { }));
 
@@ -239,7 +240,7 @@ public sealed class SessionHistoryTests : IDisposable
         page.Markup.ShouldNotContain("RIR");
         page.FindAll(".history-set-header span").Select(cell => cell.TextContent).ShouldBe(new[] { "Série", "kg", "Reps" });
         page.Find(".history-set").QuerySelectorAll("span").Select(cell => cell.TextContent).ShouldBe(new[] { "40", "8" });
-        _state.Data.History[0].Exercises[0].Sets[0].Rir.ShouldBe("2");
+        _state.Store.Data.History[0].Exercises[0].Sets[0].Rir.ShouldBe("2");
     }
 
     public void Dispose() => _context.Dispose();

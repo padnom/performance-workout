@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using Bunit;
@@ -17,6 +18,8 @@ using Performance.App.Features.Workouts.Rest;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Backup;
 using Performance.Application.Settings;
+using Performance.Application.Sessions;
+using Performance.Application.Sessions.Favorites.FavoriteHistorySession;
 
 namespace Performance.App.UnitTests.Features.Sessions;
 
@@ -24,7 +27,7 @@ namespace Performance.App.UnitTests.Features.Sessions;
 public sealed class SessionRenameTests : IDisposable
 {
     private readonly BunitContext _context = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public SessionRenameTests()
     {
@@ -42,9 +45,9 @@ public sealed class SessionRenameTests : IDisposable
 
     private async Task<WorkoutSession> SaveMineAsync()
     {
-        var plan = new WorkoutExercise { ExerciseId = _state.AllExercises.First().Id, Sets = 3, RepTarget = "10", Rest = "1:30" };
+        var plan = new WorkoutExercise { ExerciseId = _state.Exercises.All.First().Id, Sets = 3, RepTarget = "10", Rest = "1:30" };
         var session = new WorkoutSession { Id = "mine-1", Name = "Ma séance", Exercises = [plan] };
-        (await _state.FavoriteHistorySessionAsync(session)).IsSuccess.ShouldBeTrue();
+        (await _state.Sessions.FavoriteHistorySessionAsync(new FavoriteHistorySessionRequest(session))).IsSuccess.ShouldBeTrue();
         return session;
     }
 
@@ -65,7 +68,7 @@ public sealed class SessionRenameTests : IDisposable
         page.WaitForAssertion(() => page.Find(".start-preview h2").TextContent.ShouldBe("Pecs et dos"));
         page.Find(".start-preview .notice").TextContent.ShouldBe("Séance renommée.");
         page.FindAll(".rename-session-input").ShouldBeEmpty();
-        _state.Data.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId).Sessions[0].Name.ShouldBe("Pecs et dos");
+        _state.Store.Data.Programs.Single(program => program.Id == MySessions.ProgramId).Sessions[0].Name.ShouldBe("Pecs et dos");
         page.Find("[data-session=mine-1]").TextContent.ShouldContain("Pecs et dos");
     }
 
@@ -116,7 +119,7 @@ public sealed class SessionRenameTests : IDisposable
         await SaveMineAsync();
         var page = _context.Render<ProgramsPage>();
         page.Find("[data-session=mine-1] .library-open").Click();
-        var wasFavorite = _state.IsSessionFavorite("mine-1");
+        var wasFavorite = _state.Sessions.IsFavorite("mine-1");
 
         var toolbar = page.Find(".start-preview .icon-toolbar");
         toolbar.QuerySelectorAll(".icon-tool").Length.ShouldBe(4);
@@ -132,7 +135,7 @@ public sealed class SessionRenameTests : IDisposable
         page.Find(".start-preview .session-favorite").Click();
 
         page.WaitForAssertion(() => page.Find(".start-preview .session-favorite").GetAttribute("aria-pressed").ShouldBe(wasFavorite ? "false" : "true"));
-        _state.IsSessionFavorite("mine-1").ShouldBe(!wasFavorite);
+        _state.Sessions.IsFavorite("mine-1").ShouldBe(!wasFavorite);
         page.Find(".start-preview .session-favorite").ClassList.Contains("is-on").ShouldBe(!wasFavorite);
     }
 

@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using Bunit;
@@ -18,7 +19,7 @@ namespace Performance.App.UnitTests.Features.AppUpdates;
 public sealed class ReleaseNotesDialogTests : IDisposable
 {
     private readonly BunitContext _context = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
     private readonly Repository _repository = new();
 
     public ReleaseNotesDialogTests()
@@ -31,7 +32,7 @@ public sealed class ReleaseNotesDialogTests : IDisposable
     public async Task AfterUpdate_ShowsNotesOnce_AndRemembersVersion()
     {
         _repository.Data = new PerformanceData { Settings = new Dictionary<string, string> { [ReleaseNotes.SeenSetting] = "1.5.0" } };
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
 
         var layout = _context.Render<MainLayout>();
 
@@ -51,7 +52,7 @@ public sealed class ReleaseNotesDialogTests : IDisposable
         var layout = _context.Render<MainLayout>();
         layout.FindAll(".release-notes").ShouldBeEmpty();
 
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
 
         layout.WaitForAssertion(() => layout.FindAll(".release-notes h3").Select(heading => heading.TextContent).ShouldBe(["Version 1.5.1", "Version 1.5.0"]));
     }
@@ -60,7 +61,7 @@ public sealed class ReleaseNotesDialogTests : IDisposable
     public async Task AlreadySeen_ShowsNothing()
     {
         _repository.Data = new PerformanceData { Settings = new Dictionary<string, string> { [ReleaseNotes.SeenSetting] = "1.5.1" } };
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
 
         _context.Render<MainLayout>().FindAll(".release-notes").ShouldBeEmpty();
     }

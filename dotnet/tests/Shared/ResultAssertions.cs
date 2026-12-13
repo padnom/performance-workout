@@ -1,6 +1,6 @@
 using Performance.Application.Common.Functional;
 
-namespace Performance.Application.UnitTests.Support;
+namespace Performance.Tests.Shared;
 
 public static class ResultAssertions
 {

@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using Bunit;
@@ -20,7 +21,7 @@ namespace Performance.App.UnitTests.Features.Programs;
 public sealed class ProgramLibraryVariantsTests : IDisposable
 {
     private readonly BunitContext _context = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public ProgramLibraryVariantsTests()
     {

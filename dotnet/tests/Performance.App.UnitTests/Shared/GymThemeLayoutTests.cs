@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
@@ -18,7 +19,7 @@ public sealed class GymThemeLayoutTests : IDisposable
 {
     private readonly BunitContext _context = new();
     private readonly DefaultTrainingCatalog _catalog = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public GymThemeLayoutTests()
     {
@@ -53,7 +54,7 @@ public sealed class GymThemeLayoutTests : IDisposable
         var page = _context.Render<MainLayout>();
         page.Find(".app-shell").GetAttribute("data-gym").ShouldBe("one-air");
 
-        await _state.SetGymAsync("Basic-Fit");
+        await _state.Settings.SetGymAsync("Basic-Fit");
 
         page.WaitForAssertion(() =>
         {
@@ -66,8 +67,8 @@ public sealed class GymThemeLayoutTests : IDisposable
     [Fact]
     public async Task Layout_ActiveWorkoutGymWinsOverSettings()
     {
-        await _state.SetGymAsync("One Air");
-        await _state.StartAsync(_catalog.Programs.First().Sessions.First(), "Basic-Fit");
+        await _state.Settings.SetGymAsync("One Air");
+        await _state.Workouts.StartAsync(_catalog.Programs.First().Sessions.First(), "Basic-Fit");
 
         var page = _context.Render<MainLayout>();
 
@@ -77,7 +78,7 @@ public sealed class GymThemeLayoutTests : IDisposable
     [Fact]
     public async Task HeaderSwitch_ChangesSettingsGymAndTheme()
     {
-        await _state.SetGymAsync("One Air");
+        await _state.Settings.SetGymAsync("One Air");
         var page = _context.Render<MainLayout>();
 
         page.Find(".gym-switch").Click();
@@ -90,14 +91,14 @@ public sealed class GymThemeLayoutTests : IDisposable
             page.FindAll(".gym-menu").ShouldBeEmpty();
             page.Find(".app-shell").GetAttribute("data-gym").ShouldBe("basic-fit");
         });
-        _state.CurrentGym.ShouldBe("Basic-Fit");
+        _state.Settings.CurrentGym.ShouldBe("Basic-Fit");
     }
 
     [Fact]
     public async Task HeaderSwitch_DuringWorkout_ChangesWorkoutGymOnly()
     {
-        await _state.SetGymAsync("One Air");
-        await _state.StartAsync(new Performance.Domain.Programs.WorkoutSession { Id = "free", Name = "Séance libre" }, "One Air");
+        await _state.Settings.SetGymAsync("One Air");
+        await _state.Workouts.StartAsync(new Performance.Domain.Programs.WorkoutSession { Id = "free", Name = "Séance libre" }, "One Air");
         var page = _context.Render<MainLayout>();
 
         page.Find(".gym-switch").Click();
@@ -105,8 +106,8 @@ public sealed class GymThemeLayoutTests : IDisposable
         page.Find(".gym-menu [data-gym='Toutes']").Click();
 
         page.WaitForAssertion(() => page.Find(".app-shell").GetAttribute("data-gym").ShouldBe("all"));
-        _state.Data.ActiveWorkout.ShouldNotBeNull().DefaultGym.ShouldBe("Toutes");
-        _state.CurrentGym.ShouldBe("One Air");
+        _state.Store.Data.ActiveWorkout.ShouldNotBeNull().DefaultGym.ShouldBe("Toutes");
+        _state.Settings.CurrentGym.ShouldBe("One Air");
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
@@ -15,6 +16,7 @@ using Performance.App.Features.Workouts.Rest;
 using Performance.App.Shared;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Programs.Sharing;
+using Performance.Application.Programs.ImportPrograms;
 
 namespace Performance.App.UnitTests.Features.Programs;
 
@@ -26,7 +28,7 @@ public sealed class TrainingProgramsUiTests : IDisposable
     private readonly Files _files = new();
     private readonly AppNavigationService _navigation = new();
     private readonly JsonProgramPackageCodec _codec = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public TrainingProgramsUiTests()
     {
@@ -52,7 +54,7 @@ public sealed class TrainingProgramsUiTests : IDisposable
         page.Find(".session-categories [data-category=back]").Click();
 
         // Assert
-        _state.GetSessionCategoryIds(sessionId).ShouldBe(["back"]);
+        _state.Categories.GetCategoryIds(sessionId).ShouldBe(["back"]);
         page.Find(".session-categories [data-category=back]").GetAttribute("aria-pressed").ShouldBe("true");
 
         // Act: create a new category from the preview
@@ -61,8 +63,8 @@ public sealed class TrainingProgramsUiTests : IDisposable
         page.Find(".category-chip-save").Click();
 
         // Assert
-        _state.SessionCategories[^1].DisplayName.ShouldBe("Upper + dos");
-        _state.GetSessionCategoryIds(sessionId).Count.ShouldBe(2);
+        _state.Categories.Categories[^1].DisplayName.ShouldBe("Upper + dos");
+        _state.Categories.GetCategoryIds(sessionId).Count.ShouldBe(2);
         page.Find(".start-close").Click();
         page.Find($"[data-session={sessionId}] .library-category-names").TextContent.ShouldBe("Dos · Upper + dos");
 
@@ -86,7 +88,7 @@ public sealed class TrainingProgramsUiTests : IDisposable
         page.Find(".category-item[data-category=legs] .category-delete").Click();
 
         // Assert
-        _state.SessionCategories.Single(category => category.Id == "back").DisplayName.ShouldBe("Dos & lombaires");
+        _state.Categories.Categories.Single(category => category.Id == "back").DisplayName.ShouldBe("Dos & lombaires");
         page.FindAll(".category-filter[data-category=legs]").ShouldBeEmpty();
         page.Find(".category-manager-close").Click();
         page.FindAll(".category-manager").ShouldBeEmpty();
@@ -156,8 +158,8 @@ public sealed class TrainingProgramsUiTests : IDisposable
     public async Task Programs_GymFilter_FollowsCurrentGym()
     {
         // Arrange
-        await _state.InitializeAsync();
-        await _state.SetGymAsync("Basic-Fit");
+        await _state.Store.InitializeAsync();
+        await _state.Settings.SetGymAsync("Basic-Fit");
 
         // Act
         var page = _context.Render<ProgramsPage>();
@@ -196,36 +198,36 @@ public sealed class TrainingProgramsUiTests : IDisposable
 
         // Assert
         page.Find(".start-preview").TextContent.ShouldNotContain("Life Fitness Chest Press");
-        _state.Data.ActiveWorkout.ShouldBeNull();
+        _state.Store.Data.ActiveWorkout.ShouldBeNull();
 
         // Act
         page.Find(".start-preview .primary-button").Click();
         page.Find("[role=dialog] .primary-button").Click();
 
         // Assert
-        page.WaitForAssertion(() => _state.Data.ActiveWorkout!.Session!.Id.ShouldBe("basic-fit-push"));
-        _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit");
+        page.WaitForAssertion(() => _state.Store.Data.ActiveWorkout!.Session!.Id.ShouldBe("basic-fit-push"));
+        _state.Store.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit");
     }
 
     [Fact]
     public async Task Workout_OptionalAbs_AreNotCountedUntilManualAddition()
     {
         // Arrange
-        await _state.InitializeAsync();
-        await _state.StartAsync(_state.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
+        await _state.Store.InitializeAsync();
+        await _state.Workouts.StartAsync(_state.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
         var page = _context.Render<WorkoutPage>();
 
         // Assert
         page.Find(".workout-completion").TextContent.ShouldContain("0 / 20");
         page.Find(".optional-abs").TextContent.ShouldContain("10–15");
-        _state.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(5);
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(5);
 
         // Act
         page.Find(".add-optional-abs").Click();
 
         // Assert
         page.WaitForAssertion(() => page.FindAll(".optional-abs").ShouldBeEmpty());
-        _state.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(7);
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(7);
         page.Find(".workout-completion").TextContent.ShouldContain("0 / 24");
     }
 
@@ -233,9 +235,9 @@ public sealed class TrainingProgramsUiTests : IDisposable
     public async Task Programs_ActiveWorkout_ShowsMessageInsteadOfOpeningSession()
     {
         // Arrange
-        await _state.InitializeAsync();
-        await _state.StartAsync(_state.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
-        var active = _state.Data.ActiveWorkout;
+        await _state.Store.InitializeAsync();
+        await _state.Workouts.StartAsync(_state.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
+        var active = _state.Store.Data.ActiveWorkout;
         var page = _context.Render<ProgramsPage>();
 
         // Act
@@ -245,23 +247,23 @@ public sealed class TrainingProgramsUiTests : IDisposable
         page.FindAll("[role=dialog]").ShouldBeEmpty();
         page.Find(".notice").TextContent.ShouldContain("Une séance est déjà en cours");
         page.Find(".resume-workout").ShouldNotBeNull();
-        _state.Data.ActiveWorkout.ShouldBeSameAs(active);
+        _state.Store.Data.ActiveWorkout.ShouldBeSameAs(active);
     }
 
     [Fact]
     public async Task Programs_ImportedBasicFitProgram_StartsInItsOwnGymIncludingStandardEquipment()
     {
         // Arrange
-        await _state.InitializeAsync();
-        var original = _state.GetRecommendedProgram("Basic-Fit")!;
+        await _state.Store.InitializeAsync();
+        var original = _state.Workouts.GetRecommendedProgram("Basic-Fit")!;
         var shareable = original with { Sessions = original.Sessions.Select(session => session with
         {
             Exercises = session.Exercises.Select(plan => plan with { Gym = null }).ToArray(),
             OptionalExercises = session.OptionalExercises.Select(plan => plan with { Gym = null }).ToArray()
         }).ToArray() };
-        var json = new ExportWorkoutProgramsUseCase(_codec).Execute([shareable], _state.AllExercises);
-        (await _state.ImportProgramsAsync(new ImportWorkoutProgramsUseCase(_codec).Execute(json))).IsSuccess.ShouldBeTrue();
-        var imported = _state.Data.Programs.Single();
+        var json = new ExportWorkoutProgramsUseCase(_codec).Execute([shareable], _state.Exercises.All);
+        (await _state.Programs.ImportAsync(new ImportProgramsRequest(new ImportWorkoutProgramsUseCase(_codec).Execute(json)))).IsSuccess.ShouldBeTrue();
+        var imported = _state.Store.Data.Programs.Single();
         var page = _context.Render<ProgramsPage>();
         page.Find("[data-filter=mine]").Click();
 
@@ -270,23 +272,23 @@ public sealed class TrainingProgramsUiTests : IDisposable
 
         // Assert
         page.Find("[role=dialog] select").GetAttribute("value").ShouldBe("Basic-Fit");
-        _state.CurrentGym.ShouldBe("One Air");
+        _state.Settings.CurrentGym.ShouldBe("One Air");
 
         // Act
         page.Find("[role=dialog] .primary-button").Click();
 
         // Assert
-        page.WaitForAssertion(() => _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit"));
-        _state.Data.ActiveWorkout!.ExerciseGyms.Values.ShouldAllBe(gym => gym == "Basic-Fit");
-        _state.Data.ActiveWorkout.Session!.Id.ShouldBe(imported.Sessions[0].Id);
+        page.WaitForAssertion(() => _state.Store.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit"));
+        _state.Store.Data.ActiveWorkout!.ExerciseGyms.Values.ShouldAllBe(gym => gym == "Basic-Fit");
+        _state.Store.Data.ActiveWorkout.Session!.Id.ShouldBe(imported.Sessions[0].Id);
     }
 
     [Fact]
     public async Task Workout_FailedOptionalAddition_RetainsOfferAndCoreCounts()
     {
         // Arrange
-        await _state.InitializeAsync();
-        await _state.StartAsync(_state.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
+        await _state.Store.InitializeAsync();
+        await _state.Workouts.StartAsync(_state.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
         var page = _context.Render<WorkoutPage>();
         _repository.Fail = true;
 
@@ -296,7 +298,7 @@ public sealed class TrainingProgramsUiTests : IDisposable
         // Assert
         page.Find(".optional-abs").ShouldNotBeNull();
         page.Find(".workout-completion").TextContent.ShouldContain("0 / 20");
-        _state.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(5);
+        _state.Store.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(5);
         page.Find(".notice").TextContent.ShouldContain("L’enregistrement a échoué");
     }
 
@@ -304,28 +306,28 @@ public sealed class TrainingProgramsUiTests : IDisposable
     public async Task Workout_ExplicitSessionGym_ChangesDefaultWithoutChangingExistingMachineOrSettings()
     {
         // Arrange
-        await _state.InitializeAsync();
-        await _state.StartAsync(_state.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
-        var firstId = _state.Data.ActiveWorkout!.Session!.Exercises[0].ExerciseId;
-        await _state.UpdateSetAsync(firstId, 0, new TrainingSet { Weight = "40", Reps = "10" });
+        await _state.Store.InitializeAsync();
+        await _state.Workouts.StartAsync(_state.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
+        var firstId = _state.Store.Data.ActiveWorkout!.Session!.Exercises[0].ExerciseId;
+        await _state.Workouts.UpdateSetAsync(firstId, 0, new TrainingSet { Weight = "40", Reps = "10" });
         var page = _context.Render<WorkoutPage>();
 
         // Act
         page.Find(".workout-page > .gym-field select").Change("Basic-Fit");
 
         // Assert
-        _state.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit");
-        _state.Data.ActiveWorkout.ExerciseGyms[firstId].ShouldBe("One Air");
-        _state.CurrentGym.ShouldBe("One Air");
-        _state.GetSets(firstId)[0].Weight.ShouldBe("40");
+        _state.Store.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit");
+        _state.Store.Data.ActiveWorkout.ExerciseGyms[firstId].ShouldBe("One Air");
+        _state.Settings.CurrentGym.ShouldBe("One Air");
+        _state.Workouts.GetSets(firstId)[0].Weight.ShouldBe("40");
     }
 
     [Fact]
     public async Task ProgramSharing_Export_ContainsOnlyTrainingDefinitionsAndNoLongerOffersWeek()
     {
         // Arrange
-        await _state.InitializeAsync();
-        await _state.UseGymProgramWeekAsync("One Air");
+        await _state.Store.InitializeAsync();
+        await _state.Workouts.UseGymProgramWeekAsync("One Air");
         var page = _context.Render<ProgramSharing>();
         page.InvokeAsync(() => page.Instance.OpenExport()).GetAwaiter().GetResult();
 
@@ -351,24 +353,24 @@ public sealed class TrainingProgramsUiTests : IDisposable
     public async Task ProgramSharing_ImportPreview_OnlyAddsAfterConfirmation()
     {
         // Arrange
-        await _state.InitializeAsync();
-        _files.Picked = new ExportWorkoutProgramsUseCase(_codec).Execute([_state.GetRecommendedProgram("One Air")!], _state.AllExercises);
+        await _state.Store.InitializeAsync();
+        _files.Picked = new ExportWorkoutProgramsUseCase(_codec).Execute([_state.Workouts.GetRecommendedProgram("One Air")!], _state.Exercises.All);
         var page = _context.Render<ProgramSharing>();
-        var existing = _state.Data.Programs.Count;
+        var existing = _state.Store.Data.Programs.Count;
 
         // Act
         page.InvokeAsync(() => page.Instance.PickAsync()).GetAwaiter().GetResult();
 
         // Assert
         page.Find(".program-import-preview").TextContent.ShouldContain("1 programme(s)");
-        _state.Data.Programs.Count.ShouldBe(existing);
+        _state.Store.Data.Programs.Count.ShouldBe(existing);
 
         // Act
         page.Find(".confirm-program-import").Click();
 
         // Assert
-        page.WaitForAssertion(() => _state.Data.Programs.Count.ShouldBe(existing + 1));
-        _state.WeekSessions.ShouldBeEmpty();
+        page.WaitForAssertion(() => _state.Store.Data.Programs.Count.ShouldBe(existing + 1));
+        _state.Workouts.WeekSessions.ShouldBeEmpty();
         page.FindAll(".program-import-preview").ShouldBeEmpty();
     }
 
@@ -394,8 +396,8 @@ public sealed class TrainingProgramsUiTests : IDisposable
     public async Task ProgramSharing_FailedImport_LeavesPreviewOpenAndDataIntact()
     {
         // Arrange
-        await _state.InitializeAsync();
-        _files.Picked = new ExportWorkoutProgramsUseCase(_codec).Execute([_state.GetRecommendedProgram("One Air")!], _state.AllExercises);
+        await _state.Store.InitializeAsync();
+        _files.Picked = new ExportWorkoutProgramsUseCase(_codec).Execute([_state.Workouts.GetRecommendedProgram("One Air")!], _state.Exercises.All);
         var page = _context.Render<ProgramSharing>();
         page.InvokeAsync(() => page.Instance.PickAsync()).GetAwaiter().GetResult();
         _repository.Fail = true;
@@ -405,15 +407,15 @@ public sealed class TrainingProgramsUiTests : IDisposable
 
         // Assert
         page.Find(".program-import-preview [role=alert]").TextContent.ShouldContain("L’enregistrement a échoué");
-        _state.Data.Programs.ShouldBeEmpty();
+        _state.Store.Data.Programs.ShouldBeEmpty();
     }
 
     [Fact]
     public async Task ProgramSharing_PreviewBack_CancelsWithoutWriting()
     {
         // Arrange
-        await _state.InitializeAsync();
-        _files.Picked = new ExportWorkoutProgramsUseCase(_codec).Execute([_state.GetRecommendedProgram("One Air")!], _state.AllExercises);
+        await _state.Store.InitializeAsync();
+        _files.Picked = new ExportWorkoutProgramsUseCase(_codec).Execute([_state.Workouts.GetRecommendedProgram("One Air")!], _state.Exercises.All);
         var page = _context.Render<ProgramSharing>();
         page.InvokeAsync(() => page.Instance.PickAsync()).GetAwaiter().GetResult();
 
@@ -429,7 +431,7 @@ public sealed class TrainingProgramsUiTests : IDisposable
     public async Task ProgramSharing_MultiplePrograms_ExportsBothGymProfiles()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var page = _context.Render<ProgramSharing>();
         page.InvokeAsync(() => page.Instance.OpenExport()).GetAwaiter().GetResult();
 

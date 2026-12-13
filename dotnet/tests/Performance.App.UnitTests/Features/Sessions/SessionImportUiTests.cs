@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Bunit;
 using JetBrains.Annotations;
@@ -20,6 +21,7 @@ using Performance.Application.Common.Persistence;
 using Performance.Application.Programs.Sharing;
 using Performance.Application.Sessions.Sharing;
 using Performance.Application.Sharing;
+using Performance.Application.Sessions;
 
 namespace Performance.App.UnitTests.Features.Sessions;
 
@@ -32,7 +34,7 @@ public sealed class SessionImportUiTests : IDisposable
     private readonly IncomingShareService _incoming = new();
     private readonly JsonSessionPackageCodec _sessionCodec = new();
     private readonly JsonProgramPackageCodec _programCodec = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public SessionImportUiTests()
     {
@@ -89,7 +91,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task ImportSession_ConfirmedPreview_AddsSessionToMySessions()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         _files.PickedSession = SessionJson("Séance reçue");
         var page = _context.Render<ProgramsPage>();
 
@@ -110,7 +112,7 @@ public sealed class SessionImportUiTests : IDisposable
         page.Find(".confirm-session-import").Click();
 
         // Assert
-        page.WaitForAssertion(() => _state.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId)
+        page.WaitForAssertion(() => _state.Programs.Programs.Single(program => program.Id == MySessions.ProgramId)
             .Sessions.Single().Name.ShouldBe("Séance reçue"));
         page.FindAll(".session-import-preview").ShouldBeEmpty();
         page.Find(".program-sharing-message").TextContent.ShouldBe("La séance a été ajoutée à Mes séances.");
@@ -121,7 +123,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task ImportSession_Cancelled_ChangesNothing()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var savesBefore = _repository.Saves;
         _files.PickedSession = SessionJson("Séance reçue");
         var page = _context.Render<ProgramSharing>();
@@ -132,7 +134,7 @@ public sealed class SessionImportUiTests : IDisposable
 
         // Assert
         page.FindAll(".session-import-preview").ShouldBeEmpty();
-        _state.Programs.ShouldNotContain(program => program.Id == WorkoutStateService.SessionsProgramId);
+        _state.Programs.Programs.ShouldNotContain(program => program.Id == MySessions.ProgramId);
         _repository.Saves.ShouldBe(savesBefore);
     }
 
@@ -141,7 +143,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task ImportSession_InvalidFile_ShowsMessageAndChangesNothing()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var savesBefore = _repository.Saves;
         _files.PickedSession = "{ not json";
         var page = _context.Render<ProgramSharing>();
@@ -160,7 +162,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task ImportSession_ProgramFileChosen_ShowsMessageWithoutPreview()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         _files.PickedSession = ProgramJson();
         var page = _context.Render<ProgramSharing>();
 
@@ -177,9 +179,9 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task ImportSession_FullMySessions_KeepsPreviewWithErrorMessage()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var full = Enumerable.Range(0, 100).Select(index => new WorkoutSession { Id = $"s{index}", Name = $"S{index}", Exercises = Plans(1) }).ToArray();
-        await _state.ReplaceDataAsync(_state.Data with { Programs = [new WorkoutProgram { Id = WorkoutStateService.SessionsProgramId, Name = "Mes séances", Sessions = full }] });
+        await _state.ReplaceDataAsync(_state.Store.Data with { Programs = [new WorkoutProgram { Id = MySessions.ProgramId, Name = "Mes séances", Sessions = full }] });
         _files.PickedSession = SessionJson("Une de trop");
         var page = _context.Render<ProgramSharing>();
         page.InvokeAsync(() => page.Instance.PickSessionAsync()).GetAwaiter().GetResult();
@@ -189,7 +191,7 @@ public sealed class SessionImportUiTests : IDisposable
 
         // Assert
         page.Find(".session-import-preview [role=alert]").TextContent.ShouldBe(WorkoutUi.Error("SessionsProgramFull"));
-        _state.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId).Sessions.Count.ShouldBe(100);
+        _state.Programs.Programs.Single(program => program.Id == MySessions.ProgramId).Sessions.Count.ShouldBe(100);
     }
 
     [Fact]
@@ -197,7 +199,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task ImportSession_BackWhileOpen_ClosesPreview()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         _files.PickedSession = SessionJson("Séance reçue");
         var navigation = _context.Services.GetRequiredService<AppNavigationService>();
         var page = _context.Render<ProgramSharing>();
@@ -215,7 +217,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task IncomingShare_PendingSession_OpensSessionPreviewOnRender()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         _incoming.Offer(new IncomingShare(SessionJson("Séance partagée"), null));
         var savesBefore = _repository.Saves;
 
@@ -233,7 +235,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task IncomingShare_PendingPrograms_OpensProgramPreview()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         _incoming.Offer(new IncomingShare(ProgramJson(), null));
 
         // Act
@@ -249,7 +251,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task IncomingShare_PendingError_ShowsErrorMessage()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         _incoming.Offer(new IncomingShare(null, "Fichier trop volumineux."));
 
         // Act
@@ -264,7 +266,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task IncomingShare_UnknownJson_ShowsFormatMessage()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         _incoming.Offer(new IncomingShare("{\"kind\":\"other\"}", null));
 
         // Act
@@ -280,7 +282,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task IncomingShare_ReceivedAfterRender_OpensSessionPreview()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var page = _context.Render<ProgramSharing>();
 
         // Act
@@ -295,7 +297,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task IncomingShare_AfterDispose_NoLongerConsumes()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var page = _context.Render<ProgramSharing>();
         await _context.DisposeComponentsAsync();
 
@@ -311,7 +313,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task CreateSession_FilledEditor_SavesSessionInMySessions()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var page = _context.Render<ProgramsPage>();
 
         // Act
@@ -323,9 +325,9 @@ public sealed class SessionImportUiTests : IDisposable
         page.Find(".save-program").Click();
 
         // Assert
-        page.WaitForAssertion(() => _state.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId)
+        page.WaitForAssertion(() => _state.Programs.Programs.Single(program => program.Id == MySessions.ProgramId)
             .Sessions.Single().Exercises.Single().ExerciseId.ShouldBe(exerciseId));
-        _state.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId).Sessions.Single().Name.ShouldBe("Ma séance maison");
+        _state.Programs.Programs.Single(program => program.Id == MySessions.ProgramId).Sessions.Single().Name.ShouldBe("Ma séance maison");
         page.FindAll(".program-editor").ShouldBeEmpty();
     }
 
@@ -334,7 +336,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task CreateSession_Editor_HidesProgramControlsAndLabelsSessionSave()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var page = _context.Render<ProgramsPage>();
 
         // Act
@@ -358,7 +360,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task CreateSession_WithoutExercise_KeepsDraftAndWritesNothing()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var savesBefore = _repository.Saves;
         var page = _context.Render<ProgramsPage>();
         page.Find(".programs-menu-toggle").Click();
@@ -377,7 +379,7 @@ public sealed class SessionImportUiTests : IDisposable
     public async Task CreateSession_Cancelled_PublishesNothing()
     {
         // Arrange
-        await _state.InitializeAsync();
+        await _state.Store.InitializeAsync();
         var savesBefore = _repository.Saves;
         var page = _context.Render<ProgramsPage>();
         page.Find(".programs-menu-toggle").Click();
@@ -389,7 +391,7 @@ public sealed class SessionImportUiTests : IDisposable
 
         // Assert
         page.FindAll(".program-editor").ShouldBeEmpty();
-        _state.Programs.ShouldNotContain(program => program.Id == WorkoutStateService.SessionsProgramId);
+        _state.Programs.Programs.ShouldNotContain(program => program.Id == MySessions.ProgramId);
         _repository.Saves.ShouldBe(savesBefore);
     }
 
@@ -402,14 +404,14 @@ public sealed class SessionImportUiTests : IDisposable
         WorkoutUi.Error("SessionsProgramFull").ShouldBe("Mes séances contient déjà 100 séances. Crée un programme pour les suivantes.");
     }
 
-    private WorkoutExercise[] Plans(int count) => _state.AllExercises.Take(count)
+    private WorkoutExercise[] Plans(int count) => _state.Exercises.All.Take(count)
         .Select((exercise, index) => new WorkoutExercise { ExerciseId = exercise.Id, Order = index, Sets = 3, RepTarget = "10", Rest = "1:30", Gym = "One Air" }).ToArray();
 
     private string SessionJson(string name) => new ExportWorkoutSessionUseCase(_sessionCodec).Execute(
-        new WorkoutSession { Id = "shared", Name = name, Exercises = Plans(2) }, _state.AllExercises);
+        new WorkoutSession { Id = "shared", Name = name, Exercises = Plans(2) }, _state.Exercises.All);
 
     private string ProgramJson() => new ExportWorkoutProgramsUseCase(_programCodec).Execute(
-        [new WorkoutProgram { Id = "p", Name = "Programme reçu", Gym = "One Air", Sessions = [new WorkoutSession { Id = "ps", Name = "S1", Exercises = Plans(1) }] }], _state.AllExercises);
+        [new WorkoutProgram { Id = "p", Name = "Programme reçu", Gym = "One Air", Sessions = [new WorkoutSession { Id = "ps", Name = "S1", Exercises = Plans(1) }] }], _state.Exercises.All);
 
     public void Dispose() => _context.Dispose();
 

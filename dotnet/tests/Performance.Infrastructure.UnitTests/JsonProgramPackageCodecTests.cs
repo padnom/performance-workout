@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using JetBrains.Annotations;
@@ -9,6 +10,7 @@ using Performance.Infrastructure.Exercises;
 using Performance.Infrastructure.Programs;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Programs.Sharing;
+using Performance.Application.Programs.ImportPrograms;
 
 namespace Performance.Infrastructure.UnitTests;
 
@@ -190,23 +192,23 @@ public sealed class JsonProgramPackageCodecTests
         var sender = Package();
         var receiverOverride = sender.Exercises[0] with { Name = "Ma machine perso" };
         var repository = new Repository { Stored = new PerformanceData { Exercises = [receiverOverride] } };
-        var state = new WorkoutStateService(repository, new EmptyCatalog(), TimeProvider.System);
+        var state = new ApplicationClients(repository, new EmptyCatalog(), TimeProvider.System);
         var json = new ExportWorkoutProgramsUseCase(_codec).Execute(sender.Programs, sender.Exercises);
 
         // Act
         var preview = new ImportWorkoutProgramsUseCase(_codec).Execute(json);
-        var result = await state.ImportProgramsAsync(preview);
-        var sharedAgain = new ExportWorkoutProgramsUseCase(_codec).Execute(repository.Stored.Programs, state.AllExercises);
+        var result = await state.Programs.ImportAsync(new ImportProgramsRequest(preview));
+        var sharedAgain = new ExportWorkoutProgramsUseCase(_codec).Execute(repository.Stored.Programs, state.Exercises.All);
         var secondReceiver = _codec.Decode(sharedAgain);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        state.AllExercises.Single(exercise => exercise.Id == "press").Name.ShouldBe("Ma machine perso");
+        state.Exercises.All.Single(exercise => exercise.Id == "press").Name.ShouldBe("Ma machine perso");
         secondReceiver.Exercises.Count.ShouldBe(2);
         secondReceiver.Exercises.ShouldContain(exercise => exercise.Name == "Chest Press");
         secondReceiver.Programs[0].Sessions[0].OptionalExercises.Count.ShouldBe(1);
-        state.Data.History.ShouldBeEmpty();
-        state.Data.ActiveWorkout.ShouldBeNull();
+        state.Store.Data.History.ShouldBeEmpty();
+        state.Store.Data.ActiveWorkout.ShouldBeNull();
     }
 
     private static IEnumerable<string> PropertyNames(JsonElement element)

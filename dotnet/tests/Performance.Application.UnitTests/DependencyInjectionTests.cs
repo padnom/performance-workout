@@ -31,7 +31,7 @@ public sealed class DependencyInjectionTests
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         var store = provider.GetRequiredService<IPerformanceStore>();
-        provider.GetRequiredService<WorkoutStateService>().Data.ShouldBeSameAs(store.Data);
+        provider.GetRequiredService<IPerformanceStore>().ShouldBeSameAs(store);
         provider.GetRequiredService<ISessionCategoriesClient>().ShouldNotBeNull();
         provider.GetRequiredService<ISessionsClient>().ShouldNotBeNull();
         provider.GetRequiredService<Performance.Application.Workouts.IWorkoutsClient>().ShouldNotBeNull();

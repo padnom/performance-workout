@@ -109,7 +109,7 @@ public sealed class WorkoutCatalogCacheTests
         service.Workouts.GetSets("press")[0].Weight.ShouldBe("");
     }
 
-    private static TestApp CreateService() => new(new FakeRepository(), new FakeCatalog(), new FakeTimeProvider());
+    private static ApplicationClients CreateService() => new(new FakeRepository(), new FakeCatalog(), new FakeTimeProvider());
 
     private sealed class FakeCatalog : ITrainingCatalog
     {

@@ -363,7 +363,7 @@ public sealed class WorkoutSessionSharingTests
         Settings = new Dictionary<string, string> { ["training-favorite-programs"] = "[]" }
     };
 
-    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static ApplicationClients Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
 
     private sealed class Catalog : ITrainingCatalog
     {

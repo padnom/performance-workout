@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using JetBrains.Annotations;
 using Performance.Application;
 using Performance.Domain.History;
@@ -11,6 +12,7 @@ using Shouldly;
 using Xunit;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Programs.Sharing;
+using Performance.Application.Programs.ImportPrograms;
 
 namespace Performance.Infrastructure.IntegrationTests;
 
@@ -109,13 +111,13 @@ public sealed class JsonPerformanceDataRepositoryTest
             var service = Create(repository);
 
             // Act
-            await service.MoveWeekSessionAsync(2, -1);
+            await service.Workouts.MoveWeekSessionAsync(2, -1);
             var reopened = Create(new JsonPerformanceDataRepository(new JsonFileDocumentStore(path)));
-            await reopened.InitializeAsync();
-            var restored = adapter.ImportBackup(adapter.ExportBackup(reopened.Data));
+            await reopened.Store.InitializeAsync();
+            var restored = adapter.ImportBackup(adapter.ExportBackup(reopened.Store.Data));
 
             // Assert
-            reopened.WeekSessions.Select(session => session.Id).ShouldBe(["pa", "pua", "pa"]);
+            reopened.Workouts.WeekSessions.Select(session => session.Id).ShouldBe(["pa", "pua", "pa"]);
             restored.Programs.Single().Sessions.Select(session => session.Id).ShouldBe(["pa", "pua", "pa"]);
             restored.Programs[0].Sessions[0].Exercises.ShouldNotBeEmpty();
             File.Exists(path + ".tmp").ShouldBeFalse();
@@ -140,26 +142,26 @@ public sealed class JsonPerformanceDataRepositoryTest
         {
             var repository = new JsonPerformanceDataRepository(new JsonFileDocumentStore(path));
             var service = Create(repository);
-            await service.InitializeAsync();
-            await service.AddWeekSessionAsync("pa");
-            await service.StartAsync(program.Sessions[0], "One Air");
-            var previousSession = service.Data.ActiveWorkout!.Session!.Id;
+            await service.Store.InitializeAsync();
+            await service.Workouts.AddWeekSessionAsync("pa");
+            await service.Workouts.StartAsync(program.Sessions[0], "One Air");
+            var previousSession = service.Store.Data.ActiveWorkout!.Session!.Id;
 
             // Act
-            (await service.ImportProgramsAsync(package)).IsSuccess.ShouldBeTrue();
+            (await service.Programs.ImportAsync(new ImportProgramsRequest(package))).IsSuccess.ShouldBeTrue();
             var reopened = Create(new JsonPerformanceDataRepository(new JsonFileDocumentStore(path)));
-            await reopened.InitializeAsync();
-            (await reopened.AddOptionalExercisesAsync()).IsSuccess.ShouldBeTrue();
+            await reopened.Store.InitializeAsync();
+            (await reopened.Workouts.AddOptionalExercisesAsync()).IsSuccess.ShouldBeTrue();
             var restored = Create(new JsonPerformanceDataRepository(new JsonFileDocumentStore(path)));
-            await restored.InitializeAsync();
+            await restored.Store.InitializeAsync();
 
             // Assert
-            restored.WeekSessions.Single().Id.ShouldBe("pa");
-            restored.Data.History.ShouldBeEmpty();
-            restored.Data.ActiveWorkout!.Session!.Id.ShouldBe(previousSession);
-            restored.Data.ActiveWorkout.Session.OptionalExercises.ShouldBeEmpty();
-            restored.Data.ActiveWorkout.Session.Exercises.Count.ShouldBe(program.Sessions[0].Exercises.Count + 2);
-            restored.Data.Programs.Single(item => item.Id.StartsWith("imported-program-", StringComparison.Ordinal))
+            restored.Workouts.WeekSessions.Single().Id.ShouldBe("pa");
+            restored.Store.Data.History.ShouldBeEmpty();
+            restored.Store.Data.ActiveWorkout!.Session!.Id.ShouldBe(previousSession);
+            restored.Store.Data.ActiveWorkout.Session.OptionalExercises.ShouldBeEmpty();
+            restored.Store.Data.ActiveWorkout.Session.Exercises.Count.ShouldBe(program.Sessions[0].Exercises.Count + 2);
+            restored.Store.Data.Programs.Single(item => item.Id.StartsWith("imported-program-", StringComparison.Ordinal))
                 .Sessions.ShouldAllBe(session => session.OptionalExercises.Count == 2);
             File.Exists(path + ".tmp").ShouldBeFalse();
         }
@@ -169,6 +171,6 @@ public sealed class JsonPerformanceDataRepositoryTest
         }
     }
 
-    private static WorkoutStateService Create(IPerformanceDataRepository repository) =>
+    private static ApplicationClients Create(IPerformanceDataRepository repository) =>
         new(repository, new DefaultTrainingCatalog(), TimeProvider.System);
 }

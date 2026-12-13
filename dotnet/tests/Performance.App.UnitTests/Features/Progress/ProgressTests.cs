@@ -1,3 +1,4 @@
+using Performance.Tests.Shared;
 using Performance.App.UnitTests.Setup;
 using Performance.App.Shared;
 using JetBrains.Annotations;
@@ -20,7 +21,7 @@ public sealed class ProgressTests : IDisposable
     private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-10-02T12:00:00Z");
     private readonly BunitContext _context = new();
     private readonly Repository _repository = new();
-    private readonly WorkoutStateService _state;
+    private readonly ApplicationClients _state;
 
     public ProgressTests()
     {

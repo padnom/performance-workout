@@ -229,7 +229,7 @@ public sealed class WorkoutProgramSharingTests
 
     private static readonly Exercise Press = new() { Id = "press", Name = "Presse", MuscleGroup = "Pectoraux", RepTarget = "10", Rest = "2 min", Variants = [new GymVariant { Gym = "One Air", MachineName = "Chest Press" }] };
     private static ProgramPackage Package() => new() { Exercises = [Press], Programs = [new WorkoutProgram { Id = "program", Name = "Programme", Gym = "One Air", Sessions = [new WorkoutSession { Id = "session", Name = "Push", Exercises = [new WorkoutExercise { ExerciseId = "press", Sets = 4, RepTarget = "10", Rest = "2 min" }] }] }] };
-    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static ApplicationClients Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
     private sealed class Catalog : ITrainingCatalog
     {
         public IReadOnlyList<Exercise> Exercises => [Press];

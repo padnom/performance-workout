@@ -2,6 +2,14 @@ using Microsoft.Extensions.DependencyInjection;
 using Performance.App.Shared;
 using Performance.Application;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Exercises;
+using Performance.Application.History;
+using Performance.Application.Programs;
+using Performance.Application.Sessions;
+using Performance.Application.Sessions.Categories;
+using Performance.Application.Settings;
+using Performance.Application.Workouts;
+using Performance.Tests.Shared;
 
 namespace Performance.App.UnitTests.Setup;
 
@@ -9,22 +17,27 @@ namespace Performance.App.UnitTests.Setup;
 public static class TestApp
 {
     /// <summary>
-    /// Adds the application clients and the front store over <paramref name="repository"/>, and returns the
-    /// <see cref="WorkoutStateService"/> bridge on the same data so tests can still seed and read through it.
+    /// Adds the application clients and the front store over <paramref name="repository"/>, and returns those same
+    /// clients so tests can seed and read the data the components see.
     /// </summary>
-    public static WorkoutStateService Register(IServiceCollection services, IPerformanceDataRepository repository,
+    public static ApplicationClients Register(IServiceCollection services, IPerformanceDataRepository repository,
         ITrainingCatalog catalog, TimeProvider clock)
     {
         services.AddSingleton(repository);
         services.AddSingleton(catalog);
         services.AddSingleton(clock);
         services.AddApplicationFeatures();
-        // Registered after AddApplicationFeatures so the clients resolve this instance (last registration wins).
-        var store = new PerformanceStore(repository);
-        var state = new WorkoutStateService(store, catalog, clock);
-        services.AddSingleton<IPerformanceStore>(store);
-        services.AddSingleton(state);
+        // Registered after AddApplicationFeatures so the components resolve these instances (last registration wins).
+        var clients = new ApplicationClients(new PerformanceStore(repository), catalog, clock);
+        services.AddSingleton(clients.Store);
+        services.AddSingleton(clients.Categories);
+        services.AddSingleton(clients.Sessions);
+        services.AddSingleton(clients.Programs);
+        services.AddSingleton(clients.Settings);
+        services.AddSingleton(clients.Exercises);
+        services.AddSingleton(clients.History);
+        services.AddSingleton(clients.Workouts);
         services.AddPerformanceStore();
-        return state;
+        return clients;
     }
 }
