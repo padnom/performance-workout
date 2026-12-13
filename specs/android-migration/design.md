@@ -2,7 +2,7 @@
 
 Route: Brownfield. Preserve the current .NET layer boundaries and existing React application.
 
-- `legacy/web/app/page.tsx` is the archived reference for the catalog, variants, gym-specific history and explicit start.
+- `legacy/web/app/page.tsx` ([archived at 164650f](https://github.com/padnom/performance-workout/tree/164650f/legacy/web/app/page.tsx), removed from the tree) is the reference for the catalog, variants, gym-specific history and explicit start.
 - `Performance.Domain/Training.cs` retains stable IDs and local training records.
 - `Performance.Application/WorkoutStateService.cs` owns serialized persisted state transitions.
 - `Performance.Infrastructure/DefaultTrainingCatalog.cs` loads an embedded offline catalog.

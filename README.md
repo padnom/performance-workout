@@ -31,7 +31,7 @@ Le RIR, le poids cumulé soulevé et le temps cumulé en salle ne sont pas affic
 
 ```text
 dotnet/               application Android, tests et scripts de livraison
-legacy/web/           ancien site React conservé comme référence
+samples/sessions/     exemples de séances à importer dans l’application
 specs/android-migration/ décisions et preuves de migration
 .github/workflows/    vérification et fabrication de l’APK Android
 outputs/              APK et captures locaux, exclus de Git
@@ -63,4 +63,4 @@ L’APK de cette version se trouve dans `outputs/performance-android-1.12.0.apk`
 
 La CI vérifie les tests, les versions, un APK Release avec AOT/trimming et son lancement sur émulateur. Son APK de diagnostic utilise une clé jetable et ne met pas à jour l’installation existante. La distribution compatible nécessite les quatre secrets du certificat actuel dans l’environnement GitHub `android-release`, comme décrit dans le guide Android. Aucune clé privée ni APK n’est versionné.
 
-L’ancien site est [archivé sous legacy/web](legacy/web/README.md). Il sert de référence pour les comportements et le format des sauvegardes ; son pipeline n’est plus actif. Le déplacement des sources ne modifie pas le site déjà déployé.
+L’ancien site React a été retiré du dépôt ; ses sources restent consultables [dans l’historique Git](https://github.com/padnom/performance-workout/tree/164650f/legacy/web) (commit `164650f`). Il servait de référence pour les comportements et le format des sauvegardes, toujours pris en charge.
