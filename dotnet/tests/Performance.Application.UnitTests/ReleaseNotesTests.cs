@@ -50,13 +50,13 @@ public sealed class ReleaseNotesTests
     [Fact]
     public async Task MarkReleaseNotesSeen_PersistsInstalledVersion()
     {
-        var service = new WorkoutStateService(new Repository(), new EmptyCatalog(), TimeProvider.System);
-        await service.InitializeAsync();
+        var service = new TestApp(new Repository(), new EmptyCatalog(), TimeProvider.System);
+        await service.Store.InitializeAsync();
 
-        (await service.MarkReleaseNotesSeenAsync("1.5.1")).IsSuccess.ShouldBeTrue();
+        (await service.Settings.MarkReleaseNotesSeenAsync("1.5.1")).IsSuccess.ShouldBeTrue();
 
-        service.ReleaseNotesSeenVersion.ShouldBe("1.5.1");
-        service.IsInitialized.ShouldBeTrue();
+        service.Settings.ReleaseNotesSeenVersion.ShouldBe("1.5.1");
+        service.Store.IsInitialized.ShouldBeTrue();
     }
 
     private sealed class EmptyCatalog : ITrainingCatalog

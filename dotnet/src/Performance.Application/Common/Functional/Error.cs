@@ -3,7 +3,8 @@ namespace Performance.Application.Common.Functional;
 /// <summary>An expected failure, carried as a value. <see cref="Code"/> is stable: the UI translates it.</summary>
 public sealed record Error(string Code)
 {
-    /// <summary>A message already written for the user (for instance by a file codec), shown when the UI has no text for <see cref="Code"/>.</summary>
+    /// <summary>A message already written for the user (for instance by a file codec), shown when the UI has no text for <see cref="Code"/>.
+    /// It takes part in record equality, so compare <see cref="Code"/>, not the instance, to recognise a failure.</summary>
     public string? Detail { get; init; }
 
     public override string ToString() => Code;

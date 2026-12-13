@@ -3,10 +3,13 @@ using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 using Shouldly;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Sessions.Categories;
+using Performance.Application.Sessions.Categories.DeleteCategory;
+using Performance.Application.Sessions.Categories.ToggleCategory;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Sessions.Categories;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(SessionCategoriesClient))]
 public sealed class SessionCategoriesTests
 {
     private const string Setting = "training-session-categories";
@@ -16,8 +19,8 @@ public sealed class SessionCategoriesTests
     {
         var service = Create(new Repository());
 
-        service.SessionCategories.Select(category => category.Id).ShouldBe(["legs", "upper", "back", "chest-shoulders", "arms", "full-body"]);
-        service.SessionCategories[0].DisplayName.ShouldBe("Jambes");
+        service.Categories.Categories.Select(category => category.Id).ShouldBe(["legs", "upper", "back", "chest-shoulders", "arms", "full-body"]);
+        service.Categories.Categories[0].DisplayName.ShouldBe("Jambes");
     }
 
     [Fact]
@@ -26,17 +29,17 @@ public sealed class SessionCategoriesTests
         var repository = new Repository();
         var service = Create(repository);
 
-        (await service.ToggleSessionCategoryAsync("push-a", "back")).IsSuccess.ShouldBeTrue();
-        (await service.ToggleSessionCategoryAsync("push-a", "upper")).IsSuccess.ShouldBeTrue();
+        (await service.Categories.ToggleAsync(new ToggleCategoryRequest("push-a", "back"))).IsSuccess.ShouldBeTrue();
+        (await service.Categories.ToggleAsync(new ToggleCategoryRequest("push-a", "upper"))).IsSuccess.ShouldBeTrue();
 
-        service.GetSessionCategoryIds("push-a").ShouldBe(["upper", "back"]);
-        service.GetSessionCategoryIds("push-b").ShouldBeEmpty();
+        service.Categories.GetCategoryIds("push-a").ShouldBe(["upper", "back"]);
+        service.Categories.GetCategoryIds("push-b").ShouldBeEmpty();
         repository.Stored.Settings.ShouldContainKey(Setting);
         var reopened = Create(repository);
-        await reopened.InitializeAsync();
-        reopened.GetSessionCategoryIds("push-a").ShouldBe(["upper", "back"]);
-        (await reopened.ToggleSessionCategoryAsync("push-a", "upper")).IsSuccess.ShouldBeTrue();
-        reopened.GetSessionCategoryIds("push-a").ShouldBe(["back"]);
+        await reopened.Store.InitializeAsync();
+        reopened.Categories.GetCategoryIds("push-a").ShouldBe(["upper", "back"]);
+        (await reopened.Categories.ToggleAsync(new ToggleCategoryRequest("push-a", "upper"))).IsSuccess.ShouldBeTrue();
+        reopened.Categories.GetCategoryIds("push-a").ShouldBe(["back"]);
     }
 
     [Theory]
@@ -47,7 +50,7 @@ public sealed class SessionCategoriesTests
         var repository = new Repository();
         var service = Create(repository);
 
-        (await service.ToggleSessionCategoryAsync(session, category)).Error.ShouldBe(error);
+        (await service.Categories.ToggleAsync(new ToggleCategoryRequest(session, category))).ErrorCode().ShouldBe(error);
 
         repository.Writes.ShouldBe(0);
     }
@@ -57,11 +60,11 @@ public sealed class SessionCategoriesTests
     {
         var service = Create(new Repository());
 
-        (await service.CreateSessionCategoryAsync("  Upper + dos ", "push-a")).IsSuccess.ShouldBeTrue();
+        (await service.Categories.CreateAsync("  Upper + dos ", "push-a")).IsSuccess.ShouldBeTrue();
 
-        var created = service.SessionCategories[^1];
+        var created = service.Categories.Categories[^1];
         created.DisplayName.ShouldBe("Upper + dos");
-        service.GetSessionCategoryIds("push-a").ShouldBe([created.Id]);
+        service.Categories.GetCategoryIds("push-a").ShouldBe([created.Id]);
     }
 
     [Theory]
@@ -75,7 +78,7 @@ public sealed class SessionCategoriesTests
         var repository = new Repository();
         var service = Create(repository);
 
-        (await service.CreateSessionCategoryAsync(name)).Error.ShouldBe(error);
+        (await service.Categories.CreateAsync(name)).ErrorCode().ShouldBe(error);
 
         repository.Writes.ShouldBe(0);
     }
@@ -85,33 +88,33 @@ public sealed class SessionCategoriesTests
     {
         var service = Create(new Repository());
 
-        (await service.CreateSessionCategoryAsync(new string('a', WorkoutStateService.MaximumCategoryNameLength + 1))).Error.ShouldBe("InvalidCategoryName");
+        (await service.Categories.CreateAsync(new string('a', SessionCategoryRules.MaximumNameLength + 1))).ErrorCode().ShouldBe("InvalidCategoryName");
     }
 
     [Fact]
     public async Task RenameSessionCategoryAsync_ShouldKeepIdAndAssignments()
     {
         var service = Create(new Repository());
-        await service.ToggleSessionCategoryAsync("push-a", "legs");
+        await service.Categories.ToggleAsync(new ToggleCategoryRequest("push-a", "legs"));
 
-        (await service.RenameSessionCategoryAsync("legs", "Jambes & fessiers")).IsSuccess.ShouldBeTrue();
-        (await service.RenameSessionCategoryAsync("arms", "Dos")).Error.ShouldBe("CategoryExists");
+        (await service.Categories.RenameAsync("legs", "Jambes & fessiers")).IsSuccess.ShouldBeTrue();
+        (await service.Categories.RenameAsync("arms", "Dos")).ErrorCode().ShouldBe("CategoryExists");
 
-        service.SessionCategories[0].DisplayName.ShouldBe("Jambes & fessiers");
-        service.GetSessionCategoryIds("push-a").ShouldBe(["legs"]);
+        service.Categories.Categories[0].DisplayName.ShouldBe("Jambes & fessiers");
+        service.Categories.GetCategoryIds("push-a").ShouldBe(["legs"]);
     }
 
     [Fact]
     public async Task DeleteSessionCategoryAsync_ShouldRemoveItFromSessions()
     {
         var service = Create(new Repository());
-        await service.ToggleSessionCategoryAsync("push-a", "legs");
-        await service.ToggleSessionCategoryAsync("push-a", "arms");
+        await service.Categories.ToggleAsync(new ToggleCategoryRequest("push-a", "legs"));
+        await service.Categories.ToggleAsync(new ToggleCategoryRequest("push-a", "arms"));
 
-        (await service.DeleteSessionCategoryAsync("legs")).IsSuccess.ShouldBeTrue();
+        (await service.Categories.DeleteAsync(new DeleteCategoryRequest("legs"))).IsSuccess.ShouldBeTrue();
 
-        service.SessionCategories.ShouldNotContain(category => category.Id == "legs");
-        service.GetSessionCategoryIds("push-a").ShouldBe(["arms"]);
+        service.Categories.Categories.ShouldNotContain(category => category.Id == "legs");
+        service.Categories.GetCategoryIds("push-a").ShouldBe(["arms"]);
     }
 
     [Fact]
@@ -119,14 +122,14 @@ public sealed class SessionCategoriesTests
     {
         var repository = new Repository { Stored = new PerformanceData { Settings = new Dictionary<string, string> { [Setting] = "{not json" } } };
         var service = Create(repository);
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
-        service.SessionCategories.Count.ShouldBe(6);
+        service.Categories.Categories.Count.ShouldBe(6);
     }
 
     private static WorkoutExercise Plan() => new() { ExerciseId = "press", Sets = 4, RepTarget = "10", Rest = "1:30" };
     private static WorkoutSession Session(string id) => new() { Id = id, Name = "Push", Exercises = [Plan()] };
-    private static WorkoutStateService Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
 
     private sealed class Catalog : ITrainingCatalog
     {

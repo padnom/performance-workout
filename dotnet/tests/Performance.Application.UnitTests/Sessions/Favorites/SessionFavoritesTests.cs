@@ -3,10 +3,13 @@ using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 using Shouldly;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Sessions;
+using Performance.Application.Sessions.Favorites.FavoriteHistorySession;
+using Performance.Application.Sessions.Favorites.ToggleFavorite;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Sessions.Favorites;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(SessionsClient))]
 public sealed class SessionFavoritesTests
 {
     private const string Setting = "training-favorite-sessions";
@@ -18,16 +21,16 @@ public sealed class SessionFavoritesTests
         var repository = new Repository();
         var service = Create(repository);
 
-        (await service.ToggleSessionFavoriteAsync("push-a")).IsSuccess.ShouldBeTrue();
+        (await service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("push-a"))).IsSuccess.ShouldBeTrue();
 
-        service.IsSessionFavorite("push-a").ShouldBeTrue();
-        service.IsSessionFavorite("push-b").ShouldBeFalse();
+        service.Sessions.IsFavorite("push-a").ShouldBeTrue();
+        service.Sessions.IsFavorite("push-b").ShouldBeFalse();
         repository.Stored.Settings[Setting].ShouldBe("[\"push-a\"]");
         var reopened = Create(repository);
-        await reopened.InitializeAsync();
-        reopened.FavoriteSessionIds.ShouldBe(["push-a"]);
-        (await reopened.ToggleSessionFavoriteAsync("push-a")).IsSuccess.ShouldBeTrue();
-        reopened.FavoriteSessionIds.ShouldBeEmpty();
+        await reopened.Store.InitializeAsync();
+        reopened.Sessions.FavoriteSessionIds.ShouldBe(["push-a"]);
+        (await reopened.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("push-a"))).IsSuccess.ShouldBeTrue();
+        reopened.Sessions.FavoriteSessionIds.ShouldBeEmpty();
     }
 
     [Fact]
@@ -36,7 +39,7 @@ public sealed class SessionFavoritesTests
         var repository = new Repository();
         var service = Create(repository);
 
-        (await service.ToggleSessionFavoriteAsync("missing")).Error.ShouldBe("UnknownSession");
+        (await service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("missing"))).ErrorCode().ShouldBe("UnknownSession");
 
         repository.Writes.ShouldBe(0);
     }
@@ -47,12 +50,12 @@ public sealed class SessionFavoritesTests
         var repository = new Repository { Stored = new PerformanceData { Programs = [Mine(Session("custom-1"), Session("custom-2"))],
             Settings = new Dictionary<string, string> { [Setting] = "[\"custom-1\",\"custom-2\"]" } } };
         var service = Create(repository);
-        await service.InitializeAsync();
-        service.FavoriteSessionIds.Count.ShouldBe(2);
+        await service.Store.InitializeAsync();
+        service.Sessions.FavoriteSessionIds.Count.ShouldBe(2);
 
-        await service.ReplaceDataAsync(service.Data with { Programs = [Mine(Session("custom-2"))] });
+        await service.ReplaceDataAsync(service.Store.Data with { Programs = [Mine(Session("custom-2"))] });
 
-        service.FavoriteSessionIds.ShouldBe(["custom-2"]);
+        service.Sessions.FavoriteSessionIds.ShouldBe(["custom-2"]);
     }
 
     [Fact]
@@ -62,15 +65,15 @@ public sealed class SessionFavoritesTests
         var service = Create(repository);
         var session = Session("history-session-log-1");
 
-        (await service.FavoriteHistorySessionAsync(session)).IsSuccess.ShouldBeTrue();
-        (await service.FavoriteHistorySessionAsync(session)).IsSuccess.ShouldBeTrue();
+        (await service.Sessions.FavoriteHistorySessionAsync(new FavoriteHistorySessionRequest(session))).IsSuccess.ShouldBeTrue();
+        (await service.Sessions.FavoriteHistorySessionAsync(new FavoriteHistorySessionRequest(session))).IsSuccess.ShouldBeTrue();
 
-        var mine = service.Data.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId);
+        var mine = service.Store.Data.Programs.Single(program => program.Id == MySessions.ProgramId);
         mine.Sessions.Select(item => item.Id).ShouldBe(["history-session-log-1"]);
-        service.FavoriteSessionIds.ShouldBe(["history-session-log-1"]);
-        (await service.ToggleSessionFavoriteAsync("history-session-log-1")).IsSuccess.ShouldBeTrue();
-        service.FavoriteSessionIds.ShouldBeEmpty();
-        service.Data.Programs.Single(program => program.Id == WorkoutStateService.SessionsProgramId).Sessions.Count.ShouldBe(1);
+        service.Sessions.FavoriteSessionIds.ShouldBe(["history-session-log-1"]);
+        (await service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("history-session-log-1"))).IsSuccess.ShouldBeTrue();
+        service.Sessions.FavoriteSessionIds.ShouldBeEmpty();
+        service.Store.Data.Programs.Single(program => program.Id == MySessions.ProgramId).Sessions.Count.ShouldBe(1);
     }
 
     [Fact]
@@ -78,12 +81,12 @@ public sealed class SessionFavoritesTests
     {
         var repository = new Repository { Stored = new PerformanceData { Programs = [Mine(Session("custom-1"))] } };
         var service = Create(repository);
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
-        (await service.FavoriteHistorySessionAsync(Session("custom-1") with { Name = "Other" })).IsSuccess.ShouldBeTrue();
+        (await service.Sessions.FavoriteHistorySessionAsync(new FavoriteHistorySessionRequest(Session("custom-1") with { Name = "Other" }))).IsSuccess.ShouldBeTrue();
 
-        service.Data.Programs.Single().Sessions.Single().Name.ShouldBe("Push");
-        service.FavoriteSessionIds.ShouldBe(["custom-1"]);
+        service.Store.Data.Programs.Single().Sessions.Single().Name.ShouldBe("Push");
+        service.Sessions.FavoriteSessionIds.ShouldBe(["custom-1"]);
     }
 
     [Fact]
@@ -92,10 +95,10 @@ public sealed class SessionFavoritesTests
         var full = Mine(Enumerable.Range(0, 100).Select(index => Session($"custom-{index}")).ToArray());
         var repository = new Repository { Stored = new PerformanceData { Programs = [full] } };
         var service = Create(repository);
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
-        (await service.FavoriteHistorySessionAsync(Session("new"))).Error.ShouldBe("SessionsProgramFull");
-        (await service.FavoriteHistorySessionAsync(Session("new") with { Exercises = [] })).Error.ShouldBe("InvalidProgramSession");
+        (await service.Sessions.FavoriteHistorySessionAsync(new FavoriteHistorySessionRequest(Session("new")))).ErrorCode().ShouldBe("SessionsProgramFull");
+        (await service.Sessions.FavoriteHistorySessionAsync(new FavoriteHistorySessionRequest(Session("new") with { Exercises = [] }))).ErrorCode().ShouldBe("InvalidProgramSession");
 
         repository.Writes.ShouldBe(0);
     }
@@ -107,15 +110,15 @@ public sealed class SessionFavoritesTests
         var repository = new Repository { Stored = new PerformanceData { Programs = [custom], Settings = new Dictionary<string, string>
             { ["theme"] = "dark", [LegacySetting] = "[\"push\",\"custom-p\",\"stale\"]" } } };
         var service = Create(repository);
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
-        service.FavoriteSessionIds.OrderBy(id => id).ShouldBe(["c1", "c2", "push-a", "push-b"]);
+        service.Sessions.FavoriteSessionIds.OrderBy(id => id).ShouldBe(["c1", "c2", "push-a", "push-b"]);
         repository.Writes.ShouldBe(0);
-        (await service.ToggleSessionFavoriteAsync("c1")).IsSuccess.ShouldBeTrue();
+        (await service.Sessions.ToggleFavoriteAsync(new ToggleFavoriteRequest("c1"))).IsSuccess.ShouldBeTrue();
 
         repository.Stored.Settings.ContainsKey(LegacySetting).ShouldBeFalse();
         repository.Stored.Settings["theme"].ShouldBe("dark");
-        service.FavoriteSessionIds.OrderBy(id => id).ShouldBe(["c2", "push-a", "push-b"]);
+        service.Sessions.FavoriteSessionIds.OrderBy(id => id).ShouldBe(["c2", "push-a", "push-b"]);
     }
 
     [Fact]
@@ -124,9 +127,9 @@ public sealed class SessionFavoritesTests
         var repository = new Repository { Stored = new PerformanceData { Settings = new Dictionary<string, string>
             { [Setting] = "[]", [LegacySetting] = "[\"push\"]" } } };
         var service = Create(repository);
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
-        service.FavoriteSessionIds.ShouldBeEmpty();
+        service.Sessions.FavoriteSessionIds.ShouldBeEmpty();
     }
 
     [Fact]
@@ -135,10 +138,10 @@ public sealed class SessionFavoritesTests
         var service = Create(new Repository());
         var draft = new WorkoutProgram { Id = "d", Name = "Perso", Gym = "One Air", Sessions = [Session("a"), Session("b")] };
 
-        (await service.CreateProgramAsync(draft, favorite: true)).IsSuccess.ShouldBeTrue();
+        (await service.Programs.CreateAsync(draft, favorite: true)).IsSuccess.ShouldBeTrue();
 
-        service.FavoriteSessionIds.OrderBy(id => id).ShouldBe(service.Data.Programs.Single().Sessions.Select(session => session.Id).Order());
-        service.FavoriteSessionIds.Count.ShouldBe(2);
+        service.Sessions.FavoriteSessionIds.OrderBy(id => id).ShouldBe(service.Store.Data.Programs.Single().Sessions.Select(session => session.Id).Order());
+        service.Sessions.FavoriteSessionIds.Count.ShouldBe(2);
     }
 
     [Fact]
@@ -146,15 +149,15 @@ public sealed class SessionFavoritesTests
     {
         var service = Create(new Repository());
 
-        service.CanFavoriteSession("push-a").ShouldBeTrue();
-        service.CanFavoriteSession("push").ShouldBeFalse();
-        service.CanFavoriteSession("missing").ShouldBeFalse();
+        service.Sessions.CanFavorite("push-a").ShouldBeTrue();
+        service.Sessions.CanFavorite("push").ShouldBeFalse();
+        service.Sessions.CanFavorite("missing").ShouldBeFalse();
     }
 
     private static WorkoutExercise Plan() => new() { ExerciseId = "press", Sets = 4, RepTarget = "10", Rest = "1:30" };
     private static WorkoutSession Session(string id) => new() { Id = id, Name = "Push", Exercises = [Plan()] };
-    private static WorkoutProgram Mine(params WorkoutSession[] sessions) => new() { Id = WorkoutStateService.SessionsProgramId, Name = "Mes séances", Gym = "Toutes", Sessions = sessions };
-    private static WorkoutStateService Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static WorkoutProgram Mine(params WorkoutSession[] sessions) => new() { Id = MySessions.ProgramId, Name = "Mes séances", Gym = "Toutes", Sessions = sessions };
+    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
 
     private sealed class Catalog : ITrainingCatalog
     {

@@ -6,10 +6,11 @@ using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Application.Common.Persistence;
+using Performance.Application.History;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.History;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(HistoryClient))]
 public sealed class WorkoutHistoryIndexTests
 {
     [Fact]
@@ -21,15 +22,15 @@ public sealed class WorkoutHistoryIndexTests
             Exercises = [new Exercise { Id = "legacy", Name = "PRÉSS" }],
             History = [Log("legacy", "One Air", 1, "40"), Log("press", "Basic-Fit", 4, "80"), Log("press", null, 3, "50")]
         });
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
         // Act
-        var history = service.GetExerciseHistory("press", "One Air");
+        var history = service.History.GetExerciseHistory("press", "One Air");
 
         // Assert
         history.Select(entry => entry.Performance.Sets[0].Weight).ShouldBe(["50", "40"]);
-        service.GetPreviousSets("press", "One Air")[0].Weight.ShouldBe("50");
-        service.GetExerciseRecord("press", "One Air").ShouldBe(50);
+        service.History.GetPreviousSets("press", "One Air")[0].Weight.ShouldBe("50");
+        service.History.GetExerciseRecord("press", "One Air").ShouldBe(50);
     }
 
     [Fact]
@@ -37,14 +38,14 @@ public sealed class WorkoutHistoryIndexTests
     {
         // Arrange
         var service = Create(new PerformanceData { History = [Log("press", "One Air", 1, "50")] });
-        await service.StartAsync(new WorkoutSession { Id = "upper", Name = "Upper", Exercises = [new WorkoutExercise { ExerciseId = "press" }] }, "One Air");
-        var history = service.GetExerciseHistory("press", "One Air");
+        await service.Workouts.StartAsync(new WorkoutSession { Id = "upper", Name = "Upper", Exercises = [new WorkoutExercise { ExerciseId = "press" }] }, "One Air");
+        var history = service.History.GetExerciseHistory("press", "One Air");
 
         // Act
-        await service.UpdateSetValueAsync("press", 0, TrainingSetField.Reps, "12");
+        await service.Workouts.UpdateSetValueAsync("press", 0, TrainingSetField.Reps, "12");
 
         // Assert
-        service.GetExerciseHistory("press", "One Air").ShouldBeSameAs(history);
+        service.History.GetExerciseHistory("press", "One Air").ShouldBeSameAs(history);
     }
 
     [Fact]
@@ -52,17 +53,17 @@ public sealed class WorkoutHistoryIndexTests
     {
         // Arrange
         var service = Create(new PerformanceData());
-        await service.StartAsync(new WorkoutSession { Id = "upper", Name = "Upper", Exercises = [new WorkoutExercise { ExerciseId = "press" }] }, "One Air");
-        var history = service.GetExerciseHistory("press", "One Air");
+        await service.Workouts.StartAsync(new WorkoutSession { Id = "upper", Name = "Upper", Exercises = [new WorkoutExercise { ExerciseId = "press" }] }, "One Air");
+        var history = service.History.GetExerciseHistory("press", "One Air");
         history.ShouldBeEmpty();
-        await service.UpdateSetAsync("press", 0, new TrainingSet { Weight = "30", Reps = "8" });
+        await service.Workouts.UpdateSetAsync("press", 0, new TrainingSet { Weight = "30", Reps = "8" });
 
         // Act
-        await service.FinishAsync();
+        await service.Workouts.FinishAsync();
 
         // Assert
-        service.GetExerciseHistory("press", "One Air").ShouldHaveSingleItem().Performance.Sets[0].Weight.ShouldBe("30");
-        service.GetExerciseHistory("press", "One Air").ShouldNotBeSameAs(history);
+        service.History.GetExerciseHistory("press", "One Air").ShouldHaveSingleItem().Performance.Sets[0].Weight.ShouldBe("30");
+        service.History.GetExerciseHistory("press", "One Air").ShouldNotBeSameAs(history);
     }
 
     [Fact]
@@ -70,15 +71,15 @@ public sealed class WorkoutHistoryIndexTests
     {
         // Arrange
         var service = Create(new PerformanceData { History = [Log("press", "One Air", 1, "50")] });
-        await service.InitializeAsync();
-        var history = service.GetExerciseHistory("press", "One Air");
+        await service.Store.InitializeAsync();
+        var history = service.History.GetExerciseHistory("press", "One Air");
 
         // Act
         await service.ReplaceDataAsync(new PerformanceData { History = [Log("press", "One Air", 2, "60")] });
 
         // Assert
-        service.GetPreviousSets("press", "One Air")[0].Weight.ShouldBe("60");
-        service.GetExerciseHistory("press", "One Air").ShouldNotBeSameAs(history);
+        service.History.GetPreviousSets("press", "One Air")[0].Weight.ShouldBe("60");
+        service.History.GetExerciseHistory("press", "One Air").ShouldNotBeSameAs(history);
     }
 
     [Fact]
@@ -86,10 +87,10 @@ public sealed class WorkoutHistoryIndexTests
     {
         // Arrange
         var service = Create(new PerformanceData { History = [Log("press", "One Air", 1, "50"), Log("press", "Basic-Fit", 2, "60")] });
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
         // Act
-        var history = service.GetExerciseHistory("press");
+        var history = service.History.GetExerciseHistory("press");
 
         // Assert
         history.Select(entry => entry.Performance.Gym).ShouldBe(["Basic-Fit", "One Air"]);
@@ -100,10 +101,10 @@ public sealed class WorkoutHistoryIndexTests
     {
         // Arrange
         var service = Create(new PerformanceData { History = [Log("press", "One Air", 1, "45,5"), Log("press", "One Air", 2, "bad")] });
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
         // Act
-        var record = service.GetExerciseRecord("press", "One Air");
+        var record = service.History.GetExerciseRecord("press", "One Air");
 
         // Assert
         record.ShouldBe(45.5m);
@@ -114,10 +115,10 @@ public sealed class WorkoutHistoryIndexTests
     {
         // Arrange
         var service = Create(new PerformanceData());
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
         // Act
-        var record = service.GetExerciseRecord("press", "One Air");
+        var record = service.History.GetExerciseRecord("press", "One Air");
 
         // Assert
         record.ShouldBeNull();
@@ -128,7 +129,7 @@ public sealed class WorkoutHistoryIndexTests
         Id = $"history-{day}", SessionId = "upper", Date = new DateTimeOffset(2026, 10, day, 12, 0, 0, TimeSpan.Zero),
         Exercises = [new ExercisePerformance { ExerciseId = exerciseId, Gym = gym, Sets = [new TrainingSet { Weight = weight, Reps = "8" }] }]
     };
-    private static WorkoutStateService Create(PerformanceData data) => new(new Repository(data), new Catalog(), new FakeTimeProvider());
+    private static TestApp Create(PerformanceData data) => new(new Repository(data), new Catalog(), new FakeTimeProvider());
     private sealed class Catalog : ITrainingCatalog
     {
         public IReadOnlyList<Exercise> Exercises => [new Exercise { Id = "press", Name = "Press" }];

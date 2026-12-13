@@ -6,10 +6,12 @@ using Performance.Domain.Programs;
 using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Exercises.SaveExercise;
+using Performance.Application.Exercises;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Exercises;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(ExercisesClient))]
 public sealed class WorkoutCatalogCacheTests
 {
     [Fact]
@@ -17,15 +19,15 @@ public sealed class WorkoutCatalogCacheTests
     {
         // Arrange
         var service = CreateService();
-        service.AllExercises.ShouldHaveSingleItem().Name.ShouldBe("Press");
-        service.Exercises.ShouldHaveSingleItem().Name.ShouldBe("Press");
+        service.Exercises.All.ShouldHaveSingleItem().Name.ShouldBe("Press");
+        service.Exercises.Visible.ShouldHaveSingleItem().Name.ShouldBe("Press");
 
         // Act
-        await service.SaveExerciseAsync(new Exercise { Id = "press", Name = "Personal press", Sets = 3 });
+        await service.Exercises.SaveAsync(new SaveExerciseRequest(new Exercise { Id = "press", Name = "Personal press", Sets = 3 }));
 
         // Assert
-        service.AllExercises.ShouldHaveSingleItem().Name.ShouldBe("Personal press");
-        service.Exercises.ShouldHaveSingleItem().Sets.ShouldBe(3);
+        service.Exercises.All.ShouldHaveSingleItem().Name.ShouldBe("Personal press");
+        service.Exercises.Visible.ShouldHaveSingleItem().Sets.ShouldBe(3);
     }
 
     [Fact]
@@ -33,14 +35,14 @@ public sealed class WorkoutCatalogCacheTests
     {
         // Arrange
         var service = CreateService();
-        service.Exercises.ShouldHaveSingleItem();
+        service.Exercises.Visible.ShouldHaveSingleItem();
 
         // Act
         await service.ReplaceDataAsync(new PerformanceData { HiddenExerciseIds = ["press"] });
 
         // Assert
-        service.Exercises.ShouldBeEmpty();
-        service.AllExercises.ShouldHaveSingleItem().Id.ShouldBe("press");
+        service.Exercises.Visible.ShouldBeEmpty();
+        service.Exercises.All.ShouldHaveSingleItem().Id.ShouldBe("press");
     }
 
     [Fact]
@@ -48,7 +50,7 @@ public sealed class WorkoutCatalogCacheTests
     {
         // Arrange
         var service = CreateService();
-        service.Programs.ShouldHaveSingleItem().Name.ShouldBe("Upper");
+        service.Programs.Programs.ShouldHaveSingleItem().Name.ShouldBe("Upper");
 
         // Act
         await service.ReplaceDataAsync(new PerformanceData
@@ -57,8 +59,8 @@ public sealed class WorkoutCatalogCacheTests
         });
 
         // Assert
-        service.Programs.Count.ShouldBe(2);
-        service.Programs.Single(program => program.Id == "upper").Name.ShouldBe("Custom upper");
+        service.Programs.Programs.Count.ShouldBe(2);
+        service.Programs.Programs.Single(program => program.Id == "upper").Name.ShouldBe("Custom upper");
     }
 
     [Fact]
@@ -66,8 +68,8 @@ public sealed class WorkoutCatalogCacheTests
     {
         // Arrange
         var service = CreateService();
-        service.AllExercises.ShouldHaveSingleItem();
-        service.Exercises.ShouldHaveSingleItem();
+        service.Exercises.All.ShouldHaveSingleItem();
+        service.Exercises.Visible.ShouldHaveSingleItem();
 
         // Act
         await service.ReplaceDataAsync(new PerformanceData
@@ -76,8 +78,8 @@ public sealed class WorkoutCatalogCacheTests
         });
 
         // Assert
-        service.AllExercises.Count.ShouldBe(2);
-        service.Exercises.Single(exercise => exercise.Id == "press").Name.ShouldBe("Imported press");
+        service.Exercises.All.Count.ShouldBe(2);
+        service.Exercises.Visible.Single(exercise => exercise.Id == "press").Name.ShouldBe("Imported press");
     }
 
     [Fact]
@@ -95,19 +97,19 @@ public sealed class WorkoutCatalogCacheTests
                 Exercises = [new ExercisePerformance { ExerciseId = "legacy-press", Gym = "One Air", Sets = [new TrainingSet { Weight = "50", Reps = "8" }] }]
             }]
         });
-        await service.StartAsync(session, "One Air");
-        service.GetSets("press")[0].Weight.ShouldBe("50");
-        await service.CancelAsync();
+        await service.Workouts.StartAsync(session, "One Air");
+        service.Workouts.GetSets("press")[0].Weight.ShouldBe("50");
+        await service.Workouts.CancelAsync();
 
         // Act
-        await service.SaveExerciseAsync(new Exercise { Id = "press", Name = "Different movement" });
-        await service.StartAsync(session, "One Air");
+        await service.Exercises.SaveAsync(new SaveExerciseRequest(new Exercise { Id = "press", Name = "Different movement" }));
+        await service.Workouts.StartAsync(session, "One Air");
 
         // Assert
-        service.GetSets("press")[0].Weight.ShouldBe("");
+        service.Workouts.GetSets("press")[0].Weight.ShouldBe("");
     }
 
-    private static WorkoutStateService CreateService() => new(new FakeRepository(), new FakeCatalog(), new FakeTimeProvider());
+    private static TestApp CreateService() => new(new FakeRepository(), new FakeCatalog(), new FakeTimeProvider());
 
     private sealed class FakeCatalog : ITrainingCatalog
     {

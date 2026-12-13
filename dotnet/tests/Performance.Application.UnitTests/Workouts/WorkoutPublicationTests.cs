@@ -4,10 +4,11 @@ using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 using Shouldly;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Workouts;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Workouts;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(WorkoutsClient))]
 public sealed class WorkoutPublicationTests
 {
     [Fact]
@@ -16,18 +17,18 @@ public sealed class WorkoutPublicationTests
         // Arrange
         var repository = new Repository();
         var service = Create(repository);
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
         PerformanceData? observed = null;
-        service.DataChanged += _ => throw new InvalidOperationException("Observer failed");
-        service.DataChanged += data => observed = data;
+        service.Store.DataChanged += _ => throw new InvalidOperationException("Observer failed");
+        service.Store.DataChanged += data => observed = data;
 
         // Act
-        var result = await service.SetGymAsync("Basic-Fit");
+        var result = await service.Settings.SetGymAsync("Basic-Fit");
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         observed.ShouldBeSameAs(repository.Stored);
-        observed.ShouldBeSameAs(service.Data);
+        observed.ShouldBeSameAs(service.Store.Data);
     }
 
     [Fact]
@@ -37,11 +38,11 @@ public sealed class WorkoutPublicationTests
         var repository = new Repository();
         var service = Create(repository);
         var notifications = 0;
-        service.DataChanged += _ => notifications++;
+        service.Store.DataChanged += _ => notifications++;
 
         // Act
-        await service.InitializeAsync();
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
+        await service.Store.InitializeAsync();
 
         // Assert
         notifications.ShouldBe(1);
@@ -53,17 +54,17 @@ public sealed class WorkoutPublicationTests
         // Arrange
         var repository = new Repository();
         var service = Create(repository);
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
         PerformanceData? observed = null;
-        service.DataChanged += data => observed = data;
+        service.Store.DataChanged += data => observed = data;
         repository.Stored = new PerformanceData { Settings = new Dictionary<string, string> { ["training-rest-notifications-enabled"] = "True" } };
 
         // Act
-        await service.ReloadAsync();
+        await service.Store.ReloadAsync();
 
         // Assert
         observed.ShouldBeSameAs(repository.Stored);
-        service.RestNotificationsEnabled.ShouldBeTrue();
+        service.Settings.RestNotificationsEnabled.ShouldBeTrue();
     }
 
     [Theory]
@@ -78,10 +79,10 @@ public sealed class WorkoutPublicationTests
         var service = Create(new Repository { Stored = new PerformanceData { Settings = settings } });
 
         // Act
-        await service.InitializeAsync();
+        await service.Store.InitializeAsync();
 
         // Assert
-        service.RestNotificationsEnabled.ShouldBeFalse();
+        service.Settings.RestNotificationsEnabled.ShouldBeFalse();
     }
 
     [Fact]
@@ -90,16 +91,16 @@ public sealed class WorkoutPublicationTests
         // Arrange
         var repository = new Repository();
         var service = Create(repository);
-        await service.SetRestNotificationsEnabledAsync(true);
+        await service.Settings.SetRestNotificationsAsync(true);
         var reopened = Create(repository);
-        await reopened.InitializeAsync();
-        reopened.RestNotificationsEnabled.ShouldBeTrue();
+        await reopened.Store.InitializeAsync();
+        reopened.Settings.RestNotificationsEnabled.ShouldBeTrue();
 
         // Act
-        await reopened.SetRestNotificationsEnabledAsync(false);
+        await reopened.Settings.SetRestNotificationsAsync(false);
 
         // Assert
-        reopened.RestNotificationsEnabled.ShouldBeFalse();
+        reopened.Settings.RestNotificationsEnabled.ShouldBeFalse();
         repository.Stored.Settings["training-rest-notifications-enabled"].ShouldBe("False");
     }
 
@@ -109,15 +110,15 @@ public sealed class WorkoutPublicationTests
         // Arrange
         var repository = new Repository();
         var service = Create(repository);
-        await service.SetRestNotificationsEnabledAsync(true);
+        await service.Settings.SetRestNotificationsAsync(true);
         repository.FailWrites = true;
 
         // Act
-        var result = await service.SetRestNotificationsEnabledAsync(false);
+        var result = await service.Settings.SetRestNotificationsAsync(false);
 
         // Assert
-        result.Error.ShouldBe("PersistenceFailed");
-        service.RestNotificationsEnabled.ShouldBeTrue();
+        result.ErrorCode().ShouldBe("PersistenceFailed");
+        service.Settings.RestNotificationsEnabled.ShouldBeTrue();
     }
 
     [Fact]
@@ -126,17 +127,17 @@ public sealed class WorkoutPublicationTests
         // Arrange
         var clock = new FakeTimeProvider();
         var service = Create(new Repository(), clock);
-        await service.StartAsync(Session, "One Air");
-        await service.StartRestAsync("press");
-        var deadline = service.Data.ActiveWorkout!.RestEnd!.Value;
-        await service.StopRestAsync();
+        await service.Workouts.StartAsync(Session, "One Air");
+        await service.Workouts.StartRestAsync("press");
+        var deadline = service.Store.Data.ActiveWorkout!.RestEnd!.Value;
+        await service.Workouts.StopRestAsync();
         clock.Advance(TimeSpan.FromMinutes(5));
 
         // Act
-        var result = await service.CompleteRestAsync(deadline);
+        var result = await service.Workouts.CompleteRestAsync(deadline);
 
         // Assert
-        result.Error.ShouldBe("StaleRest");
+        result.ErrorCode().ShouldBe("StaleRest");
     }
 
     [Fact]
@@ -145,18 +146,18 @@ public sealed class WorkoutPublicationTests
         // Arrange
         var clock = new FakeTimeProvider();
         var service = Create(new Repository(), clock);
-        await service.StartAsync(Session, "One Air");
-        await service.StartRestAsync("press");
-        var deadline = service.Data.ActiveWorkout!.RestEnd!.Value;
-        await service.ExtendRestAsync();
+        await service.Workouts.StartAsync(Session, "One Air");
+        await service.Workouts.StartRestAsync("press");
+        var deadline = service.Store.Data.ActiveWorkout!.RestEnd!.Value;
+        await service.Workouts.ExtendRestAsync();
         clock.Advance(TimeSpan.FromMinutes(5));
 
         // Act
-        var result = await service.CompleteRestAsync(deadline);
+        var result = await service.Workouts.CompleteRestAsync(deadline);
 
         // Assert
-        result.Error.ShouldBe("StaleRest");
-        service.Data.ActiveWorkout.RestEnd.ShouldBe(deadline.AddSeconds(30));
+        result.ErrorCode().ShouldBe("StaleRest");
+        service.Store.Data.ActiveWorkout.RestEnd.ShouldBe(deadline.AddSeconds(30));
     }
 
     [Fact]
@@ -164,14 +165,14 @@ public sealed class WorkoutPublicationTests
     {
         // Arrange
         var service = Create(new Repository());
-        await service.StartAsync(Session, "One Air");
-        await service.StartRestAsync("press");
+        await service.Workouts.StartAsync(Session, "One Air");
+        await service.Workouts.StartRestAsync("press");
 
         // Act
-        var result = await service.CompleteRestAsync(service.Data.ActiveWorkout!.RestEnd!.Value);
+        var result = await service.Workouts.CompleteRestAsync(service.Store.Data.ActiveWorkout!.RestEnd!.Value);
 
         // Assert
-        result.Error.ShouldBe("StaleRest");
+        result.ErrorCode().ShouldBe("StaleRest");
     }
 
     [Fact]
@@ -181,23 +182,23 @@ public sealed class WorkoutPublicationTests
         var clock = new FakeTimeProvider();
         var repository = new Repository();
         var service = Create(repository, clock);
-        await service.StartAsync(Session, "One Air");
-        await service.StartRestAsync("press");
-        var deadline = service.Data.ActiveWorkout!.RestEnd!.Value;
+        await service.Workouts.StartAsync(Session, "One Air");
+        await service.Workouts.StartRestAsync("press");
+        var deadline = service.Store.Data.ActiveWorkout!.RestEnd!.Value;
         clock.Advance(TimeSpan.FromMinutes(5));
 
         // Act
-        var results = await Task.WhenAll(service.CompleteRestAsync(deadline), service.CompleteRestAsync(deadline));
+        var results = await Task.WhenAll(service.Workouts.CompleteRestAsync(deadline), service.Workouts.CompleteRestAsync(deadline));
 
         // Assert
         results.Count(result => result.IsSuccess).ShouldBe(1);
-        results.Count(result => result.Error == "StaleRest").ShouldBe(1);
+        results.Count(result => result.ErrorCode() == "StaleRest").ShouldBe(1);
         repository.Writes.ShouldBe(3);
-        service.Data.ActiveWorkout.RestEnd.ShouldBeNull();
+        service.Store.Data.ActiveWorkout.RestEnd.ShouldBeNull();
     }
 
     private static readonly WorkoutSession Session = new() { Id = "upper", Name = "Upper", Exercises = [new WorkoutExercise { ExerciseId = "press" }] };
-    private static WorkoutStateService Create(Repository repository, FakeTimeProvider? clock = null) => new(repository, new Catalog(), clock ?? new FakeTimeProvider());
+    private static TestApp Create(Repository repository, FakeTimeProvider? clock = null) => new(repository, new Catalog(), clock ?? new FakeTimeProvider());
     private sealed class Catalog : ITrainingCatalog
     {
         public IReadOnlyList<Exercise> Exercises => [new Exercise { Id = "press", Name = "Press" }];
