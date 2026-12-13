@@ -1,14 +1,14 @@
-@implements IDisposable
-@using Performance.Application
+@using Performance.App.Features.Home.State
+@using Performance.App.Shared.Store
+@using Performance.Application.Sessions.Categories
 @using Performance.Domain.Programs
-@using Performance.Application.Sessions.Sharing
-@inject WorkoutStateService State
+@inherits StoreComponent
 @inject NavigationManager Navigation
 @inject IServiceProvider Services
 
-@if (_pending is { } session)
+@if (Start.Pending is { } session && Start.View is { } view)
 {
-    var selectedSession = State.ResolveSessionForGym(session, _gym);
+    var selectedSession = view.Resolved;
     <div class="modal-backdrop"><section class="panel confirm-dialog @(_preview ? "start-preview" : "")" role="dialog" aria-modal="true" aria-labelledby="start-title">
         <div class="card-heading">
             <h2 id="start-title">@(_preview ? session.Name : T("SessionStart.Title"))</h2>
@@ -16,18 +16,18 @@
         </div>
         <p class="muted">@(_preview ? session.Focus : T("SessionStart.Hint", session.Name))</p>
         @{
-            var canFavorite = _preview && State.CanFavoriteSession(session.Id);
-            var canRename = _preview && State.CanRenameSession(session.Id) && !_renaming;
+            var canFavorite = _preview && view.CanFavorite;
+            var canRename = _preview && view.CanRename && !_renaming;
             var canShare = session.Id != "free";
         }
         @if (canFavorite || canRename || canShare)
         {
-            var favorite = canFavorite && State.IsSessionFavorite(session.Id);
+            var favorite = canFavorite && view.IsFavorite;
             var favoriteLabel = favorite ? T("Favorite.Remove", session.Name) : T("Favorite.Add", session.Name);
             <div class="icon-toolbar">
                 @if (canFavorite)
                 {
-                    <div class="icon-tool"><button type="button" class="icon-button session-favorite @(favorite ? "is-on" : "")" aria-pressed="@(favorite ? "true" : "false")" aria-label="@favoriteLabel" title="@favoriteLabel" disabled="@_busy" @onclick="() => ToggleFavoriteAsync(session)"><Icon Name="@(favorite ? "star-filled" : "star")" /></button><span aria-hidden="true">@T("Toolbar.Favorite")</span></div>
+                    <div class="icon-tool"><button type="button" class="icon-button session-favorite @(favorite ? "is-on" : "")" aria-pressed="@(favorite ? "true" : "false")" aria-label="@favoriteLabel" title="@favoriteLabel" disabled="@_busy" @onclick="() => Run(new SessionStartFavoriteToggled())"><Icon Name="@(favorite ? "star-filled" : "star")" /></button><span aria-hidden="true">@T("Toolbar.Favorite")</span></div>
                 }
                 @if (canRename)
                 {
@@ -35,37 +35,37 @@
                 }
                 @if (canShare)
                 {
-                    <div class="icon-tool"><button type="button" class="icon-button export-pending-session" aria-label="@T("SessionStart.Export")" title="@T("SessionStart.Export")" disabled="@_busy" @onclick="() => ShareAsync(selectedSession, Sharer.ShareFileAsync)"><Icon Name="export" /></button><span aria-hidden="true">@T("Toolbar.Export")</span></div>
-                    <div class="icon-tool"><button type="button" class="icon-button share-pending-session-text" aria-label="@T("SessionStart.ShareText")" title="@T("SessionStart.ShareText")" disabled="@_busy" @onclick="() => ShareAsync(selectedSession, Sharer.ShareTextAsync)"><Icon Name="text" /></button><span aria-hidden="true">@T("Toolbar.Text")</span></div>
+                    <div class="icon-tool"><button type="button" class="icon-button export-pending-session" aria-label="@T("SessionStart.Export")" title="@T("SessionStart.Export")" disabled="@_busy" @onclick="() => Run(new SessionStartShared(AsText: false))"><Icon Name="export" /></button><span aria-hidden="true">@T("Toolbar.Export")</span></div>
+                    <div class="icon-tool"><button type="button" class="icon-button share-pending-session-text" aria-label="@T("SessionStart.ShareText")" title="@T("SessionStart.ShareText")" disabled="@_busy" @onclick="() => Run(new SessionStartShared(AsText: true))"><Icon Name="text" /></button><span aria-hidden="true">@T("Toolbar.Text")</span></div>
                 }
             </div>
         }
-        @if (_preview && _renaming && State.CanRenameSession(session.Id))
+        @if (_preview && _renaming && view.CanRename)
         {
             <div class="rename-session">
-                <label class="field">@T("SessionStart.RenameLabel")<input class="rename-session-input" maxlength="160" @bind="_newName" @bind:event="oninput" @ref="_nameInput" disabled="@_busy" @onkeydown="RenameKeyAsync" /></label>
+                <label class="field">@T("SessionStart.RenameLabel")<input class="rename-session-input" maxlength="160" @bind="_newName" @bind:event="oninput" @ref="_nameInput" disabled="@_busy" @onkeydown="RenameKey" /></label>
                 <div class="settings-actions">
-                    <button class="primary-button rename-session-save" disabled="@_busy" @onclick="SaveRenameAsync">@T("SessionStart.Save")</button>
+                    <button class="primary-button rename-session-save" disabled="@_busy" @onclick="SaveRename">@T("SessionStart.Save")</button>
                     <button class="secondary-button rename-session-cancel" disabled="@_busy" @onclick="CancelRename">@T("SessionStart.Cancel")</button>
                 </div>
             </div>
         }
         @if (canFavorite)
         {
-            var assigned = State.GetSessionCategoryIds(session.Id);
+            var assigned = view.AssignedCategories;
             <div class="session-categories" role="group" aria-label="@T("Categories.OfSession", session.Name)">
                 <span class="session-categories-label">@T("Categories.Label")</span>
                 <div class="category-chips">
-                    @foreach (var category in State.SessionCategories)
+                    @foreach (var category in view.Categories)
                     {
                         var on = assigned.Contains(category.Id);
-                        <button type="button" class="category-chip @(on ? "is-on" : "")" data-category="@category.Id" aria-pressed="@(on ? "true" : "false")" disabled="@_busy" @onclick="() => ToggleCategoryAsync(session, category.Id)">@category.DisplayName</button>
+                        <button type="button" class="category-chip @(on ? "is-on" : "")" data-category="@category.Id" aria-pressed="@(on ? "true" : "false")" disabled="@_busy" @onclick="() => Run(new SessionStartCategoryToggled(category.Id))">@category.DisplayName</button>
                     }
                     @if (_addingCategory)
                     {
-                        <input class="category-chip-input" maxlength="@WorkoutStateService.MaximumCategoryNameLength" placeholder="@T("Categories.NewPlaceholder")" aria-label="@T("Categories.NewLabel")"
-                            @bind="_newCategory" @bind:event="oninput" @ref="_categoryInput" disabled="@_busy" @onkeydown="args => CategoryKeyAsync(args, session)" />
-                        <button type="button" class="icon-button is-go category-chip-save" aria-label="@T("Categories.Add")" title="@T("Categories.Add")" disabled="@(_busy || _newCategory.Trim().Length == 0)" @onclick="() => AddCategoryAsync(session)"><Icon Name="check" /></button>
+                        <input class="category-chip-input" maxlength="@SessionCategoryRules.MaximumNameLength" placeholder="@T("Categories.NewPlaceholder")" aria-label="@T("Categories.NewLabel")"
+                            @bind="_newCategory" @bind:event="oninput" @ref="_categoryInput" disabled="@_busy" @onkeydown="CategoryKey" />
+                        <button type="button" class="icon-button is-go category-chip-save" aria-label="@T("Categories.Add")" title="@T("Categories.Add")" disabled="@(_busy || _newCategory.Trim().Length == 0)" @onclick="AddCategory"><Icon Name="check" /></button>
                     }
                     else
                     {
@@ -74,16 +74,16 @@
                 </div>
             </div>
         }
-        <label class="field gym-field">@T("SessionStart.GymField")<select @bind="_gym" disabled="@_busy">@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
+        <label class="field gym-field">@T("SessionStart.GymField")<select value="@Start.Gym" disabled="@_busy" @onchange="ChangeGym">@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
         @if (_preview)
         {
             <ol>@foreach (var plan in selectedSession.Exercises)
-            { <li>@(State.AllExercises.FirstOrDefault(item => item.Id == plan.ExerciseId)?.Name ?? plan.ExerciseId)<span class="muted">@T("SessionStart.PlanLine", plan.Sets ?? 4, plan.RepTarget, plan.Rest)</span></li> }</ol>
+            { <li>@(view.ExerciseNames.TryGetValue(plan.ExerciseId, out var exerciseName) ? exerciseName : plan.ExerciseId)<span class="muted">@T("SessionStart.PlanLine", plan.Sets ?? 4, plan.RepTarget, plan.Rest)</span></li> }</ol>
             @if (selectedSession.OptionalExercises is { Count: > 0 } optionalExercises) { <p class="muted">@T("SessionStart.OptionalNote", optionalExercises.Count)</p> }
         }
-        @if (_message.Length > 0) { <p class="notice" role="alert">@_message</p> }
+        @if (Start.Message.Length > 0) { <p class="notice" role="alert">@Start.Message</p> }
         <div class="settings-actions">
-            <button class="primary-button" disabled="@_busy" @onclick="ConfirmAsync">@(_preview ? T("SessionStart.StartThis") : T("SessionStart.Confirm"))</button>
+            <button class="primary-button" disabled="@_busy" @onclick="Confirm">@(_preview ? T("SessionStart.StartThis") : T("SessionStart.Confirm"))</button>
         </div>
     </section></div>
 }
@@ -91,106 +91,82 @@
 @code {
     [Parameter] public EventCallback Renamed { get; set; }
     [Parameter] public EventCallback FavoriteChanged { get; set; }
-    private WorkoutSession? _pending;
-    private bool _preview;
-    private bool _busy;
-    private string _gym = "One Air";
-    private string _message = "";
+    private IState<SessionStartState> _state = default!;
+    private SessionStartState Start => _state.Value;
+    private bool _preview => Start.Preview;
+    private bool _busy => Start.IsBusy;
     private bool _renaming;
     private string _newName = "";
     private ElementReference _nameInput;
     private bool _focusName;
+    private bool _addingCategory;
+    private string _newCategory = "";
+    private ElementReference _categoryInput;
+    private bool _focusCategory;
+    // Commands sent by this dialog, with what to do once they end (the state is shared with other pages' dialogs).
+    private readonly Dictionary<Guid, bool> _mine = [];
     private IDisposable? _backRegistration;
     protected override void OnInitialized()
     {
+        _state = Use<SessionStartState>();
+        // A dialog left open on another page does not follow the user here.
+        Dispatch(new SessionStartClosed());
         if (Services.GetService(typeof(AppNavigationService)) is AppNavigationService navigation)
             _backRegistration = navigation.RegisterBackHandler(HandleBackAsync, 10);
     }
     public void Select(WorkoutSession session, bool confirmOnly = false, bool preferPlanGym = false)
     {
-        if (State.Data.ActiveWorkout is not null) return;
-        _pending = session;
-        var programGym = State.Programs.FirstOrDefault(program => (program.Gym is "One Air" or "Basic-Fit" or "Basic Fit")
-            && program.Sessions.Any(candidate => candidate.Id == session.Id))?.Gym;
-        var selectedGym = programGym ?? (preferPlanGym ? PlanGym(session) : SessionsProgramGym(session)) ?? State.CurrentGym;
-        _gym = selectedGym.Trim() == "Basic Fit" ? "Basic-Fit" : selectedGym;
-        _preview = !confirmOnly; _message = ""; _renaming = false; _addingCategory = false;
-        StateHasChanged();
-    }
-    private string? SessionsProgramGym(WorkoutSession session) => State.Programs
-        .Any(program => program.Id == WorkoutStateService.SessionsProgramId && program.Sessions.Any(candidate => candidate.Id == session.Id))
-        ? PlanGym(session) : null;
-    private static string? PlanGym(WorkoutSession session)
-    {
-        var gyms = session.Exercises.Concat(session.OptionalExercises)
-            .Select(plan => plan.Gym is null ? null : ProgramDraft.NormalizeGym(plan.Gym)).Distinct().ToArray();
-        return gyms is [("One Air" or "Basic-Fit") and var gym] ? gym : null;
-    }
-    private async Task ShareAsync(WorkoutSession resolved, Func<Func<WorkoutSession>, Task<string>> share)
-    {
         if (_busy) return;
-        _busy = true; _message = "";
-        try { _message = await share(() => SessionExport.FromPlan(resolved, _gym, State.AllExercises)); }
-        finally { _busy = false; }
+        _renaming = false; _addingCategory = false;
+        Dispatch(new SessionStartRequested(session, confirmOnly, preferPlanGym));
     }
-    private SessionSharer Sharer => new(Services);
-    private async Task ConfirmAsync()
+    private void Run(SessionStartCommand command)
     {
-        if (_preview) { _preview = false; return; }
-        if (_pending is null || _busy) return;
-        _busy = true;
-        try
-        {
-            var result = await State.StartAsync(_pending, _gym);
-            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
-            var free = _pending.Id == "free";
-            _pending = null;
-            Navigation.NavigateTo(free ? WorkoutsRoutes.PageWithExercisePicker : WorkoutsRoutes.Page);
-        }
-        catch { _message = WorkoutUi.Error(null); }
-        finally { _busy = false; }
+        if (_busy || Start.Pending is null) return;
+        // Remembered first: the command can end before Dispatch returns.
+        _mine[command.Operation] = Start.Pending.Id == "free";
+        Dispatch(command);
     }
-    private async Task ToggleFavoriteAsync(WorkoutSession session)
+    protected override void OnStateChanged()
     {
-        if (_busy) return;
-        _busy = true; _message = "";
-        try
+        if (Start.LastOutcome is not { } outcome || !_mine.Remove(outcome.Operation, out var free) || !outcome.Success) return;
+        switch (outcome.Step)
         {
-            var result = await State.ToggleSessionFavoriteAsync(session.Id);
-            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
-            await FavoriteChanged.InvokeAsync();
+            case SessionStartStep.Started:
+                Navigation.NavigateTo(free ? WorkoutsRoutes.PageWithExercisePicker : WorkoutsRoutes.Page);
+                break;
+            case SessionStartStep.Renamed:
+                _renaming = false;
+                _ = Renamed.InvokeAsync();
+                break;
+            case SessionStartStep.CategoryCreated:
+                _addingCategory = false; _newCategory = "";
+                _ = FavoriteChanged.InvokeAsync();
+                break;
+            case SessionStartStep.FavoriteToggled or SessionStartStep.CategoryToggled:
+                _ = FavoriteChanged.InvokeAsync();
+                break;
         }
-        catch { _message = WorkoutUi.Error(null); }
-        finally { _busy = false; }
+    }
+    private void ChangeGym(ChangeEventArgs args) => Dispatch(new SessionStartGymChanged(args.Value?.ToString() ?? "One Air"));
+    private void Confirm()
+    {
+        if (_preview) { Dispatch(new SessionStartPreviewDone()); return; }
+        Run(new SessionStartConfirmed());
     }
     private void StartRename()
     {
-        if (_pending is null) return;
-        _newName = _pending.Name; _renaming = true; _message = ""; _focusName = true;
+        if (Start.Pending is null) return;
+        _newName = Start.Pending.Name; _renaming = true; _focusName = true;
+        Dispatch(new SessionStartMessageCleared());
     }
-    private void CancelRename() { _renaming = false; _message = ""; }
-    private async Task RenameKeyAsync(KeyboardEventArgs args)
+    private void CancelRename() { _renaming = false; Dispatch(new SessionStartMessageCleared()); }
+    private void RenameKey(KeyboardEventArgs args)
     {
-        if (args.Key == "Enter") await SaveRenameAsync();
+        if (args.Key == "Enter") SaveRename();
         else if (args.Key == "Escape") CancelRename();
     }
-    private async Task SaveRenameAsync()
-    {
-        if (_pending is null || _busy) return;
-        _busy = true;
-        try
-        {
-            var name = _newName.Trim();
-            var result = await State.RenameSessionAsync(_pending.Id, name);
-            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
-            _pending = _pending with { Name = name };
-            _renaming = false;
-            _message = T("SessionStart.Renamed");
-            await Renamed.InvokeAsync();
-        }
-        catch { _message = WorkoutUi.Error(null); }
-        finally { _busy = false; }
-    }
+    private void SaveRename() => Run(new SessionStartRenamed(_newName.Trim()));
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (_focusCategory)
@@ -202,40 +178,23 @@
         _focusName = false;
         try { await _nameInput.FocusAsync(); } catch (Exception) { /* focus is a convenience only */ }
     }
-    private bool _addingCategory;
-    private string _newCategory = "";
-    private ElementReference _categoryInput;
-    private bool _focusCategory;
-    private void StartAddCategory() { _addingCategory = true; _newCategory = ""; _message = ""; _focusCategory = true; }
-    private Task ToggleCategoryAsync(WorkoutSession session, string categoryId) =>
-        RunCategoryAsync(() => State.ToggleSessionCategoryAsync(session.Id, categoryId));
-    private Task AddCategoryAsync(WorkoutSession session) =>
-        RunCategoryAsync(() => State.CreateSessionCategoryAsync(_newCategory, session.Id), () => { _addingCategory = false; _newCategory = ""; });
-    private async Task CategoryKeyAsync(KeyboardEventArgs args, WorkoutSession session)
+    private void StartAddCategory() { _addingCategory = true; _newCategory = ""; _focusCategory = true; Dispatch(new SessionStartMessageCleared()); }
+    private void AddCategory() => Run(new SessionStartCategoryCreated(_newCategory));
+    private void CategoryKey(KeyboardEventArgs args)
     {
-        if (args.Key == "Enter" && _newCategory.Trim().Length > 0) await AddCategoryAsync(session);
+        if (args.Key == "Enter" && _newCategory.Trim().Length > 0) AddCategory();
         else if (args.Key == "Escape") _addingCategory = false;
     }
-    private async Task RunCategoryAsync(Func<Task<WorkoutResult>> action, Action? onSuccess = null)
-    {
-        if (_busy) return;
-        _busy = true; _message = "";
-        try
-        {
-            var result = await action();
-            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
-            onSuccess?.Invoke();
-            await FavoriteChanged.InvokeAsync();
-        }
-        catch { _message = WorkoutUi.Error(null); }
-        finally { _busy = false; }
-    }
-    private void Close() { _pending = null; _renaming = false; _addingCategory = false; }
+    private void Close() { _renaming = false; _addingCategory = false; Dispatch(new SessionStartClosed()); }
     private async Task<bool> HandleBackAsync()
     {
-        if (_pending is null) return false;
+        if (Start.Pending is null) return false;
         await InvokeAsync(() => { if (!_busy) Close(); StateHasChanged(); });
         return true;
     }
-    public void Dispose() => _backRegistration?.Dispose();
+    public override void Dispose()
+    {
+        _backRegistration?.Dispose();
+        base.Dispose();
+    }
 }

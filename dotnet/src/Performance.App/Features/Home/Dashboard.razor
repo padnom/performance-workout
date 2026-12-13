@@ -1,19 +1,15 @@
-@using Performance.Application
-@using Performance.Domain.History
-@inject WorkoutStateService State
-@inject TimeProvider Clock
 
 <section class="dashboard" aria-label="@T("Dashboard.Aria")">
     <div class="dashboard-metrics">
         <section class="dashboard-metric weekly-metric" aria-label="@T("Dashboard.WeekAria")">
             <p class="eyebrow">@T("Dashboard.ThisWeek")</p>
-            <strong>@_weekCount <small>@(_weekCount == 1 ? T("Dashboard.WorkoutOne") : T("Dashboard.WorkoutMany"))</small></strong>
-            <span>@(_weekCount >= 4 ? T("Dashboard.GoalReached") : T("Dashboard.ToGoal", 4 - _weekCount))</span>
+            <strong>@WeekWorkouts <small>@(WeekWorkouts == 1 ? T("Dashboard.WorkoutOne") : T("Dashboard.WorkoutMany"))</small></strong>
+            <span>@(WeekWorkouts >= 4 ? T("Dashboard.GoalReached") : T("Dashboard.ToGoal", 4 - WeekWorkouts))</span>
         </section>
         <section class="dashboard-metric sets-metric" aria-label="@T("Dashboard.SetsAria")">
             <p class="eyebrow">@T("Dashboard.SetsEyebrow")</p>
-            <strong>@_weekSets <small>@T("Dashboard.Sets")</small></strong>
-            <span>@(_weekSets == 0 ? T("Dashboard.StartFirst") : T("Dashboard.SetsRecorded"))</span>
+            <strong>@WeekSets <small>@T("Dashboard.Sets")</small></strong>
+            <span>@(WeekSets == 0 ? T("Dashboard.StartFirst") : T("Dashboard.SetsRecorded"))</span>
         </section>
     </div>
     <button class="free-workout-card" disabled="@Disabled" @onclick="() => Free.InvokeAsync()">
@@ -27,13 +23,8 @@
 @code {
     [Parameter] public EventCallback Free { get; set; }
     [Parameter] public bool Disabled { get; set; }
-    private int _weekCount;
-    private int _weekSets;
-    protected override void OnParametersSet()
-    {
-        var now = Clock.GetUtcNow();
-        var zone = Clock.LocalTimeZone;
-        _weekCount = State.Data.History.Count(log => CalendarWeek.Contains(log.Date, now, zone));
-        _weekSets = State.Data.History.Where(log => CalendarWeek.Contains(log.Date, now, zone)).Sum(log => WorkoutUi.CompletedSets(log).Count());
-    }
+    /// <summary>Workouts saved this calendar week.</summary>
+    [Parameter] public int WeekWorkouts { get; set; }
+    /// <summary>Completed sets saved this calendar week.</summary>
+    [Parameter] public int WeekSets { get; set; }
 }
