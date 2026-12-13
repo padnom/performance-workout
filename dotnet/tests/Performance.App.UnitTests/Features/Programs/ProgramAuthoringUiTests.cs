@@ -326,7 +326,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
         page.Find(".start-preview .primary-button").Click();
         page.Find("[role=dialog] .primary-button").Click();
         page.WaitForAssertion(() => _state.Data.ActiveWorkout!.Session!.Id.ShouldBe(program.Sessions[0].Id));
-        _context.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/seance");
+        _context.Services.GetRequiredService<NavigationManager>().Uri.ShouldEndWith("/workouts");
     }
 
     [Fact]

@@ -29,7 +29,7 @@ public sealed class ProgramLibraryVariantsTests : IDisposable
         _context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
         _context.Services.AddTransient<ImportPerformanceBackupUseCase>();
         _context.Services.AddTransient<ExportPerformanceBackupUseCase>();
-        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/programmes");
+        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/programs");
     }
 
     [Fact]

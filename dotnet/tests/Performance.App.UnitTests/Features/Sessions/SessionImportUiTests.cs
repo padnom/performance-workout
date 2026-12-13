@@ -59,7 +59,7 @@ public sealed class SessionImportUiTests : IDisposable
         _incoming.Offer(new IncomingShare(SessionJson("Séance reçue"), null));
 
         // Assert
-        navigation.Uri.ShouldEndWith("/programmes");
+        navigation.Uri.ShouldEndWith("/programs");
         _incoming.HasPending.ShouldBeTrue();
     }
 
@@ -69,14 +69,14 @@ public sealed class SessionImportUiTests : IDisposable
     {
         // Arrange
         var navigation = _context.Services.GetRequiredService<NavigationManager>();
-        navigation.NavigateTo("/seance");
+        navigation.NavigateTo("/workouts");
         _context.Render<MainLayout>();
 
         // Act
         _incoming.Offer(new IncomingShare(SessionJson("Séance reçue"), null));
 
         // Assert
-        navigation.Uri.ShouldEndWith("/seance");
+        navigation.Uri.ShouldEndWith("/workouts");
         _incoming.HasPending.ShouldBeTrue();
     }
 

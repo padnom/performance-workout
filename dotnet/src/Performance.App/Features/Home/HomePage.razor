@@ -1,4 +1,4 @@
-@page "/"
+@attribute [Route(HomeRoutes.Page)]
 @using Performance.Application
 @using Performance.Domain
 @inject WorkoutStateService State
@@ -11,7 +11,7 @@
 {
     @if (State.Data.ActiveWorkout?.Session is { } active)
     {
-        <a class="resume-workout" href="/seance"><span>@T("Home.InProgress")<strong>@(active.Name == "Séance libre" ? T("Home.FreeWorkoutName") : active.Name)</strong></span><b>@T("Home.Resume")</b></a>
+        <a class="resume-workout" href="@WorkoutsRoutes.Page"><span>@T("Home.InProgress")<strong>@(active.Name == "Séance libre" ? T("Home.FreeWorkoutName") : active.Name)</strong></span><b>@T("Home.Resume")</b></a>
     }
     <Dashboard Free="FreeWorkout" Disabled="@(State.Data.ActiveWorkout is not null)" />
     <SessionStart @ref="_starter" />

@@ -5,7 +5,7 @@
 @inject NavigationManager Navigation
 
 <div class="app-shell" data-gym="@GymTheme.For(Gym)">
-    <header class="topbar"><a class="brand" href="/" aria-label="@T("Layout.HomeAria")"><img class="brand-mark" src="logo.svg" alt="" width="32" height="32" /><span>PERFORMANCE</span></a><button class="offline-pill gym-switch" title="@T("Layout.SwitchGym")" aria-label="@T("Layout.CurrentGymAria", GymLabel)" aria-haspopup="menu" aria-expanded="@(_gymOpen ? "true" : "false")" disabled="@(_state is null || _gymBusy)" @onclick="ToggleGym">@if (GymTheme.Logo(Gym) is { } logo) { <img class="gym-logo" src="@logo" alt="" width="20" height="20" /> } else { <span></span> } @GymLabel <b aria-hidden="true">▾</b></button></header>
+    <header class="topbar"><a class="brand" href="@HomeRoutes.Page" aria-label="@T("Layout.HomeAria")"><img class="brand-mark" src="logo.svg" alt="" width="32" height="32" /><span>PERFORMANCE</span></a><button class="offline-pill gym-switch" title="@T("Layout.SwitchGym")" aria-label="@T("Layout.CurrentGymAria", GymLabel)" aria-haspopup="menu" aria-expanded="@(_gymOpen ? "true" : "false")" disabled="@(_state is null || _gymBusy)" @onclick="ToggleGym">@if (GymTheme.Logo(Gym) is { } logo) { <img class="gym-logo" src="@logo" alt="" width="20" height="20" /> } else { <span></span> } @GymLabel <b aria-hidden="true">▾</b></button></header>
     @if (_gymOpen)
     {
         <div class="plus-menu-backdrop" @onclick="CloseGym"></div>
@@ -26,13 +26,13 @@
     @if (_plusOpen)
     {
         <div class="plus-menu-backdrop" @onclick="ClosePlus"></div>
-        <section class="panel plus-menu" aria-label="@T("Layout.MoreScreens")"><a href="/exercices" @onclick="ClosePlus">◉ @T("Layout.Exercises")</a><a href="/reglages" @onclick="ClosePlus">⚙ @T("Layout.Settings")</a></section>
+        <section class="panel plus-menu" aria-label="@T("Layout.MoreScreens")"><a href="@ExercisesRoutes.Page" @onclick="ClosePlus">◉ @T("Layout.Exercises")</a><a href="@SettingsRoutes.Page" @onclick="ClosePlus">⚙ @T("Layout.Settings")</a></section>
     }
     <nav class="bottom-nav" aria-label="@T("Layout.MainNavigation")">
-        <NavLink href="/" Match="NavLinkMatch.All"><span class="nav-icon">⌂</span><span>@T("Layout.Home")</span></NavLink>
-        <NavLink href="/programmes" Match="NavLinkMatch.All"><span class="nav-icon">▦</span><span>@T("Layout.Programs")</span></NavLink>
-        <NavLink href="/progres"><span class="nav-icon">↗</span><span>@T("Layout.Progress")</span></NavLink>
-        <NavLink href="/historique"><span class="nav-icon">◷</span><span>@T("Layout.History")</span></NavLink>
+        <NavLink href="@HomeRoutes.Page" Match="NavLinkMatch.All"><span class="nav-icon">⌂</span><span>@T("Layout.Home")</span></NavLink>
+        <NavLink href="@ProgramsRoutes.Page" Match="NavLinkMatch.All"><span class="nav-icon">▦</span><span>@T("Layout.Programs")</span></NavLink>
+        <NavLink href="@ProgressRoutes.Page"><span class="nav-icon">↗</span><span>@T("Layout.Progress")</span></NavLink>
+        <NavLink href="@HistoryRoutes.Page"><span class="nav-icon">◷</span><span>@T("Layout.History")</span></NavLink>
         <button class="@(_plusOpen ? "active" : "")" aria-expanded="@(_plusOpen ? "true" : "false")" aria-label="@T("Layout.More")" @onclick="() => { _gymOpen = false; _plusOpen = !_plusOpen; }"><span class="nav-icon">•••</span><span>@T("Layout.More")</span></button>
     </nav>
 </div>
@@ -42,7 +42,7 @@
     private bool _gymOpen;
     private bool _gymBusy;
     private string _gymError = "";
-    private bool IsWorkout => new Uri(Navigation.Uri).AbsolutePath == "/seance";
+    private bool IsWorkout => new Uri(Navigation.Uri).AbsolutePath == WorkoutsRoutes.Page;
     private AppNavigationService? _navigation;
     private IDisposable? _backRegistration;
     private IncomingShareService? _incomingShare;
@@ -92,10 +92,10 @@
     }
     private void LanguageChanged() => _ = InvokeAsync(StateHasChanged);
     private void RefreshUpdates() => _ = InvokeAsync(StateHasChanged);
-    private void OpenWorkout() => _ = InvokeAsync(() => Navigation.NavigateTo("/seance"));
+    private void OpenWorkout() => _ = InvokeAsync(() => Navigation.NavigateTo(WorkoutsRoutes.Page));
     private void OpenPrograms() => _ = InvokeAsync(() =>
     {
-        if (!IsWorkout) Navigation.NavigateTo("/programmes");
+        if (!IsWorkout) Navigation.NavigateTo(ProgramsRoutes.Page);
     });
     private void ClosePlus() => _plusOpen = false;
     private void ToggleGym() { _plusOpen = false; _gymError = ""; _gymOpen = !_gymOpen; }

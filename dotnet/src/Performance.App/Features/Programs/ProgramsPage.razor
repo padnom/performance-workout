@@ -1,4 +1,4 @@
-@page "/programmes"
+@attribute [Route(ProgramsRoutes.Page)]
 @using Performance.Application
 @using Performance.Domain
 @inject WorkoutStateService State
@@ -19,7 +19,7 @@
 {
     @if (State.Data.ActiveWorkout?.Session is { } active)
     {
-        <a class="resume-workout" href="/seance"><span>@T("Programs.ActiveWorkout")<strong>@active.Name</strong></span><b>@T("Programs.ResumeWorkout")</b></a>
+        <a class="resume-workout" href="@WorkoutsRoutes.Page"><span>@T("Programs.ActiveWorkout")<strong>@active.Name</strong></span><b>@T("Programs.ResumeWorkout")</b></a>
     }
     <ProgramLibrary Snapshot="State.Data" Selected="SelectSession" Started="StartSession" Changed="Refresh" Disabled="_busy" />
     <ProgramSharing @ref="_sharing" Snapshot="State.Data" Changed="Refresh" />

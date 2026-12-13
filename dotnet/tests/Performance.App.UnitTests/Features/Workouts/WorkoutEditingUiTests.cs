@@ -34,7 +34,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton(_navigation);
         _context.Services.AddSingleton<IWorkoutFeedback>(new Feedback());
-        Navigation.NavigateTo("/seance");
+        Navigation.NavigateTo("/workouts");
     }
 
     [Fact]
@@ -319,7 +319,7 @@ public sealed class WorkoutEditingUiTests : IDisposable
     {
         var page = _context.Render<MainLayout>();
         page.Find("button[aria-label=Plus]").Click();
-        page.FindAll(".plus-menu a").Select(link => link.GetAttribute("href")).ShouldBe(new[] { "/exercices", "/reglages" });
+        page.FindAll(".plus-menu a").Select(link => link.GetAttribute("href")).ShouldBe(new[] { "/exercises", "/settings" });
         await _navigation.RequestBackAsync();
         page.FindAll(".plus-menu").ShouldBeEmpty();
     }

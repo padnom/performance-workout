@@ -41,7 +41,7 @@ public sealed class HomeTests : IDisposable
         page.Find(".weekly-metric").TextContent.ShouldContain("4 avant l’objectif");
         page.Find(".sets-metric strong").TextContent.ShouldContain("0");
         page.Markup.ShouldNotContain("tonnes");
-        page.Find(".choose-session").GetAttribute("href").ShouldBe("/programmes");
+        page.Find(".choose-session").GetAttribute("href").ShouldBe("/programs");
         page.FindAll(".program-library, .dashboard-session, .empty-week").ShouldBeEmpty();
         _repository.Saves.ShouldBe(0);
     }
@@ -115,8 +115,8 @@ public sealed class HomeTests : IDisposable
         _state.Data.ActiveWorkout!.Session!.Id.ShouldBe("free");
         _state.Data.ActiveWorkout.Session.Exercises.ShouldBeEmpty();
         _state.Data.ActiveWorkout.DefaultGym.ShouldBe("Basic-Fit");
-        new Uri(Navigation.Uri).AbsolutePath.ShouldBe("/seance");
-        new Uri(Navigation.Uri).Query.ShouldBe("?ajouter=1");
+        new Uri(Navigation.Uri).AbsolutePath.ShouldBe("/workouts");
+        new Uri(Navigation.Uri).Query.ShouldBe("?add=1");
         page.Find("[aria-label='Rechercher un exercice à ajouter']").ShouldNotBeNull();
     }
 
@@ -130,10 +130,10 @@ public sealed class HomeTests : IDisposable
         var saves = _repository.Saves;
         var page = _context.Render<RouteHarness>();
         page.Find("h1").TextContent.ShouldBe("Prêt à progresser ?");
-        page.Find(".resume-workout").GetAttribute("href").ShouldBe("/seance");
+        page.Find(".resume-workout").GetAttribute("href").ShouldBe("/workouts");
         page.Find(".free-workout-card").HasAttribute("disabled").ShouldBeTrue();
         page.FindAll(".set-row").ShouldBeEmpty();
-        Navigation.NavigateTo("/seance");
+        Navigation.NavigateTo("/workouts");
         page.WaitForAssertion(() => page.Find(".workout-elapsed").ShouldNotBeNull());
         page.Find("input[aria-label^='Charge série 1']").GetAttribute("value").ShouldBe("40");
         Navigation.NavigateTo("/");
@@ -145,7 +145,7 @@ public sealed class HomeTests : IDisposable
     [Fact]
     public void ProgramsRoute_ShowsEditorAndLibraryWithoutDashboard()
     {
-        Navigation.NavigateTo("/programmes");
+        Navigation.NavigateTo("/programs");
         var page = _context.Render<RouteHarness>();
         page.Find("h1").TextContent.ShouldBe("Choisis ta séance");
         page.Find(".library-heading").TextContent.ShouldContain("48 séances");
@@ -159,7 +159,7 @@ public sealed class HomeTests : IDisposable
     public void Home_Navigation_RoutesToSeparatePages()
     {
         var page = _context.Render<RouteHarness>();
-        Navigation.NavigateTo("/programmes");
+        Navigation.NavigateTo("/programs");
         page.WaitForAssertion(() => page.Find("h1").TextContent.ShouldBe("Choisis ta séance"));
         page.Find(".program-library").ShouldNotBeNull();
         page.FindAll(".dashboard").ShouldBeEmpty();
@@ -176,9 +176,9 @@ public sealed class HomeTests : IDisposable
         links.Count.ShouldBe(4);
         page.Find(".bottom-nav button[aria-label=Plus]").ShouldNotBeNull();
         links.Single(link => link.TextContent.Contains("Accueil")).GetAttribute("href").ShouldBe("/");
-        links.Single(link => link.TextContent.Contains("Programmes")).GetAttribute("href").ShouldBe("/programmes");
+        links.Single(link => link.TextContent.Contains("Programmes")).GetAttribute("href").ShouldBe("/programs");
         page.Find(".bottom-nav a.active").TextContent.ShouldContain("Accueil");
-        Navigation.NavigateTo("/programmes");
+        Navigation.NavigateTo("/programs");
         page.Find(".bottom-nav a.active").TextContent.ShouldContain("Programmes");
     }
 
@@ -188,7 +188,7 @@ public sealed class HomeTests : IDisposable
         var session = _catalog.Programs.First().Sessions.First(session => session.Id == "pa");
         await _state.StartAsync(session, "One Air");
         var saved = _state.Data.ActiveWorkout;
-        Navigation.NavigateTo("/programmes");
+        Navigation.NavigateTo("/programs");
         var page = _context.Render<RouteHarness>();
 
         page.Find("[data-session=pc] .library-start").Click();
@@ -196,7 +196,7 @@ public sealed class HomeTests : IDisposable
         _state.Data.ActiveWorkout.ShouldBeSameAs(saved);
         page.FindAll("[role=dialog]").ShouldBeEmpty();
         page.Find(".notice").TextContent.ShouldContain("Une séance est déjà en cours");
-        page.Find(".resume-workout").GetAttribute("href").ShouldBe("/seance");
+        page.Find(".resume-workout").GetAttribute("href").ShouldBe("/workouts");
     }
 
     [Fact]
@@ -205,7 +205,7 @@ public sealed class HomeTests : IDisposable
         var session = _catalog.Programs.First().Sessions.First(session => session.Id == "pa");
         await _state.StartAsync(session, "One Air");
         await _state.UpdateSetAsync(session.Exercises[0].ExerciseId, 0, new TrainingSet { Weight = "100", Reps = "10" });
-        Navigation.NavigateTo("/seance");
+        Navigation.NavigateTo("/workouts");
         var page = _context.Render<RouteHarness>();
 
         page.Find(".finish-workout[aria-label='Terminer la séance']").Click();

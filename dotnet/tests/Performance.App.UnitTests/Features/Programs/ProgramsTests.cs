@@ -36,7 +36,7 @@ public sealed class ProgramsTests : IDisposable
         _context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
         _context.Services.AddTransient<ImportPerformanceBackupUseCase>();
         _context.Services.AddTransient<ExportPerformanceBackupUseCase>();
-        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/programmes");
+        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/programs");
     }
 
     [Fact]
@@ -89,7 +89,7 @@ public sealed class ProgramsTests : IDisposable
         await _state.StartAsync(session, "One Air");
         var exerciseId = session.Exercises[0].ExerciseId;
         await _state.UpdateSetAsync(exerciseId, 0, new TrainingSet { Weight = "42,5", Reps = "8", Rir = "2" });
-        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/seance");
+        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/workouts");
 
         // Act
         var page = _context.Render<WorkoutPage>();
