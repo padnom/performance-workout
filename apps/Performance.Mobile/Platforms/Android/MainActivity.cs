@@ -9,6 +9,7 @@ using Performance.UI.Features.AppUpdates;
 using Performance.UI.Features.Sharing;
 using Performance.UI.Features.Workouts.Rest;
 using Performance.UI.Shared;
+using Performance.Mobile.Diagnostics;
 
 namespace Performance.Mobile;
 
