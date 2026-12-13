@@ -39,6 +39,7 @@ public static class MauiProgram
         builder.Services.AddSingleton(services => new WorkoutStateService(services.GetRequiredService<IPerformanceStore>(),
             services.GetRequiredService<ITrainingCatalog>(), services.GetRequiredService<TimeProvider>()));
         builder.Services.AddSingleton<ISessionCategoriesClient, SessionCategoriesClient>();
+        builder.Services.AddPerformanceStore();
         builder.Services.AddSingleton<IBackupFiles, MauiBackupFiles>();
         builder.Services.AddSingleton<IProgramFiles, MauiProgramFiles>();
         builder.Services.AddSingleton<IProgramPackageCodec, JsonProgramPackageCodec>();

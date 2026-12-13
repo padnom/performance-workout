@@ -1,3 +1,4 @@
+using Performance.App.Shared;
 using JetBrains.Annotations;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -31,13 +32,14 @@ public sealed class ProgramsTests : IDisposable
         var catalog = new DefaultTrainingCatalog();
         _state = new WorkoutStateService(_repository, catalog, TimeProvider.System);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IWorkoutFeedback>(new FakeWorkoutFeedback());
         _context.Services.AddSingleton<IBackupFiles>(_files);
         _context.Services.AddSingleton<IReactLocalStorageAdapter>(new ReactLocalStorageMigrationAdapter(catalog));
         _context.Services.AddTransient<ImportPerformanceBackupUseCase>();
         _context.Services.AddTransient<ExportPerformanceBackupUseCase>();
-        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/programmes");
+        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/programs");
     }
 
     [Fact]
@@ -90,7 +92,7 @@ public sealed class ProgramsTests : IDisposable
         await _state.StartAsync(session, "One Air");
         var exerciseId = session.Exercises[0].ExerciseId;
         await _state.UpdateSetAsync(exerciseId, 0, new TrainingSet { Weight = "42,5", Reps = "8", Rir = "2" });
-        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/seance");
+        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/workouts");
 
         // Act
         var page = _context.Render<WorkoutPage>();
