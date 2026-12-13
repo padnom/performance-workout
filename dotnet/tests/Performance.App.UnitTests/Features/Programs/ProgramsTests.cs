@@ -1,3 +1,4 @@
+using Performance.App.Shared.Store;
 using JetBrains.Annotations;
 using Bunit;
 using Microsoft.AspNetCore.Components;
@@ -30,6 +31,7 @@ public sealed class ProgramsTests : IDisposable
         var catalog = new DefaultTrainingCatalog();
         _state = new WorkoutStateService(_repository, catalog, TimeProvider.System);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IWorkoutFeedback>(new FakeWorkoutFeedback());
         _context.Services.AddSingleton<IBackupFiles>(_files);

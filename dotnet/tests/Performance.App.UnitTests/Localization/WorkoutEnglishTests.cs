@@ -1,3 +1,4 @@
+using Performance.App.Shared.Store;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Performance.Application;
@@ -24,6 +25,7 @@ public sealed class WorkoutEnglishTests : IDisposable
         var clock = new Clock();
         _state = new(_repository, new DefaultTrainingCatalog(), clock);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton<TimeProvider>(clock);
     }
 

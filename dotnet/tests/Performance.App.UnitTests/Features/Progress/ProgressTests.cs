@@ -1,3 +1,4 @@
+using Performance.App.Shared.Store;
 using JetBrains.Annotations;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,7 @@ public sealed class ProgressTests : IDisposable
         var clock = new Clock();
         _state = new(_repository, new DefaultTrainingCatalog(), clock);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton<TimeProvider>(clock);
     }
 
@@ -140,6 +142,18 @@ public sealed class ProgressTests : IDisposable
         page.Find(".progress-chart svg").GetAttribute("role").ShouldBe("img");
         page.FindAll(".chart-values tbody tr").Count.ShouldBe(2);
         page.Find(".chart-change").TextContent.ShouldContain("+0 kg");
+    }
+
+    [Fact]
+    public async Task SavedData_RefreshesTheOpenPageThroughTheStore()
+    {
+        await Seed(Log("a", "pa", -2, 30, "bench", "One Air", "40", "8"));
+        var page = _context.Render<ProgressPage>();
+        page.FindAll(".progress-summary strong")[0].TextContent.ShouldBe("1");
+
+        await Seed(Log("a", "pa", -2, 30, "bench", "One Air", "40", "8"), Log("b", "pb", -1, 40, "bench", "One Air", "45", "10"));
+
+        page.WaitForAssertion(() => page.FindAll(".progress-summary strong")[0].TextContent.ShouldBe("2"));
     }
 
     private Task Seed(params TrainingSessionLog[] logs) => _state.ReplaceDataAsync(new PerformanceData { History = logs });

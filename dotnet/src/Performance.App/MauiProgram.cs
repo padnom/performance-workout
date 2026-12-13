@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Logging;
+using Performance.App.Shared.Store;
 using Performance.Application;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
@@ -33,6 +34,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ITrainingCatalog, DefaultTrainingCatalog>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddSingleton<WorkoutStateService>();
+        builder.Services.AddPerformanceStore();
         builder.Services.AddSingleton<IBackupFiles, MauiBackupFiles>();
         builder.Services.AddSingleton<IProgramFiles, MauiProgramFiles>();
         builder.Services.AddSingleton<IProgramPackageCodec, JsonProgramPackageCodec>();
