@@ -1,12 +1,17 @@
 using System.Diagnostics;
 using Performance.Application;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Settings;
+using Performance.Application.Workouts;
 using Performance.App.Diagnostics;
 
 namespace Performance.App.Features.Workouts.Rest;
 
 public sealed class RestNotificationCoordinator : IDisposable
 {
-    private readonly WorkoutStateService _state;
+    private readonly IPerformanceStore _store;
+    private readonly IWorkoutsClient _workouts;
+    private readonly ISettingsClient _settings;
     private readonly IRestNotificationScheduler _scheduler;
     private readonly IWorkoutFeedback _feedback;
     private readonly TimeProvider _clock;
@@ -18,17 +23,17 @@ public sealed class RestNotificationCoordinator : IDisposable
     public event Action? Changed;
     public RestNotificationAccess Access { get; private set; } = new(false, false);
 
-    public RestNotificationCoordinator(WorkoutStateService state, IRestNotificationScheduler scheduler,
-        IWorkoutFeedback feedback, TimeProvider clock, IAppDiagnostics diagnostics)
+    public RestNotificationCoordinator(IPerformanceStore store, IWorkoutsClient workouts, ISettingsClient settings,
+        IRestNotificationScheduler scheduler, IWorkoutFeedback feedback, TimeProvider clock, IAppDiagnostics diagnostics)
     {
-        (_state, _scheduler, _feedback, _clock, _diagnostics) = (state, scheduler, feedback, clock, diagnostics);
-        _state.DataChanged += DataChanged;
+        (_store, _workouts, _settings, _scheduler, _feedback, _clock, _diagnostics) = (store, workouts, settings, scheduler, feedback, clock, diagnostics);
+        _store.DataChanged += DataChanged;
         _scheduler.ForegroundRestElapsed += ForegroundElapsed;
     }
 
     public async Task InitializeAsync()
     {
-        try { await _state.InitializeAsync(); await SynchronizeAsync(); }
+        try { await _store.InitializeAsync(); await SynchronizeAsync(); }
         catch (Exception exception) { _diagnostics.Record("state.initialize", TimeSpan.Zero, exception); }
     }
 
@@ -39,7 +44,7 @@ public sealed class RestNotificationCoordinator : IDisposable
             Access = await _scheduler.RequestAccessAsync();
             if (!Access.NotificationsAllowed) { Changed?.Invoke(); return false; }
         }
-        var result = await _state.SetRestNotificationsEnabledAsync(enabled);
+        var result = await _settings.SetRestNotificationsAsync(enabled);
         if (!result.IsSuccess) return false;
         await SynchronizeAsync();
         return true;
@@ -48,11 +53,11 @@ public sealed class RestNotificationCoordinator : IDisposable
     public async Task ResumeAsync()
     {
         _scheduler.IsForeground = true;
-        await _state.InitializeAsync();
+        await _store.InitializeAsync();
         await _sync.WaitAsync();
         try { _scheduledToken = null; }
         finally { _sync.Release(); }
-        var registration = RestNotificationRegistration.From(_state.Data.ActiveWorkout);
+        var registration = RestNotificationRegistration.From(_store.Data.ActiveWorkout);
         if (registration?.Deadline <= _clock.GetUtcNow()) await CompleteForegroundAsync(registration.Deadline);
         await SynchronizeAsync();
     }
@@ -67,8 +72,8 @@ public sealed class RestNotificationCoordinator : IDisposable
         {
             if (_disposed) return;
             Access = await _scheduler.GetAccessAsync();
-            var registration = RestNotificationRegistration.From(_state.Data.ActiveWorkout);
-            if (_state.RestNotificationsEnabled && Access.NotificationsAllowed && registration?.Deadline > _clock.GetUtcNow())
+            var registration = RestNotificationRegistration.From(_store.Data.ActiveWorkout);
+            if (_settings.RestNotificationsEnabled && Access.NotificationsAllowed && registration?.Deadline > _clock.GetUtcNow())
             {
                 if (_scheduledToken != registration.Token || _scheduledPrecisely != Access.PreciseAlarmsAllowed)
                 {
@@ -77,7 +82,7 @@ public sealed class RestNotificationCoordinator : IDisposable
                     _scheduledPrecisely = Access.PreciseAlarmsAllowed;
                 }
             }
-            else if (_scheduler.IsForeground || !_state.RestNotificationsEnabled || !Access.NotificationsAllowed || registration is null ||
+            else if (_scheduler.IsForeground || !_settings.RestNotificationsEnabled || !Access.NotificationsAllowed || registration is null ||
                 (_scheduledToken is not null && _scheduledToken != registration.Token))
             {
                 await _scheduler.CancelAsync(); _scheduledToken = null;
@@ -93,11 +98,11 @@ public sealed class RestNotificationCoordinator : IDisposable
     {
         // Blazor timers can continue while the screen is off; native feedback owns that completion.
         if (!_scheduler.IsForeground) return;
-        var registration = RestNotificationRegistration.From(_state.Data.ActiveWorkout);
+        var registration = RestNotificationRegistration.From(_store.Data.ActiveWorkout);
         if (registration is null || registration.Deadline != deadline || deadline > _clock.GetUtcNow()) return;
-        var result = await _state.CompleteRestAsync(deadline);
+        var result = await _workouts.CompleteRestAsync(deadline);
         if (!result.IsSuccess) return;
-        if (_state.RestNotificationsEnabled && _scheduler.TryClaimCompletion(registration.Token)) _feedback.NotifyRestCompleted();
+        if (_settings.RestNotificationsEnabled && _scheduler.TryClaimCompletion(registration.Token)) _feedback.NotifyRestCompleted();
     }
 
     private void DataChanged(PerformanceData data) => _ = SynchronizeAsync();
@@ -110,7 +115,7 @@ public sealed class RestNotificationCoordinator : IDisposable
     public void Dispose()
     {
         _disposed = true;
-        _state.DataChanged -= DataChanged;
+        _store.DataChanged -= DataChanged;
         _scheduler.ForegroundRestElapsed -= ForegroundElapsed;
     }
 }

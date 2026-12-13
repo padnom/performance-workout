@@ -32,6 +32,11 @@ public sealed class ProgramsCommandEffect(IState<ProgramsState> state, IPrograms
         {
             ProgramsFavoriteToggled => ProgramsStep.FavoriteToggled,
             ProgramCreated => ProgramsStep.ProgramCreated,
+            ProgramsSessionImported => ProgramsStep.SessionImported,
+            ProgramsPackageImported => ProgramsStep.ProgramsImported,
+            ProgramsCategoryCreated => ProgramsStep.CategoryCreated,
+            ProgramsCategoryRenamed => ProgramsStep.CategoryRenamed,
+            ProgramsCategoryDeleted => ProgramsStep.CategoryDeleted,
             _ => ProgramsStep.SessionCreated,
         };
         string? error;

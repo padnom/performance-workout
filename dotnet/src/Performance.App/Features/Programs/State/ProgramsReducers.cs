@@ -16,6 +16,11 @@ public static class ProgramsReducers
         .On<ProgramsFavoriteToggled>(Start)
         .On<ProgramCreated>(Start)
         .On<ProgramSessionCreated>(Start)
+        .On<ProgramsSessionImported>(Start)
+        .On<ProgramsPackageImported>(Start)
+        .On<ProgramsCategoryCreated>(Start)
+        .On<ProgramsCategoryRenamed>(Start)
+        .On<ProgramsCategoryDeleted>(Start)
         .On<ProgramsCommandCompleted>((state, action) => action.Operation != state.Operation ? state : state with
         {
             Operation = null, Message = action.Message, LastOutcome = new(action.Operation, action.Step, action.Success),

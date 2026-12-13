@@ -20,7 +20,7 @@ public sealed record ProgramsView(PerformanceData Data, IReadOnlyList<WorkoutPro
         CategoryAssignments.TryGetValue(sessionId, out var ids) ? ids : [];
 }
 
-public enum ProgramsStep { FavoriteToggled, ProgramCreated, SessionCreated }
+public enum ProgramsStep { FavoriteToggled, ProgramCreated, SessionCreated, SessionImported, ProgramsImported, CategoryCreated, CategoryRenamed, CategoryDeleted }
 
 public sealed record ProgramsOutcome(Guid Operation, ProgramsStep Step, bool Success);
 

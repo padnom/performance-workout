@@ -1,3 +1,7 @@
+using Performance.Application.Workouts;
+using Performance.Application.Settings;
+using Performance.App.UnitTests.Setup;
+using Microsoft.Extensions.DependencyInjection;
 using JetBrains.Annotations;
 using Performance.Application;
 using Performance.Domain.Workouts;
@@ -225,8 +229,11 @@ public sealed class RestNotificationCoordinatorTests
         public Setup()
         {
             Diagnostics = new(Clock);
-            State = new(Repository, Catalog, Clock);
-            Coordinator = new(State, Scheduler, Feedback, Clock, Diagnostics);
+            var services = new ServiceCollection();
+            State = TestApp.Register(services, Repository, Catalog, Clock);
+            var provider = services.BuildServiceProvider();
+            Coordinator = new(provider.GetRequiredService<IPerformanceStore>(), provider.GetRequiredService<IWorkoutsClient>(),
+                provider.GetRequiredService<ISettingsClient>(), Scheduler, Feedback, Clock, Diagnostics);
         }
         public async Task StartRestAsync()
         {

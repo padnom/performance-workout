@@ -1,11 +1,17 @@
 using Performance.Application.Common.Persistence;
+using Performance.Application.Common.Functional;
 using Performance.Application.Exercises;
 using Performance.Application.Programs;
 using Performance.Application.Programs.CreateProgram;
+using Performance.Application.Programs.ImportPrograms;
 using Performance.Application.Sessions;
 using Performance.Application.Sessions.Categories;
+using Performance.Application.Sessions.Categories.CreateCategory;
+using Performance.Application.Sessions.Categories.DeleteCategory;
+using Performance.Application.Sessions.Categories.RenameCategory;
 using Performance.Application.Sessions.CreateSession;
 using Performance.Application.Sessions.Favorites.ToggleFavorite;
+using Performance.Application.Sessions.ImportSession;
 using Performance.Application.Settings;
 using Performance.Application.Workouts;
 
@@ -43,6 +49,16 @@ public sealed class ProgramsClientGateway(IPerformanceStore data, IProgramsClien
                 .BindAsync(request => programs.CreateAsync(request, cancellationToken)),
             ProgramSessionCreated created => await CreateSessionRequest.Build().WithDraft(created.Session).WithGym(created.Gym).Create()
                 .BindAsync(request => sessions.CreateAsync(request, cancellationToken)),
+            ProgramsSessionImported imported => await sessions.ImportAsync(new ImportSessionRequest(imported.Package), cancellationToken),
+            ProgramsPackageImported imported => await programs.ImportAsync(new ImportProgramsRequest(imported.Package), cancellationToken),
+            ProgramsCategoryCreated create => await CreateCategoryRequest.Build().WithName(create.Name).Create()
+                .BindAsync(request => categories.CreateAsync(request, cancellationToken)),
+            // An unknown category wins over an invalid name.
+            ProgramsCategoryRenamed rename => categories.Categories.Any(category => category.Id == rename.CategoryId)
+                ? await RenameCategoryRequest.Build().WithCategory(rename.CategoryId).WithName(rename.Name).Create()
+                    .BindAsync(request => categories.RenameAsync(request, cancellationToken))
+                : Result<Unit>.Failure(Errors.UnknownCategory),
+            ProgramsCategoryDeleted delete => await categories.DeleteAsync(new DeleteCategoryRequest(delete.CategoryId), cancellationToken),
             _ => throw new ArgumentOutOfRangeException(nameof(command), command.GetType().Name, "Not a programs command."),
         };
         return result.Match<string?>(_ => null, error => error.Code);

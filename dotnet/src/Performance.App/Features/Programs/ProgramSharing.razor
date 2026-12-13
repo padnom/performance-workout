@@ -1,9 +1,10 @@
+@using Performance.App.Features.Programs.State
+@using Performance.App.Shared.Store
 @using Performance.Application
 @using Performance.Application.Programs.Sharing
 @using Performance.Application.Sessions.Sharing
 @using Performance.Application.Sharing
-@implements IDisposable
-@inject WorkoutStateService State
+@inherits StoreComponent
 @inject IServiceProvider Services
 
 @if (_message.Length > 0 && !_exportOpen && _preview is null && _sessionPreview is null) { <p class="notice program-sharing-message" role="status">@_message</p> }
@@ -13,7 +14,7 @@
         <h2 id="program-sharing-title">@T("Sharing.ExportTitle")</h2>
         <p class="muted">@T("Sharing.ExportIntro")</p>
         <fieldset disabled="@_busy"><legend>@T("Sharing.ProgramsLegend")</legend>
-            @foreach (var program in State.Programs.Where(program => program.Id != "react-week-plan"))
+            @foreach (var program in Programs.Where(program => program.Id != "react-week-plan"))
             {
                 <label class="program-share-choice"><input type="checkbox" data-share-program="@program.Id" checked="@_selected.Contains(program.Id)" @onchange="args => Select(program.Id, args.Value is true)" /> @ProgramLibrary.DisplayName(program) @(!string.IsNullOrEmpty(program.Gym) ? $"· {WorkoutUi.GymName(program.Gym)}" : "")</label>
             }
@@ -29,7 +30,7 @@
         <ul>@foreach (var program in package.Programs) { <li>@program.Name @WorkoutUi.GymName(program.Gym)</li> }</ul>
         <p class="muted">@T("Sharing.CopiesNote")</p>
         @if (_message.Length > 0) { <p class="notice" role="alert">@_message</p> }
-        <div class="settings-actions"><button class="primary-button confirm-program-import" disabled="@_busy" @onclick="ConfirmAsync">@T("Sharing.AddCopies")</button><button class="secondary-button cancel-program-import" disabled="@_busy" @onclick="() => _preview = null">@T("Sharing.Cancel")</button></div>
+        <div class="settings-actions"><button class="primary-button confirm-program-import" disabled="@_busy" @onclick="Confirm">@T("Sharing.AddCopies")</button><button class="secondary-button cancel-program-import" disabled="@_busy" @onclick="() => _preview = null">@T("Sharing.Cancel")</button></div>
     </section></div>
 }
 
@@ -42,7 +43,7 @@
         @if (sessionPackage.Session.OptionalExercises.Count > 0) { <p class="muted">@T("Sharing.OptionalCount", sessionPackage.Session.OptionalExercises.Count)</p> }
         <p class="muted">@T("Sharing.AddedInMyWorkouts")</p>
         @if (_message.Length > 0) { <p class="notice" role="alert">@_message</p> }
-        <div class="settings-actions"><button class="primary-button confirm-session-import" disabled="@_busy" @onclick="ConfirmSessionAsync">@T("Sharing.AddToMyWorkouts")</button><button class="secondary-button cancel-session-import" disabled="@_busy" @onclick="() => _sessionPreview = null">@T("Sharing.Cancel")</button></div>
+        <div class="settings-actions"><button class="primary-button confirm-session-import" disabled="@_busy" @onclick="ConfirmSession">@T("Sharing.AddToMyWorkouts")</button><button class="secondary-button cancel-session-import" disabled="@_busy" @onclick="() => _sessionPreview = null">@T("Sharing.Cancel")</button></div>
     </section></div>
 }
 
@@ -50,7 +51,14 @@
     [Parameter] public EventCallback Changed { get; set; }
     [Parameter] public PerformanceData? Snapshot { get; set; }
     private readonly HashSet<string> _selected = [];
-    private bool _exportOpen, _busy;
+    private bool _exportOpen, _working;
+    private IState<ProgramsState> _state = default!;
+    private ProgramsView? View => _state.Value.View;
+    private IReadOnlyList<Performance.Domain.Programs.WorkoutProgram> Programs => View?.Programs ?? [];
+    private IReadOnlyList<Performance.Domain.Exercises.Exercise> AllExercises => View?.AllExercises ?? [];
+    // Busy while a file is read or shared here, or while an import runs in the store.
+    private bool _busy => _working || _import is not null;
+    private Guid? _import;
     private string _message = "";
     private ProgramPackage? _preview;
     private SessionPackage? _sessionPreview;
@@ -58,6 +66,8 @@
     private IDisposable? _backRegistration;
     protected override void OnInitialized()
     {
+        _state = Use<ProgramsState>();
+        if (_state.Value.Status == LoadStatus.Idle) Dispatch(new ProgramsOpened());
         if (Services.GetService(typeof(AppNavigationService)) is AppNavigationService navigation) _backRegistration = navigation.RegisterBackHandler(BackAsync, 10);
         _incoming = Services.GetService(typeof(IncomingShareService)) as IncomingShareService;
         if (_incoming is null) return;
@@ -80,12 +90,12 @@
         catch { _message = T("Sharing.ReadFailed"); }
     }
     private string ExerciseName(string id, SessionPackage package) =>
-        (State.AllExercises.FirstOrDefault(item => item.Id == id) ?? package.Exercises.FirstOrDefault(item => item.Id == id))?.Name ?? id;
+        (AllExercises.FirstOrDefault(item => item.Id == id) ?? package.Exercises.FirstOrDefault(item => item.Id == id))?.Name ?? id;
     // Called from the ⋯ menu, outside this component's own handlers, hence the explicit StateHasChanged.
     public async Task PickSessionAsync()
     {
         if (_busy) return;
-        _busy = true; _message = "";
+        _working = true; _message = "";
         try
         {
             var json = await Get<IProgramFiles>().PickSessionAsync();
@@ -93,21 +103,28 @@
         }
         catch (FormatException exception) { _message = exception.Message; }
         catch { _message = T("Sharing.ReadSessionFailed"); }
-        finally { _busy = false; StateHasChanged(); }
+        finally { _working = false; StateHasChanged(); }
     }
-    private async Task ConfirmSessionAsync()
+    private void ConfirmSession()
     {
         if (_busy || _sessionPreview is null) return;
-        _busy = true;
-        try
-        {
-            var result = await State.ImportSessionAsync(_sessionPreview);
-            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
-            _sessionPreview = null; _message = T("Sharing.SessionAdded");
-            await Changed.InvokeAsync();
-        }
-        catch { _message = WorkoutUi.Error(null); }
-        finally { _busy = false; }
+        Import(new ProgramsSessionImported(_sessionPreview));
+    }
+    private void Import(ProgramsCommand command)
+    {
+        // Kept before dispatching: the import can end before Dispatch returns.
+        _import = command.Operation;
+        Dispatch(command);
+        if (_state.Value.Operation != command.Operation && _state.Value.LastOutcome?.Operation != command.Operation) _import = null;
+    }
+    protected override void OnStateChanged()
+    {
+        if (_state.Value.LastOutcome is not { } outcome || outcome.Operation != _import) return;
+        _import = null;
+        if (!outcome.Success) { _message = _state.Value.Message; return; }
+        if (outcome.Step == ProgramsStep.SessionImported) { _sessionPreview = null; _message = T("Sharing.SessionAdded"); }
+        else { _preview = null; _message = T("Sharing.CopiesAdded"); }
+        _ = Changed.InvokeAsync();
     }
     public void OpenExport() { _message = ""; _exportOpen = true; StateHasChanged(); }
     private void CloseExport() { if (!_busy) _exportOpen = false; }
@@ -116,22 +133,22 @@
     private async Task ShareAsync()
     {
         if (_busy) return;
-        _busy = true; _message = "";
+        _working = true; _message = "";
         try
         {
-            var programs = State.Programs.Where(program => _selected.Contains(program.Id)).ToList();
-            var json = Get<ExportWorkoutProgramsUseCase>().Execute(programs, State.AllExercises);
+            var programs = Programs.Where(program => _selected.Contains(program.Id)).ToList();
+            var json = Get<ExportWorkoutProgramsUseCase>().Execute(programs, AllExercises);
             await Get<IProgramFiles>().ShareProgramsAsync(json);
             _message = T("Sharing.ExportReady");
         }
         catch (FormatException exception) { _message = exception.Message; }
         catch { _message = T("Sharing.ShareFailed"); }
-        finally { _busy = false; }
+        finally { _working = false; }
     }
     public async Task PickAsync()
     {
         if (_busy) return;
-        _busy = true; _message = "";
+        _working = true; _message = "";
         try
         {
             var json = await Get<IProgramFiles>().PickProgramsAsync();
@@ -139,30 +156,22 @@
         }
         catch (FormatException exception) { _message = exception.Message; }
         catch { _message = T("Sharing.ReadProgramsFailed"); }
-        finally { _busy = false; StateHasChanged(); }
+        finally { _working = false; StateHasChanged(); }
     }
-    private async Task ConfirmAsync()
+    private void Confirm()
     {
         if (_busy || _preview is null) return;
-        _busy = true;
-        try
-        {
-            var result = await State.ImportProgramsAsync(_preview);
-            if (!result.IsSuccess) { _message = WorkoutUi.Error(result.Error); return; }
-            _preview = null; _message = T("Sharing.CopiesAdded");
-            await Changed.InvokeAsync();
-        }
-        catch { _message = WorkoutUi.Error(null); }
-        finally { _busy = false; }
+        Import(new ProgramsPackageImported(_preview));
     }
     private async Task<bool> BackAsync()
     {
         if (_preview is null && _sessionPreview is null && !_exportOpen) return false;
         await InvokeAsync(() => { if (!_busy) { _preview = null; _sessionPreview = null; _exportOpen = false; } StateHasChanged(); }); return true;
     }
-    public void Dispose()
+    public override void Dispose()
     {
         _backRegistration?.Dispose();
         if (_incoming is not null) _incoming.Received -= OnReceived;
+        base.Dispose();
     }
 }

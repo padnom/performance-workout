@@ -84,6 +84,7 @@
     protected override void OnInitialized()
     {
         _state = Use<ProgramsState>();
+        if (_state.Value.Status == LoadStatus.Idle) Dispatch(new ProgramsOpened());
         if (Services.GetService(typeof(AppNavigationService)) is AppNavigationService navigation) _backRegistration = navigation.RegisterBackHandler(BackAsync, 10);
     }
     public void Open(bool singleSession = false)
