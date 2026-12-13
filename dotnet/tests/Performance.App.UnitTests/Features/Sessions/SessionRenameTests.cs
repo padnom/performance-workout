@@ -1,3 +1,4 @@
+using Performance.App.Shared;
 using Bunit;
 using JetBrains.Annotations;
 using Microsoft.AspNetCore.Components;
@@ -29,6 +30,7 @@ public sealed class SessionRenameTests : IDisposable
         var catalog = new DefaultTrainingCatalog();
         _state = new WorkoutStateService(new MemoryRepository(), catalog, TimeProvider.System);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IWorkoutFeedback>(new FakeWorkoutFeedback());
         _context.Services.AddSingleton<IBackupFiles>(new FakeBackupFiles());

@@ -31,6 +31,7 @@ public sealed class TrainingProgramsUiTests : IDisposable
     {
         _state = new(_repository, new DefaultTrainingCatalog(), TimeProvider.System);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IProgramFiles>(_files);
         _context.Services.AddSingleton<IProgramPackageCodec>(_codec);

@@ -1,3 +1,4 @@
+using Performance.App.Shared;
 using Performance.App.UnitTests.Setup;
 using JetBrains.Annotations;
 using Bunit;
@@ -31,6 +32,7 @@ public sealed class WorkoutParityTests : IDisposable
     {
         _state = new WorkoutStateService(_repository, new DefaultTrainingCatalog(), _clock);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton<TimeProvider>(_clock);
         _context.Services.AddSingleton<IWorkoutFeedback>(_feedback);
         _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/workouts");

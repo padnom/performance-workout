@@ -29,6 +29,7 @@ public sealed class ProgramAuthoringUiTests : IDisposable
     {
         _state = new(_repository, new DefaultTrainingCatalog(), TimeProvider.System);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton(_navigation);
         _context.Services.AddSingleton<IWorkoutFeedback>(new Feedback());
