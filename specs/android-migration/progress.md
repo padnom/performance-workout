@@ -204,3 +204,17 @@ This entry back-fills work that shipped after 1.2.1 but was only recorded in com
 - 1.12.0/code 19 (2026-12-13, PR #2, T-47): session categories, exercise history dialog, compact exercise card.
 - Still open: T-07 physical-phone/WebView checks (the feature specs since 1.3.0 also list Android device QA as pending),
   and the IL2026 trimming warnings from reflection-based persistence/migration (eight at 1.2.1, not recounted here).
+
+## 2026-12-13 — Architecture migration and release 1.13.0
+
+- 1.13.0/code 20 (T-48, PRs #6–#36): code grouped by feature in the four projects; Application exposes one `I<Feature>Client`
+  per feature over `PerformanceStore`, with `Result<T>`/`Maybe<T>` (C# 15 unions) and staged request builders; the App uses
+  a home-made NgRx-style store per feature (Fluxor is not trim-safe); `WorkoutStateService` and `WorkoutResult` removed.
+- Platform: .NET 11 / MAUI 11, Android on CoreCLR (ReadyToRun) instead of Mono AOT; release check accepts
+  `libcoreclr.so` + `libassemblies.<abi>.so`; minimum Android 7.0 (API 24, was API 23).
+- QA thread reviewed every PR, added architecture rules (feature layout, namespaces follow folders, frozen Application
+  root, retired-bridge ratchet), store robustness and golden JSON tests; found and got fixed: store frozen after a
+  throwing reducer, double tap toggling a favorite twice, a selector memo race, flaky effect tests.
+- Tests at release: App 313, Application 605, Architecture 18, Infrastructure 140 + 6 integration, ReleaseTools 38.
+- Docs translated to English (PR #35); from now on docs, specs, comments, commits and PRs are written in English.
+- Still open: T-07 physical-phone checks, now including cold start versus 1.12.0 and an install over 1.12.0.

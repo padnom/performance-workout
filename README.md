@@ -2,7 +2,7 @@
 
 Strength-training tracker in **C# / .NET 11 MAUI Blazor Hybrid**. It works offline and needs no hosting: the UI, the exercise catalog and the data all ship inside the APK.
 
-Current version: **1.12.0**, Android code **19**.
+Current version: **1.13.0**, Android code **20**.
 
 ## Features
 
@@ -59,7 +59,7 @@ See [the Android project](dotnet/README.md) and [building, signing and testing](
 
 ## Install and release
 
-After building and checking, this version's APK is `outputs/performance-android-1.12.0.apk`. Install an update over the existing app to keep its data; uninstalling erases it.
+After building and checking, this version's APK is `outputs/performance-android-1.13.0.apk`. Install an update over the existing app to keep its data; uninstalling erases it.
 
 CI checks the tests, the versions, a trimmed CoreCLR (ReadyToRun) Release APK and its launch on an emulator. Its diagnostic APK uses a throwaway key and does not update an existing install. A compatible release needs the four secrets of the current certificate in the GitHub `android-release` environment, as described in the Android guide. No private key or APK is committed.
 

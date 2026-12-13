@@ -47,6 +47,7 @@
 - [x] #45 T-45 Count "Cette semaine" on Home from Monday to Sunday instead of the last 7 days; release 1.10.2/code 17.
 - [x] #46 T-46 Reorder exercises in a workout with ↑/↓; replacing an exercise by creating a new one keeps its position and removes the old one; release 1.11.0/code 18 (PR #1).
 - [x] #47 T-47 Session categories (several per session, custom ones, library filter), exercise history in its own dialog, compact exercise card; release 1.12.0/code 19 (PR #2).
+- [x] #48 T-48 Screaming clean architecture by feature (Domain/Application/Infrastructure/App), `Result`/`Maybe` as C# 15 unions, staged request builders, `PerformanceStore`, NgRx-style front store per feature, `WorkoutStateService` removed; .NET 11 / MAUI 11 on CoreCLR, minimum Android 7.0 (API 24); release 1.13.0/code 20 (PRs #6–#36).
 
 | Acceptance | Implementation | Proof |
 |---|---|---|

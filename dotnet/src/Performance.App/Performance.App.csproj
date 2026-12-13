@@ -11,8 +11,8 @@
     <Nullable>enable</Nullable>
     <ApplicationTitle>Performance</ApplicationTitle>
     <ApplicationId>fr.padnom.performance</ApplicationId>
-    <ApplicationDisplayVersion>1.12.0</ApplicationDisplayVersion>
-    <ApplicationVersion>19</ApplicationVersion>
+    <ApplicationDisplayVersion>1.13.0</ApplicationDisplayVersion>
+    <ApplicationVersion>20</ApplicationVersion>
     <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
     <RuntimeIdentifiers Condition="'$(Configuration)' == 'Release'">android-arm64;android-x64</RuntimeIdentifiers>
   </PropertyGroup>
