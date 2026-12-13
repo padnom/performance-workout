@@ -300,7 +300,8 @@ public sealed class WorkoutParityTests : IDisposable
             _repository.WriteGate.SetResult();
             await Task.WhenAll(first, second);
         }
-        _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("12");
+        // The store saves after the input event returns: wait for the last save to land.
+        page.WaitForAssertion(() => _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("12"));
     }
 
     [Fact]
@@ -317,9 +318,12 @@ public sealed class WorkoutParityTests : IDisposable
         _repository.WriteGate.SetResult();
         await Task.WhenAll(weight, reps);
 
-        // Assert
-        _state.GetSets(_exercise.Id)[0].Weight.ShouldBe("50");
-        _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("12");
+        // Assert (the store saves after the events return)
+        page.WaitForAssertion(() =>
+        {
+            _state.GetSets(_exercise.Id)[0].Weight.ShouldBe("50");
+            _state.GetSets(_exercise.Id)[0].Reps.ShouldBe("12");
+        });
     }
 
     private TrainingSessionLog Log(string gym, string weight) => new()
