@@ -76,7 +76,7 @@ public sealed class ReleaseChecksTests
 
     [Theory]
     [InlineData("assets/wwwroot/index.html")]
-    [InlineData("assets/wwwroot/css/app.css")]
+    [InlineData("assets/wwwroot/_content/Performance.UI/css/app.css")]
     [InlineData("assets/wwwroot/_framework/blazor.webview.js")]
     [InlineData("lib/x86_64/libassembly-store.so")]
     public void Missing_webview_or_store_is_not_a_standalone_release(string entry) =>
@@ -185,7 +185,7 @@ public sealed class ReleaseChecksTests
 
     [Fact]
     public void Main_activity_opens_shared_files_in_its_own_task() =>
-        File.ReadAllText(Path.Combine(RepositoryRoot(), "src/Performance.App/Platforms/Android/MainActivity.cs"))
+        File.ReadAllText(Path.Combine(RepositoryRoot(), "apps/Performance.Mobile/Platforms/Android/MainActivity.cs"))
             .ShouldContain("LaunchMode = LaunchMode.SingleTask");
 
     private static string RepositoryRoot()
@@ -219,7 +219,7 @@ public sealed class DebugPayloadTests
 
     [Fact]
     public void Fast_deployment_debug_apk_is_rejected() =>
-        Should.Throw<ReleaseCheckException>(() => ReleaseChecks.VerifyDebugPayload(Apk("lib/x86_64/lib_Performance.App.dll.so")));
+        Should.Throw<ReleaseCheckException>(() => ReleaseChecks.VerifyDebugPayload(Apk("lib/x86_64/lib_Performance.Mobile.dll.so")));
 }
 
 public sealed class AndroidSmokeTests

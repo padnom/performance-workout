@@ -11,6 +11,7 @@ namespace Performance.ArchitectureTests;
 public sealed partial class RetiredBridgeTests
 {
     [Theory]
+    [InlineData("apps")]
     [InlineData("src")]
     [InlineData("tests")]
     public void NoFileReferencesTheRetiredBridge(string folder) =>

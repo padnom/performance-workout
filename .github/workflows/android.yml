@@ -3,6 +3,7 @@ name: Android Release APK
 on:
   push:
     paths:
+      - "apps/**"
       - "src/**"
       - "tests/**"
       - "tools/**"
@@ -12,6 +13,7 @@ on:
       - "android-v*"
   pull_request:
     paths:
+      - "apps/**"
       - "src/**"
       - "tests/**"
       - "tools/**"
@@ -36,7 +38,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  ANDROID_PROJECT: src/Performance.App/Performance.App.csproj
+  ANDROID_PROJECT: apps/Performance.Mobile/Performance.Mobile.csproj
   ANDROID_FRAMEWORK: net11.0-android
 
 jobs:
@@ -92,7 +94,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/android-apk"
-          apk="src/Performance.App/bin/Release/$ANDROID_FRAMEWORK/fr.padnom.performance-Signed.apk"
+          apk="apps/Performance.Mobile/bin/Release/$ANDROID_FRAMEWORK/fr.padnom.performance-Signed.apk"
           "$RELEASE_TOOLS" verify-release-apk "$apk" --project "$ANDROID_PROJECT" --build-tools "$ANDROID_HOME/build-tools/36.0.0"
           cp "$apk" "$RUNNER_TEMP/android-apk/performance-release-diagnostic.apk"
       - name: Free disk space for the emulator
@@ -101,7 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           df -h /
-          rm -rf src/*/bin src/*/obj tests/*/bin tests/*/obj ~/.nuget/packages
+          rm -rf apps/*/bin apps/*/obj src/*/bin src/*/obj tests/*/bin tests/*/obj ~/.nuget/packages
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/.ghcup /usr/share/swift \
             /usr/local/share/boost /opt/hostedtoolcache/CodeQL /usr/local/lib/node_modules /usr/local/share/powershell
           df -h /

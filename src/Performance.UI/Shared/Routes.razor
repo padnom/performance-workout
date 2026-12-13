@@ -1,0 +1,18 @@
+@using System.Diagnostics.CodeAnalysis
+@attribute [UnconditionalSuppressMessage("Trimming", "IL2110", Justification = "Router and LayoutView only receive compile-time constant types (typeof) whose members are preserved by the Blazor router.")]
+@attribute [UnconditionalSuppressMessage("Trimming", "IL2111", Justification = "Router and LayoutView only receive compile-time constant types (typeof) whose members are preserved by the Blazor router.")]
+<Router AppAssembly="@typeof(Routes).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="@typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <section class="panel empty-state">
+                <p class="eyebrow">@T("Routes.NotFoundEyebrow")</p>
+                <h1>@T("Routes.NotFoundTitle")</h1>
+                <a class="action-link" href="@HomeRoutes.Page">@T("Routes.BackHome")</a>
+            </section>
+        </LayoutView>
+    </NotFound>
+</Router>

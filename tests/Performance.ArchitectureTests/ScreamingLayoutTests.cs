@@ -7,16 +7,33 @@ namespace Performance.ArchitectureTests;
 /// <summary>Locks the "screaming" layout: code is grouped by feature, namespaces follow folders, routed pages are named *Page.</summary>
 public sealed partial class ScreamingLayoutTests
 {
-    private static readonly string[] AppTopLevelFolders = ["Diagnostics", "Features", "Platforms", "Resources", "Shared", "wwwroot"];
+    private static readonly string[] UiTopLevelFolders = ["Diagnostics", "Features", "Resources", "Shared", "wwwroot"];
+    private static readonly string[] MobileTopLevelFolders = ["Diagnostics", "Features", "Platforms", "Resources", "wwwroot"];
+    private static readonly string[] MobileRootFiles = ["App.xaml", "App.xaml.cs", "MainPage.xaml", "MainPage.xaml.cs", "MauiProgram.cs", "Performance.Mobile.csproj"];
     private static readonly string[] InfrastructureFolders = ["Backup", "Exercises", "Persistence", "Programs", "Sessions"];
     // Shared contracts kept at the Application root.
     private static readonly string[] ApplicationRootFiles = ["DependencyInjection.cs", "ITrainingCatalog.cs", "PerformanceData.cs"];
     private static readonly string[] TechnicalFolderNames = ["Services", "Models", "Interfaces", "Helpers", "Dtos", "Handlers", "Requests", "Utils"];
 
     [Fact]
-    public void App_HasOnlyFeatureSharedAndPlatformFolders() =>
-        TopLevelFolders("Performance.App").ShouldBe(AppTopLevelFolders, ignoreOrder: true,
+    public void Ui_HasOnlyFeatureAndSharedFolders() =>
+        TopLevelFolders("Performance.UI").ShouldBe(UiTopLevelFolders, ignoreOrder: true,
             "Put new code under Features/<Feature>, Shared or Diagnostics, not in technical folders like Pages, Components or Services.");
+
+    [Fact]
+    public void Mobile_HostHoldsOnlyTheMauiShell() =>
+        TopLevelFolders("Performance.Mobile").ShouldBe(MobileTopLevelFolders, ignoreOrder: true,
+            "The host keeps Platforms, Resources (icon, splash), wwwroot/index.html and the Maui adapters in matching Features/<Feature> folders; Blazor code belongs in Performance.UI.");
+
+    [Fact]
+    public void Mobile_RootHoldsOnlyTheShellFiles() =>
+        Directory.EnumerateFiles(ProjectDirectory("Performance.Mobile"))
+            .Select(path => Path.GetFileName(path)!)
+            .ShouldBe(MobileRootFiles, ignoreOrder: true, "Put new host code in Features/<Feature>, Diagnostics or Platforms.");
+
+    [Fact]
+    public void Mobile_ContainsNoRazorComponents() =>
+        SourceFiles(ProjectDirectory("Performance.Mobile"), "*.razor").ShouldBeEmpty("Razor components belong in Performance.UI.");
 
     [Fact]
     public void Infrastructure_HasNoCodeAtItsRoot()
@@ -45,7 +62,7 @@ public sealed partial class ScreamingLayoutTests
     [Fact]
     public void RoutedPages_LiveInAFeatureAndEndWithPage()
     {
-        var appDirectory = ProjectDirectory("Performance.App");
+        var appDirectory = ProjectDirectory("Performance.UI");
         var offenders = SourceFiles(appDirectory, "*.razor")
             .Where(path => PageDirective().IsMatch(File.ReadAllText(path)))
             .Select(path => Path.GetRelativePath(appDirectory, path).Replace('\\', '/'))
@@ -56,9 +73,11 @@ public sealed partial class ScreamingLayoutTests
     }
 
     [Theory]
-    [InlineData("Performance.App", "Features")]
-    [InlineData("Performance.App", "Shared")]
-    [InlineData("Performance.App", "Diagnostics")]
+    [InlineData("Performance.UI", "Features")]
+    [InlineData("Performance.UI", "Shared")]
+    [InlineData("Performance.UI", "Diagnostics")]
+    [InlineData("Performance.Mobile", "Features")]
+    [InlineData("Performance.Mobile", "Diagnostics")]
     [InlineData("Performance.Infrastructure", "")]
     [InlineData("Performance.Application", "")]
     [InlineData("Performance.Domain", "")]
@@ -95,7 +114,7 @@ public sealed partial class ScreamingLayoutTests
     private static string ProjectDirectory(string project)
     {
         for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory is not null; directory = directory.Parent)
-            if (File.Exists(Path.Combine(directory.FullName, "Performance.slnx"))) return Path.Combine(directory.FullName, "src", project);
+            if (File.Exists(Path.Combine(directory.FullName, "Performance.slnx"))) return Path.Combine(directory.FullName, project == "Performance.Mobile" ? "apps" : "src", project);
         throw new DirectoryNotFoundException("Performance.slnx not found above the test output directory.");
     }
 

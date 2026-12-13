@@ -5,11 +5,12 @@ A **.NET MAUI Blazor Hybrid** app for Android, organized in layers:
 - `Performance.Domain`: business models with no technical dependency;
 - `Performance.Application`: ports and use cases;
 - `Performance.Infrastructure`: atomic JSON persistence and the React migration;
-- `Performance.App`: MAUI host and Blazor UI;
+- `Performance.UI`: Blazor class library (pages, components, store, effects, localization), references Application only;
+- `Performance.Mobile` (`apps/`): the MAUI host, with `MauiProgram`, `Platforms/Android` and the Maui adapters; the only project that references Infrastructure;
 - `Performance.Application.UnitTests` and `Performance.Infrastructure.UnitTests`: business logic, catalog and in-memory conversions;
-- `Performance.App.UnitTests`: pages, components and services, with bUnit for Razor components;
+- `Performance.UI.UnitTests`: pages, components and services, with bUnit for Razor components;
 - `Performance.Infrastructure.IntegrationTests`: save and reopen on real temporary JSON files;
-- `Performance.ArchitectureTests`: dependency direction between layers (Domain ← Application ← Infrastructure; App uses Infrastructure only in `MauiProgram.cs`).
+- `Performance.ArchitectureTests`: dependency direction between layers (Domain ← Application ← Infrastructure; UI never uses Infrastructure; the host uses it only in `MauiProgram.cs`).
 
 The UI ships inside the app: the APK is self-contained, works offline and needs no hosting. The old React implementation is still available [in the Git history](https://github.com/padnom/performance-workout/tree/164650f/legacy/web).
 
@@ -25,11 +26,11 @@ From the repository root:
 
 ```sh
 dotnet workload restore Performance.slnx
-dotnet build src/Performance.App/Performance.App.csproj -f net11.0-android
+dotnet build apps/Performance.Mobile/Performance.Mobile.csproj -f net11.0-android
 dotnet test tests/Performance.Application.UnitTests/Performance.Application.UnitTests.csproj
 dotnet test tests/Performance.Infrastructure.UnitTests/Performance.Infrastructure.UnitTests.csproj
 dotnet test tests/Performance.Infrastructure.IntegrationTests/Performance.Infrastructure.IntegrationTests.csproj
-dotnet test tests/Performance.App.UnitTests/Performance.App.UnitTests.csproj
+dotnet test tests/Performance.UI.UnitTests/Performance.UI.UnitTests.csproj
 dotnet test tests/Performance.ArchitectureTests/Performance.ArchitectureTests.csproj
 ```
 
@@ -45,6 +46,6 @@ See [Android build and testing](android.md) for the signed APK and checks on a p
 
 Open `Performance.slnx`: the four application projects are under `src`, the tests under `tests/UnitTests` and `tests/IntegrationTests`. Dependencies point towards Domain and Application.
 
-Project names and namespaces follow `Performance.<Layer>.UnitTests` or `Performance.<Layer>.IntegrationTests`. Code is grouped by feature ("screaming architecture"): in `Performance.App`, `Features/<Feature>` holds pages, components, ports and adapters (`Home`, `Workouts`, `Programs`, `Sessions`, `Exercises`, `History`, `Progress`, `Sharing`, `Settings`, `AppUpdates`), `Shared` holds the layout and navigation, `Diagnostics` the log; routed pages end with `Page`. `Performance.Infrastructure` follows the same idea (`Persistence`, `Exercises`, `Programs`, `Sessions`, `Backup`). In `Performance.Application`, `Common` holds the functional base: `Result<T>` (a C# 15 union of `Ok<T>` and `Error`) and `Maybe<T>` (a union of `Some<T>` and `None`), with `Map`, `Bind`, `Match` or a `switch` on the cases, and typed errors (`Errors`); staged request builders whose `Create()` returns a validated `Result`; and `PerformanceStore`, the only component that loads, locks, saves and notifies. A use case lives in `<Feature>/<UseCase>/` (request + pure handler), like `Sessions/RenameSession`. Each feature (`Sessions`, `Programs`, `Exercises`, `History`, `Progress`, `Workouts`, `Settings`, `Sharing`, `Backup`, `AppUpdates`) exposes an `I<Feature>Client` over the store, registered by `AddApplicationFeatures()` (`DependencyInjection.cs`): a new feature does not touch `MauiProgram`. The UI injects these clients and the store directly (the old `WorkoutStateService` bridge was removed). Namespaces follow folders and test folders mirror the sources; `Setup` holds the router used by the tests, `Localization` the cross-cutting translation tests. Test classes name their subject with `TestSubject`; integration tests end with `Test`.
+Project names and namespaces follow `Performance.<Layer>.UnitTests` or `Performance.<Layer>.IntegrationTests`. Code is grouped by feature ("screaming architecture"): in `Performance.UI`, `Features/<Feature>` holds pages, components and ports (`Home`, `Workouts`, `Programs`, `Sessions`, `Exercises`, `History`, `Progress`, `Sharing`, `Settings`, `AppUpdates`), `Shared` holds the layout and navigation, `Diagnostics` the log. `Performance.Mobile` keeps `Platforms`, `Resources` (icon, splash), `wwwroot/index.html` (the BlazorWebView host page; CSS and images come from `_content/Performance.UI/`) and the Maui adapters in the matching `Features/<Feature>` folders; routed pages end with `Page`. `Performance.Infrastructure` follows the same idea (`Persistence`, `Exercises`, `Programs`, `Sessions`, `Backup`). In `Performance.Application`, `Common` holds the functional base: `Result<T>` (a C# 15 union of `Ok<T>` and `Error`) and `Maybe<T>` (a union of `Some<T>` and `None`), with `Map`, `Bind`, `Match` or a `switch` on the cases, and typed errors (`Errors`); staged request builders whose `Create()` returns a validated `Result`; and `PerformanceStore`, the only component that loads, locks, saves and notifies. A use case lives in `<Feature>/<UseCase>/` (request + pure handler), like `Sessions/RenameSession`. Each feature (`Sessions`, `Programs`, `Exercises`, `History`, `Progress`, `Workouts`, `Settings`, `Sharing`, `Backup`, `AppUpdates`) exposes an `I<Feature>Client` over the store, registered by `AddApplicationFeatures()` (`DependencyInjection.cs`): a new feature does not touch `MauiProgram` (back: `AddApplicationFeatures()`, front: `AddPerformanceStore()`, which lives in `Performance.UI`). The UI injects these clients and the store directly (the old `WorkoutStateService` bridge was removed). Namespaces follow folders and test folders mirror the sources; `Setup` holds the router used by the tests, `Localization` the cross-cutting translation tests. Test classes name their subject with `TestSubject`; integration tests end with `Test`.
 
-`Performance.App.UnitTests` compiles the Razor files and portable services linked from the app. Its `RootNamespace` stays `Performance.App` to keep the same component types as on Android; test classes have their own `Performance.App.UnitTests.*` namespaces. It runs without an emulator or the Android workload. WebView, permission and APK checks stay in CI and in the Android acceptance run.
+`Performance.UI.UnitTests` references the `Performance.UI` class library (no source linking); test classes use `Performance.UI.UnitTests.*` namespaces. It runs without an emulator or the Android workload. WebView, permission and APK checks stay in CI and in the Android acceptance run.

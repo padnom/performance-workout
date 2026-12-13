@@ -12,14 +12,14 @@ public sealed record ProjectVersion(string Display, int Code)
 /// <summary>Release checks shared by the CI commands and their regression tests.</summary>
 public static partial class ReleaseChecks
 {
-    public const string Project = "src/Performance.App/Performance.App.csproj";
+    public const string Project = "apps/Performance.Mobile/Performance.Mobile.csproj";
     public const string ApplicationId = "fr.padnom.performance";
     public static readonly IReadOnlySet<string> Architectures = new HashSet<string> { "arm64-v8a", "x86_64" };
-    public static readonly IReadOnlyList<string> Assemblies = ["App", "Application", "Domain", "Infrastructure"];
+    public static readonly IReadOnlyList<string> Assemblies = ["Mobile", "UI", "Application", "Domain", "Infrastructure"];
     /// <summary>First bytes of every Android native library (0x7F followed by "ELF").</summary>
     public static ReadOnlySpan<byte> ElfMagic => [0x7F, 0x45, 0x4C, 0x46];
     public static readonly IReadOnlyList<string> WebPayload =
-        ["assets/wwwroot/index.html", "assets/wwwroot/css/app.css", "assets/wwwroot/_framework/blazor.webview.js"];
+        ["assets/wwwroot/index.html", "assets/wwwroot/_content/Performance.UI/css/app.css", "assets/wwwroot/_framework/blazor.webview.js"];
 
     public static ProjectVersion ParseProjectVersion(string xml)
     {
