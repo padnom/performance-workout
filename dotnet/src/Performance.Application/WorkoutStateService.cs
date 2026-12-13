@@ -23,9 +23,6 @@ public sealed partial class WorkoutStateService
     private Performance.Application.Workouts.WorkoutsClient? _workouts;
     private readonly ITrainingCatalog catalog;
     private readonly TimeProvider timeProvider;
-    private readonly Lock _programCacheLock = new();
-    private IReadOnlyList<WorkoutProgram>? _programSource;
-    private IReadOnlyList<WorkoutProgram> _mergedPrograms = [];
 
     public WorkoutStateService(IPerformanceDataRepository repository, ITrainingCatalog catalog, TimeProvider timeProvider)
         : this(new PerformanceStore(repository), catalog, timeProvider)
@@ -50,26 +47,13 @@ public sealed partial class WorkoutStateService
 
     public IReadOnlyList<Exercise> AllExercises => ExercisesFeature.All;
     public IReadOnlyList<Exercise> Exercises => ExercisesFeature.Visible;
-    public IReadOnlyList<WorkoutProgram> Programs => GetPrograms();
+    public IReadOnlyList<WorkoutProgram> Programs => ProgramsFeature.Programs;
 
     public Task InitializeAsync(CancellationToken cancellationToken = default) => _store.InitializeAsync(cancellationToken);
     public Task ReloadAsync(CancellationToken cancellationToken = default) => _store.ReloadAsync(cancellationToken);
 
     public Task<WorkoutResult> ReplaceDataAsync(PerformanceData data, CancellationToken cancellationToken = default) =>
         MutateAsync(_ => data, cancellationToken);
-
-    private IReadOnlyList<WorkoutProgram> GetPrograms()
-    {
-        var source = Data.Programs;
-        lock (_programCacheLock)
-        {
-            if (ReferenceEquals(_programSource, source)) return _mergedPrograms;
-            _mergedPrograms = catalog.Programs.Concat(source).GroupBy(program => program.Id, StringComparer.Ordinal)
-                .Select(group => group.Last()).ToArray();
-            _programSource = source;
-            return _mergedPrograms;
-        }
-    }
 
     private async Task<WorkoutResult> MutateAsync(Func<PerformanceData, Result<PerformanceData>> mutation, CancellationToken cancellationToken) =>
         (await _store.MutateAsync(mutation, cancellationToken)).ToWorkoutResult();
