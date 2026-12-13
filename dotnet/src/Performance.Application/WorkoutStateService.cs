@@ -6,6 +6,7 @@ using System.Globalization;
 using Performance.Application.Common.Functional;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Sessions.Categories;
+using static Performance.Application.Programs.Authoring.ProgramAuthoringRules;
 
 namespace Performance.Application;
 
@@ -17,6 +18,8 @@ public sealed partial class WorkoutStateService
 {
     private readonly IPerformanceStore _store;
     private SessionCategoriesClient? _categories;
+    private Sessions.SessionsClient? _sessions;
+    private Performance.Application.Programs.ProgramsClient? _programs;
     private readonly ITrainingCatalog catalog;
     private readonly TimeProvider timeProvider;
 
@@ -542,15 +545,6 @@ public sealed partial class WorkoutStateService
         && IsValidEditableRest(exercise.Rest)
         && exercise.Variants.Count > 0 && exercise.Variants.All(variant => !string.IsNullOrWhiteSpace(variant.Gym))
         && (string.IsNullOrWhiteSpace(exercise.Link) || Uri.TryCreate(exercise.Link, UriKind.Absolute, out var link) && link.Scheme is "http" or "https");
-
-    private static bool IsValidEditableRest(string rest)
-    {
-        var parts = rest.Trim().Split(':');
-        return parts.Length == 2 && parts[1].Length == 2
-            && int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out var minutes) && minutes is >= 0 and <= 10
-            && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds is >= 0 and < 60
-            && minutes * 60 + seconds is >= 15 and <= 600;
-    }
 
     private static string CompatibleGym(Exercise exercise, string preferredGym)
     {
