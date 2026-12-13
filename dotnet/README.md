@@ -1,27 +1,27 @@
-# Performance — app Android .NET
+# Performance — .NET Android app
 
-Application **.NET MAUI Blazor Hybrid** destinée à Android, organisée par couches :
+A **.NET MAUI Blazor Hybrid** app for Android, organized in layers:
 
-- `Performance.Domain` : modèles métier sans dépendance technique ;
-- `Performance.Application` : ports et cas d’usage ;
-- `Performance.Infrastructure` : persistance JSON atomique et migration React ;
-- `Performance.App` : hôte MAUI et interface Blazor ;
-- `Performance.Application.UnitTests` et `Performance.Infrastructure.UnitTests` : logique métier, catalogue et conversions en mémoire ;
-- `Performance.App.UnitTests` : pages, composants et services, avec bUnit pour les composants Razor ;
-- `Performance.Infrastructure.IntegrationTests` : sauvegarde et réouverture sur de vrais fichiers JSON temporaires ;
-- `Performance.ArchitectureTests` : sens des dépendances entre couches (Domain ← Application ← Infrastructure, App n’utilise Infrastructure que dans `MauiProgram.cs`).
+- `Performance.Domain`: business models with no technical dependency;
+- `Performance.Application`: ports and use cases;
+- `Performance.Infrastructure`: atomic JSON persistence and the React migration;
+- `Performance.App`: MAUI host and Blazor UI;
+- `Performance.Application.UnitTests` and `Performance.Infrastructure.UnitTests`: business logic, catalog and in-memory conversions;
+- `Performance.App.UnitTests`: pages, components and services, with bUnit for Razor components;
+- `Performance.Infrastructure.IntegrationTests`: save and reopen on real temporary JSON files;
+- `Performance.ArchitectureTests`: dependency direction between layers (Domain ← Application ← Infrastructure; App uses Infrastructure only in `MauiProgram.cs`).
 
-L’interface est embarquée dans l’application : l’APK est autonome, utilisable hors ligne et sans hébergement. L’ancienne implémentation React reste consultable [dans l’historique Git](https://github.com/padnom/performance-workout/tree/164650f/legacy/web).
+The UI ships inside the app: the APK is self-contained, works offline and needs no hosting. The old React implementation is still available [in the Git history](https://github.com/padnom/performance-workout/tree/164650f/legacy/web).
 
-## Prérequis
+## Requirements
 
 - .NET 11 SDK
-- workload MAUI Android (`dotnet workload install maui-android`)
-- JDK et Android SDK avec plateforme/build-tools 36 ; téléphone Android API 24 (Android 7.0) minimum
+- MAUI Android workload (`dotnet workload install maui-android`)
+- JDK and Android SDK with platform/build-tools 36; phone with Android API 24 (Android 7.0) or later
 
-## Compilation Android
+## Android build
 
-Depuis ce dossier :
+From this folder:
 
 ```sh
 dotnet workload restore Performance.slnx
@@ -33,18 +33,18 @@ dotnet test tests/Performance.App.UnitTests/Performance.App.UnitTests.csproj
 dotnet test tests/Performance.ArchitectureTests/Performance.ArchitectureTests.csproj
 ```
 
-Les pages **Programmes**, **Exercices**, **Progrès**, **Historique** et **Réglages** sont fonctionnelles. Le catalogue embarqué reprend 75 identifiants d’exercices, 11 programmes et leurs 44 variantes proposées. Les séries sont enregistrées localement ; une séance inachevée reprend à la réouverture. La fin de séance conserve les séries saisies dans chaque salle.
+The **Programs**, **Exercises**, **Progress**, **History** and **Settings** pages are functional. The built-in catalog has 75 exercise ids, 11 programs and their 44 suggested variants. Sets are saved locally; an unfinished workout resumes when the app reopens. Finishing a workout keeps the sets entered at each gym.
 
-L’import accepte l’ancien tableau d’historique, la sauvegarde React complète `schemaVersion: 2` et les sauvegardes Android `schemaVersion: 1`. Une prévisualisation et une confirmation précèdent le remplacement des données. L’export Android inclut la séance en cours.
+Import accepts the old history array, the full React backup `schemaVersion: 2` and Android backups `schemaVersion: 1`. A preview and a confirmation come before the data is replaced. The Android export includes the workout in progress.
 
-La version React doit être utilisée pour générer une sauvegarde complète avant toute désinstallation. L’APK n’accède pas directement au `localStorage` de la PWA : le transfert passe volontairement par le fichier JSON exporté.
+Use the React version to create a full backup before any uninstall. The APK does not read the PWA's `localStorage` directly: the transfer deliberately goes through the exported JSON file.
 
-Voir [la génération et les essais Android](README-ANDROID.md) pour l’APK signé et la vérification sur téléphone.
+See [Android build and testing](README-ANDROID.md) for the signed APK and checks on a phone.
 
-## Conventions de solution et de tests
+## Solution and test conventions
 
-Ouvrir `Performance.slnx` : les quatre projets applicatifs sont sous `src`, les tests sous `tests/UnitTests` et `tests/IntegrationTests`. Les dépendances restent orientées vers Domain et Application.
+Open `Performance.slnx`: the four application projects are under `src`, the tests under `tests/UnitTests` and `tests/IntegrationTests`. Dependencies point towards Domain and Application.
 
-Les noms de projets et namespaces suivent `Performance.<Couche>.UnitTests` ou `Performance.<Couche>.IntegrationTests`. Le code est rangé par fonctionnalité (« screaming architecture ») : dans `Performance.App`, `Features/<Fonctionnalité>` regroupe pages, composants, ports et adaptateurs (`Home`, `Workouts`, `Programs`, `Sessions`, `Exercises`, `History`, `Progress`, `Sharing`, `Settings`, `AppUpdates`), `Shared` le layout et la navigation, `Diagnostics` le journal ; les pages routées portent le suffixe `Page`. `Performance.Infrastructure` suit la même logique (`Persistence`, `Exercises`, `Programs`, `Sessions`, `Backup`). Dans `Performance.Application`, `Common` porte le socle fonctionnel : `Result<T>` (union C# 15 de `Ok<T>` et `Error`) et `Maybe<T>` (union de `Some<T>` et `None`), avec `Map`, `Bind`, `Match` ou un `switch` sur les cas, et erreurs typées (`Errors`), builders de requêtes à étapes dont `Create()` renvoie un `Result` validé, et `PerformanceStore`, seul à charger, verrouiller, sauvegarder et notifier ; un cas d’usage vit dans `<Feature>/<CasDUsage>/` (requête + handler pur), à l’image de `Sessions/RenameSession`. Chaque fonctionnalité (`Sessions`, `Programs`, `Exercises`, `History`, `Progress`, `Workouts`, `Settings`, `Sharing`, `Backup`, `AppUpdates`) expose un `I<Feature>Client` sur le store, enregistré par `AddApplicationFeatures()` (`DependencyInjection.cs`) : une nouvelle fonctionnalité ne touche pas `MauiProgram`. `WorkoutStateService` n’est plus qu’un pont vers ces clients, en attendant que l’interface les injecte directement. Les namespaces suivent les dossiers et les dossiers de tests reflètent les sources ; `Setup` contient le routeur utilisé par les tests, `Localization` les tests de traduction transverses. Les classes indiquent leur sujet via `TestSubject` ; les tests d’intégration portent le suffixe `Test`.
+Project names and namespaces follow `Performance.<Layer>.UnitTests` or `Performance.<Layer>.IntegrationTests`. Code is grouped by feature ("screaming architecture"): in `Performance.App`, `Features/<Feature>` holds pages, components, ports and adapters (`Home`, `Workouts`, `Programs`, `Sessions`, `Exercises`, `History`, `Progress`, `Sharing`, `Settings`, `AppUpdates`), `Shared` holds the layout and navigation, `Diagnostics` the log; routed pages end with `Page`. `Performance.Infrastructure` follows the same idea (`Persistence`, `Exercises`, `Programs`, `Sessions`, `Backup`). In `Performance.Application`, `Common` holds the functional base: `Result<T>` (a C# 15 union of `Ok<T>` and `Error`) and `Maybe<T>` (a union of `Some<T>` and `None`), with `Map`, `Bind`, `Match` or a `switch` on the cases, and typed errors (`Errors`); staged request builders whose `Create()` returns a validated `Result`; and `PerformanceStore`, the only component that loads, locks, saves and notifies. A use case lives in `<Feature>/<UseCase>/` (request + pure handler), like `Sessions/RenameSession`. Each feature (`Sessions`, `Programs`, `Exercises`, `History`, `Progress`, `Workouts`, `Settings`, `Sharing`, `Backup`, `AppUpdates`) exposes an `I<Feature>Client` over the store, registered by `AddApplicationFeatures()` (`DependencyInjection.cs`): a new feature does not touch `MauiProgram`. `WorkoutStateService` is now only a bridge to these clients, until the UI injects them directly. Namespaces follow folders and test folders mirror the sources; `Setup` holds the router used by the tests, `Localization` the cross-cutting translation tests. Test classes name their subject with `TestSubject`; integration tests end with `Test`.
 
-`Performance.App.UnitTests` compile les fichiers Razor et services portables liés depuis l’application. Son `RootNamespace` reste `Performance.App` pour conserver les mêmes types de composants que sur Android ; les classes de tests ont leurs propres namespaces `Performance.App.UnitTests.*`. Il peut être exécuté sans émulateur ni workload Android. Les essais du WebView, des permissions et de l’APK restent dans la CI et la recette Android.
+`Performance.App.UnitTests` compiles the Razor files and portable services linked from the app. Its `RootNamespace` stays `Performance.App` to keep the same component types as on Android; test classes have their own `Performance.App.UnitTests.*` namespaces. It runs without an emulator or the Android workload. WebView, permission and APK checks stay in CI and in the Android acceptance run.

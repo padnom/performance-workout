@@ -1,6 +1,6 @@
-# Construire l’APK Android
+# Building the Android APK
 
-L’application Android est une **.NET MAUI Blazor Hybrid** en C#. Son interface, son catalogue et ses données sont embarqués : aucun hébergement web ni serveur n’est nécessaire pour s’entraîner. Les liens externes vers les mouvements nécessitent Internet.
+The Android app is a **.NET MAUI Blazor Hybrid** app in C#. Its UI, catalog and data ship inside the app: no web hosting or server is needed to train. External links to exercise demos need Internet.
 
 ## Structure
 
@@ -20,11 +20,11 @@ dotnet/
     Performance.App.UnitTests/
 ```
 
-Le projet `Performance.App` cible `net11.0-android`. Les tests de composants compilent les mêmes pages Razor sans lancer Android ; ils complètent les tests de logique et de persistance.
+`Performance.App` targets `net11.0-android`. The component tests compile the same Razor pages without starting Android; they complement the logic and persistence tests.
 
-## Génération locale
+## Local build
 
-Prérequis : SDK .NET 11, workload Android MAUI, JDK (21 recommandé) et Android SDK avec la plateforme et les build-tools 36. L’application cible les téléphones Android API 24 (Android 7.0) ou supérieure. Depuis la racine du dépôt :
+Requirements: .NET 11 SDK, MAUI Android workload, JDK (21 recommended) and the Android SDK with platform and build-tools 36. The app targets phones with Android API 24 (Android 7.0) or later. From the repository root:
 
 ```bash
 dotnet workload install maui-android
@@ -39,23 +39,23 @@ dotnet build dotnet/src/Performance.App/Performance.App.csproj \
   -p:AndroidPackageFormats=apk
 ```
 
-L’APK installable est `fr.padnom.performance-Signed.apk`, sous `dotnet/src/Performance.App/bin/Debug/net11.0-android/`. Un éventuel réglage MSBuild global peut rediriger ce dossier ; le journal de compilation indique le chemin effectif. Utiliser le fichier signé.
+The installable APK is `fr.padnom.performance-Signed.apk`, under `dotnet/src/Performance.App/bin/Debug/net11.0-android/`. A global MSBuild setting may redirect this folder; the build log shows the actual path. Use the signed file.
 
-`EmbedAssembliesIntoApk=true` est défini dans le projet pour inclure le code C# même en Debug. Sans ce réglage, le Fast Deployment peut produire un APK signé qui plante lors d’une installation manuelle avec `No assemblies found`.
+`EmbedAssembliesIntoApk=true` is set in the project so the C# code is included even in Debug. Without it, Fast Deployment can produce a signed APK that crashes with `No assemblies found` when installed by hand.
 
-Vérifier le paquet, puis le lancer sur un appareil ou émulateur connecté :
+Check the package, then run it on a connected device or emulator:
 
 ```bash
-dotnet run --project dotnet/tools/Performance.ReleaseTools -- verify-debug-apk chemin/vers/fr.padnom.performance-Signed.apk
+dotnet run --project dotnet/tools/Performance.ReleaseTools -- verify-debug-apk path/to/fr.padnom.performance-Signed.apk
 dotnet run --project dotnet/src/Performance.App/Performance.App.csproj \
   --framework net11.0-android --device emulator-5554
 ```
 
-Pour valider une livraison autonome, installer aussi directement le fichier avec `adb install` sur un appareil de test propre. Un lancement par l’IDE peut masquer des assemblies absentes de l’APK en les déployant séparément.
+To validate a self-contained release, also install the file directly with `adb install` on a clean test device. Launching from the IDE can hide assemblies missing from the APK by deploying them separately.
 
-## APK optimisé pour installation locale
+## Optimized APK for local install
 
-Pour les essais de navigation sur téléphone, générer un paquet optimisé :
+For navigation tests on a phone, build an optimized package:
 
 ```bash
 dotnet build dotnet/src/Performance.App/Performance.App.csproj \
@@ -65,9 +65,9 @@ dotnet build dotnet/src/Performance.App/Performance.App.csproj \
   -p:PublishTrimmed=true
 ```
 
-Le fichier signé se trouve sous `dotnet/src/Performance.App/bin/Release/net11.0-android/`. La version cible est **1.12.0, code Android 19**. Le certificat local actuel est conservé : utiliser le même environnement de signature pour installer par-dessus l’application existante et conserver son stockage. Ne pas désinstaller pour effectuer cette mise à jour.
+The signed file is under `dotnet/src/Performance.App/bin/Release/net11.0-android/`. The target version is **1.12.0, Android code 19**. The current local certificate is kept: use the same signing environment to install over the existing app and keep its storage. Do not uninstall to apply this update.
 
-Les contrôles de livraison sont écrits en C# dans `dotnet/tools/Performance.ReleaseTools` (outil console `performance-release`, testé par `dotnet/tests/Performance.ReleaseTools.UnitTests`). `verify-debug-apk` reste disponible pour le format Debug. Le contrôle Release vérifie le runtime CoreCLR et le stockage des assemblies (ReadyToRun) pour arm64-v8a/x86_64, l’interface embarquée, l’intégrité du ZIP, la signature Android, l’absence du drapeau Debug et la concordance des versions :
+Release checks are written in C# in `dotnet/tools/Performance.ReleaseTools` (console tool `performance-release`, tested by `dotnet/tests/Performance.ReleaseTools.UnitTests`). `verify-debug-apk` is still available for the Debug format. The Release check verifies the CoreCLR runtime and the assembly store (ReadyToRun) for arm64-v8a/x86_64, the embedded UI, ZIP integrity, the Android signature, the absence of the Debug flag and that versions match:
 
 ```bash
 dotnet run --project dotnet/tools/Performance.ReleaseTools -- verify-release-apk \
@@ -79,97 +79,97 @@ dotnet run --project dotnet/tools/Performance.ReleaseTools -- smoke-android \
   --output /tmp/performance-android-smoke
 ```
 
-Le second contrôle nécessite un émulateur/appareil de test connecté. Il installe avec `adb install -r`, lance directement l’APK, attend le rendu de l’accueil et conserve une capture, l’arbre accessible et les journaux de démarrage. Il n’efface pas les données mais arrête une éventuelle instance en cours ; utiliser un appareil de test. Ce contrôle de lancement ne remplace pas les essais d’une séance complète ni la mesure de fluidité sur téléphone.
+The second check needs a connected test emulator/device. It installs with `adb install -r`, launches the APK directly, waits for the home screen to render and keeps a screenshot, the accessibility tree and the startup logs. It does not erase data but stops any running instance; use a test device. This launch check does not replace testing a full workout or measuring smoothness on a phone.
 
-## Release dans GitHub Actions
+## Release in GitHub Actions
 
-Le workflow `.github/workflows/android.yml` exécute les quatre suites .NET en **Release**, les tests des contrôles de livraison, puis construit un APK **Release CoreCLR (ReadyToRun) et trimming** pour les deux architectures. Il vérifie le paquet et le lance sur un émulateur API 36/x86_64. Il se déclenche pour les changements Android, les pull requests, les tags `android-v*` et les exécutions manuelles. Les preuves de lancement sont téléchargeables dans les artefacts.
+The `.github/workflows/android.yml` workflow runs the four .NET suites in **Release**, the release-check tests, then builds a **Release CoreCLR (ReadyToRun), trimmed** APK for both architectures. It checks the package and launches it on an API 36/x86_64 emulator. It runs for Android changes, pull requests, `android-v*` tags and manual runs. Launch evidence can be downloaded from the artifacts.
 
-Le job de vérification utilise un certificat de diagnostic jetable généré sur le runner, y compris pour les pull requests ; il ne lit aucun secret. Son artefact `performance-release-diagnostic-not-an-update` sert aux essais sur une installation de test et **ne permet pas de mettre à jour l’installation de ton téléphone**.
+The verification job uses a throwaway diagnostic certificate generated on the runner, including for pull requests; it reads no secret. Its `performance-release-diagnostic-not-an-update` artifact is for tests on a test install and **cannot update the app installed on your phone**.
 
-La signature de mise à jour est un job séparé, exécuté après les vérifications uniquement pour un tag `android-v*` ou un lancement manuel avec `distribute=true`. Configurer dans l’environnement GitHub **android-release** les secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` et `ANDROID_KEY_PASSWORD`, provenant du **certificat déjà utilisé pour l’application installée**. Ne pas générer une nouvelle clé pour cette mise à jour. Les mots de passe restent dans l’environnement, le keystore temporaire est supprimé et aucune clé n’est incluse dans les artefacts. Sans ces quatre secrets, le job de distribution échoue explicitement ; la validation de diagnostic reste disponible.
+Update signing is a separate job, run after the checks only for an `android-v*` tag or a manual run with `distribute=true`. Configure the secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` in the GitHub **android-release** environment, taken from the **certificate already used by the installed app**. Do not generate a new key for this update. Passwords stay in the environment, the temporary keystore is deleted and no key is included in the artifacts. Without these four secrets the distribution job fails explicitly; the diagnostic validation is still available.
 
-L’artefact `performance-release-update` n’est distribué qu’après vérification de signature, contenu, version et concordance avec l’empreinte publique du certificat actuel (`dotnet/tools/android-signing-certificate.sha256`). Une clé différente provoque un échec avant diffusion. Ce fichier ne contient aucune clé privée. Le job signe le même paquet optimisé déjà testé ; il ne recompilera pas un paquet différent. Protéger l’environnement et les tags de livraison selon les droits souhaités dans GitHub. Le job publie ensuite la GitHub Release lue par la mise à jour intégrée ; aucune publication Google Play n’est effectuée. En local, sans configuration de signature dans le projet, .NET signe avec le keystore de débogage du PC (`~/.local/share/Xamarin/Mono for Android/debug.keystore`, alias `androiddebugkey`, mots de passe `android`) : ce sont ces valeurs qu’il faut copier dans les secrets.
+The `performance-release-update` artifact is distributed only after checking its signature, content, version and match with the public fingerprint of the current certificate (`dotnet/tools/android-signing-certificate.sha256`). A different key fails before release. That file holds no private key. The job signs the same optimized package that was already tested; it does not rebuild a different one. Protect the environment and release tags in GitHub as needed. The job then publishes the GitHub Release read by the in-app updater; nothing is published to Google Play. Locally, with no signing configuration in the project, .NET signs with the PC's debug keystore (`~/.local/share/Xamarin/Mono for Android/debug.keystore`, alias `androiddebugkey`, passwords `android`): these are the values to copy into the secrets.
 
-Le dépôt doit être public : la mise à jour intégrée lit `releases/latest` sans authentification, et un dépôt privé lui répond 404. Le job de vérification demande uniquement `contents: read`. Les artefacts de diagnostic/preuves sont conservés sept jours, celui de mise à jour quatorze jours. Seules les personnes ayant accès au dépôt peuvent télécharger les artefacts.
+The repository must be public: the in-app updater reads `releases/latest` without authentication, and a private repository answers 404. The verification job only asks for `contents: read`. Diagnostic/evidence artifacts are kept seven days, the update artifact fourteen days. Only people with access to the repository can download artifacts.
 
-La version est déclarée dans le projet et n’est jamais réécrite automatiquement par une compilation. `verify-version` refuse toute régression et impose un code Android supérieur pour une distribution. En vérification ordinaire, une version inchangée est autorisée. Le job de distribution compare au précédent tag `android-v*` ; pour une livraison manuelle, `previous_release_ref` permet de désigner le dernier commit/tag effectivement distribué. Sans tag initial, la référence de début du dépôt correspond à la première version Android 1.0/code 1. Taguer chaque livraison distribuée pour maintenir cette référence ; ne pas réutiliser le code 2 pour la suivante.
+The version is declared in the project and is never rewritten automatically by a build. `verify-version` rejects any regression and requires a higher Android code for a release. In an ordinary check, an unchanged version is allowed. The distribution job compares with the previous `android-v*` tag; for a manual release, `previous_release_ref` names the last commit/tag actually released. Without an initial tag, the repository's first commit counts as the first Android version 1.0/code 1. Tag every released version to keep this reference; do not reuse code 2 for the next one.
 
-Le workflow doit être poussé pour s’exécuter sur GitHub. Les vérifications locales ne prouvent ni l’exécution CI ni la configuration des secrets GitHub.
+The workflow must be pushed to run on GitHub. Local checks prove neither the CI run nor the GitHub secrets configuration.
 
-## Données utilisateur
+## User data
 
-Un APK autonome ne dépend pas de l’hébergement du site, mais il ne peut pas lire directement le `localStorage` isolé de la PWA. La version React produit donc une sauvegarde JSON versionnée, acceptée par l’adaptateur de migration MAUI. Il faut exporter ce fichier avant d’abandonner l’ancienne application, puis vérifier la reprise des historiques sur l’APK. Une synchronisation entre appareils nécessitera ensuite un service distant (par exemple ASP.NET Core) ; l’installation locale seule ne la fournit pas.
+A self-contained APK does not depend on the website's hosting, but it cannot read the PWA's isolated `localStorage` directly. The React version therefore produces a versioned JSON backup, accepted by the MAUI migration adapter. Export this file before leaving the old app, then check that the history comes back in the APK. Syncing between devices would later need a remote service (for example ASP.NET Core); a local install alone does not provide it.
 
-## Essai sur téléphone
+## Phone test
 
-Le lancement après installation propre, `dotnet run` et le redémarrage hors ligne ont été vérifiés sur un émulateur Android API 36. Les essais sur ton téléphone restent nécessaires. Installer l’APK puis vérifier :
+Launch after a clean install, `dotnet run` and an offline restart were checked on an Android API 36 emulator. Tests on your own phone are still needed. Install the APK, then check:
 
-1. En mode avion, ouvrir les programmes et démarrer explicitement une séance.
-2. Saisir charge et répétitions ; fermer complètement l’application et la rouvrir pour retrouver la séance. Le formulaire n’affiche plus le RIR, mais les anciennes valeurs restent conservées dans les données.
-3. Changer de salle, saisir d’autres séries puis terminer : vérifier l’historique et les progrès par salle.
-4. Importer la sauvegarde React et confirmer seulement après lecture du récapitulatif.
-5. Exporter une sauvegarde Android, puis la réimporter et vérifier les données.
-6. Vérifier le clavier, le bouton retour, le défilement et le minuteur pendant l’utilisation réelle.
-7. Pendant une séance, saisir les répétitions : vérifier le repos automatique, changer sa durée, utiliser « +30 s », fermer puis rouvrir l’application avant son échéance et vérifier sa reprise.
-8. Ouvrir « Historique de mes séances » pendant la séance, développer les séries puis fermer la fenêtre ; vérifier que la saisie et les records par salle sont conservés.
-9. Comparer les changements d’écran entre Accueil, Programmes, Progrès, Historique et Plus avec l’APK précédent. Plus donne accès à Exercices et Réglages. Aucune mesure de latence sur téléphone n’a encore été effectuée.
-10. Dès la confirmation du démarrage, vérifier la barre compacte « Temps total » sous l’en-tête ; elle doit rester visible dès le premier défilement et avec le clavier ouvert. Le compteur doit reprendre la durée réelle après réouverture. Aucune heure de démarrage n’est affichée.
-11. Dans Programmes, choisir Classiques / Ciblées, une catégorie puis une variante A/B/C/D : le détail de ses exercices s’affiche en dessous. Le bouton « + » de chaque carte ajoute la séance à la semaine, y compris deux fois la même, sans lancer une séance. Vérifier « Programme actif / Ma semaine », déplacer avec ↑ ↓ et retirer une occurrence avec ×, fermer puis rouvrir l’application. « Démarrer » dans le détail demande confirmation ; toucher une séance de la semaine ouvre son aperçu. Les programmes importés personnalisés restent accessibles sous Personnalisés. Pour retrouver la semaine de l’ancienne PWA, importer sa sauvegarde complète depuis Réglages.
-12. Dans Accueil, vérifier les séances et séries des sept derniers jours glissants et les cartes de la semaine dans le même ordre que Programmes. Démarrer une séance, revenir à Accueil puis utiliser « Reprendre la séance » : retrouver les séries et la durée initiale. Fermer et rouvrir l’application ; le lien de reprise reste disponible. Après terminaison, l’accueil met ses statistiques à jour. Les compteurs ne comptent pas le brouillon actif.
+1. In airplane mode, open the programs and explicitly start a workout.
+2. Enter weight and reps; close the app completely and reopen it to find the workout again. The form no longer shows RIR, but old values are kept in the data.
+3. Change gym, enter other sets, then finish: check the history and the progress per gym.
+4. Import the React backup and confirm only after reading the summary.
+5. Export an Android backup, then import it again and check the data.
+6. Check the keyboard, the back button, scrolling and the timer during real use.
+7. During a workout, enter reps: check the automatic rest, change its length, use "+30 s", close and reopen the app before it ends and check that it resumes.
+8. Open the workout history during the workout, expand the sets, then close the window; check that the input and the per-gym records are kept.
+9. Compare screen changes between Home, Programs, Progress, History and More with the previous APK. More gives access to Exercises and Settings. No latency measurement has been done on a phone yet.
+10. As soon as the start is confirmed, check the compact "Total time" bar under the header; it must stay visible from the first scroll and with the keyboard open. The counter must resume the real duration after reopening. No start time is shown.
+11. In Programs, choose Classics / Targeted, a category, then an A/B/C/D variant: its exercises show below. The "+" button on each card adds the workout to the week, even the same one twice, without starting a workout. Check "Active program / My week", move with ↑ ↓ and remove an entry with ×, close and reopen the app. "Start" in the detail asks for confirmation; tapping a workout of the week opens its preview. Imported custom programs stay under Custom. To get back the old PWA's week, import its full backup from Settings.
+12. On Home, check the workouts and sets over the last seven rolling days and the week cards in the same order as Programs. Start a workout, go back to Home, then use "Resume workout": the sets and the original duration are back. Close and reopen the app; the resume link is still there. After finishing, Home updates its statistics. The counters do not count the active draft.
 
-La désinstallation efface le stockage privé de l’application : exporter ses données auparavant.
+Uninstalling erases the app's private storage: export your data first.
 
-La **Vibration de fin de repos** est **optionnelle et désactivée par défaut**, au premier plan comme en arrière-plan. Une seule vibration de 200 ms est prévue, sans son ni fenêtre intrusive. Une notification silencieuse permet de revenir à la séance. Dans Réglages, son activation demande les autorisations nécessaires ; aucun prompt au lancement. Le rappel natif sert à déclencher cette vibration écran éteint, et le statut précise si les autorisations sont bloquées ou si Android peut retarder le rappel. Sur téléphone, tester l’autorisation acceptée/refusée, l’écran verrouillé, le passage en arrière-plan, « +30 s », l’arrêt, la fin de séance et la désactivation du réglage ; vérifier qu’aucun ancien rappel ou double vibration n’arrive. Tester aussi Retour avec une fenêtre ouverte, la reprise après interruption, le clavier et la barre de séance pendant le défilement. Ces essais physiques restent à réaliser et ne sont pas couverts par le simple lancement automatisé.
+**Rest-end vibration** is **optional and off by default**, in the foreground as in the background. A single 200 ms vibration is planned, with no sound or intrusive window. A silent notification brings you back to the workout. In Settings, turning it on asks for the needed permissions; there is no prompt at launch. The native reminder triggers this vibration with the screen off, and the status says whether permissions are blocked or Android may delay the reminder. On a phone, test permission granted/denied, the locked screen, going to the background, "+30 s", stop, finishing the workout and turning the setting off; check that no stale reminder or double vibration arrives. Also test Back with a window open, resuming after an interruption, the keyboard and the workout bar while scrolling. These physical tests are still to be done and are not covered by the automated launch.
 
-Pendant une séance, chaque carte propose Remplacer, Modifier et Retirer ; la recherche permet aussi de créer un exercice. Les changements sont sauvegardés avant confirmation. Modifier le nombre de séries conserve les premières lignes et ajoute des lignes vides ; les brouillons et records restent séparés par salle. Une carte peut être réduite manuellement avec son résumé de séries. Le temps total, le repos, le compteur de séries et Terminer restent accessibles pendant le défilement et avec le clavier.
+During a workout, each card offers Replace, Edit and Remove; search can also create an exercise. Changes are saved before confirmation. Changing the number of sets keeps the first rows and adds empty ones; drafts and records stay separate per gym. A card can be collapsed by hand and shows a summary of its sets. Total time, rest, the set counter and Finish stay reachable while scrolling and with the keyboard open.
 
-Progrès reprend le bilan du site sur les **28 derniers jours** : séances, séries saisies, durée moyenne, programmes réalisés et zones musculaires principales. Les séries avec une charge ou des répétitions sont comptées ; le RIR seul ne compte pas. La courbe par exercice utilise **tout l’historique de la salle choisie**, avec début, variation et record. Toucher un point affiche sa date et sa charge ; les valeurs datées restent accessibles sous le graphique. Avant deux séances, un message indique comment faire apparaître la courbe. Les records de toutes les salles restent consultables dans la section dépliable. Aucun accès réseau n’est nécessaire.
+Progress reproduces the website's summary over the **last 28 days**: workouts, sets entered, average duration, programs completed and main muscle groups. Sets with a weight or reps are counted; RIR alone does not count. The per-exercise chart uses **the whole history at the chosen gym**, with start, change and record. Tapping a point shows its date and weight; dated values are also listed under the chart. Before two workouts, a message explains how to make the chart appear. Records at every gym are in the expandable section. No network access is needed.
 
-La barre de séance est désormais **compacte et fixée en haut du défilement**, sous l’en-tête : temps de séance, séries, Terminer et repos (+30 s / arrêt). Les totaux de poids soulevé ne sont plus affichés : l’accueil montre les séries sur sept jours, l’historique montre les exercices et les séries, et Progrès montre les charges/records et leur évolution. La durée d’une séance et sa moyenne restent disponibles, sans cumul de temps passé en salle.
+The workout bar is now **compact and pinned to the top of the scroll area**, under the header: workout time, sets, Finish and rest (+30 s / stop). Total weight lifted is no longer shown: Home shows sets over seven days, History shows exercises and sets, and Progress shows weights/records and how they change. A workout's duration and its average are still available, with no total time spent at the gym.
 
-## Programmes par salle et partage — 1.2.0
+## Programs per gym and sharing — 1.2.0
 
-Dans Programmes, « Ton programme » propose Push, Pull, Jambes et Upper pour One Air ou Basic-Fit. Les exercices principaux sont en 4×10, avec des séries, répétitions et repos modifiables. One Air utilise les machines déjà cartographiées ; Basic-Fit propose du matériel standard à vérifier dans la salle utilisée. « Utiliser cette semaine » demande confirmation avant de remplacer la semaine. Les anciens programmes restent sous « Autres programmes » et les programmes importés sous « Personnalisés ».
+In Programs, "Your program" offers Push, Pull, Legs and Upper for One Air or Basic-Fit. Main exercises are 4×10, with editable sets, reps and rest. One Air uses the machines already mapped; Basic-Fit offers standard equipment to check at the gym you use. "Use this week" asks for confirmation before replacing the week. Older programs stay under "Other programs" and imported programs under "Custom".
 
-Le choix de salle au démarrage adapte les séances recommandées à cette salle. Changer la salle dans Réglages ne transforme pas une séance en cours. Les anciennes semaines et séances personnalisées sont conservées ; aucune charge n’est transférée automatiquement entre machines ou salles.
+The gym chosen at start adapts the recommended workouts to that gym. Changing the gym in Settings does not change a workout in progress. Older weeks and custom workouts are kept; no weight is transferred automatically between machines or gyms.
 
-Deux exercices d’abdos optionnels apparaissent en fin de séance : machine abdominale et reverse crunch à One Air, crunch à la poulie et reverse crunch à Basic-Fit. Ils sont proposés en 2×10–15 avec 60 secondes de repos, sans être comptés avant leur ajout volontaire. Après ajout, ils se modifient et s’enregistrent comme les autres exercices. Ils ne sont pas ajoutés une seconde fois après réouverture.
+Two optional ab exercises appear at the end of a workout: ab machine and reverse crunch at One Air, cable crunch and reverse crunch at Basic-Fit. They are offered as 2×10–15 with 60 seconds of rest, and are not counted until added on purpose. Once added, they are edited and saved like any other exercise. They are not added a second time after reopening.
 
-« Partager des programmes » exporte la semaine ou les programmes cochés dans un JSON `performance-programs`, version 1, avec les définitions d’exercices et les consignes. Ce fichier exclut historique, charges personnelles, séance en cours, réglages et diagnostics. Android permet de choisir une destination ou une application de partage. L’import affiche un aperçu puis ajoute des copies après confirmation, sans remplacer les données existantes. Un exercice portant le même identifiant mais une définition différente reçoit un nouvel identifiant.
+"Share programs" exports the week or the checked programs as a `performance-programs` JSON, version 1, with exercise definitions and instructions. The file excludes history, personal weights, the workout in progress, settings and diagnostics. Android lets you pick a destination or a sharing app. Import shows a preview, then adds copies after confirmation, without replacing existing data. An exercise with the same id but a different definition gets a new id.
 
-La sauvegarde complète de Réglages reste distincte et conserve son rôle pour sauvegarder ou migrer les données personnelles. Les fichiers de partage de programmes sont à importer depuis Programmes.
+The full backup in Settings stays separate and keeps its role of saving or migrating personal data. Program sharing files are imported from Programs.
 
-## Création et favoris — 1.2.1
+## Creation and favorites — 1.2.1
 
-Dans Programmes, « Créer un programme » ouvre un brouillon local : nom, description, salle et séances. Ajouter les exercices depuis la recherche, puis régler les séries, répétitions et repos. Les séances et exercices peuvent être déplacés ou retirés avant l’enregistrement. Annuler ou utiliser Retour ferme le brouillon sans modifier les données ; une erreur d’écriture conserve la saisie pour réessayer.
+In Programs, "Create a program" opens a local draft: name, description, gym and workouts. Add exercises from search, then set sets, reps and rest. Workouts and exercises can be moved or removed before saving. Cancel or Back closes the draft without changing data; a write error keeps the input so you can retry.
 
-Les programmes créés apparaissent sous « Mes programmes ». Leurs séances utilisent les mêmes actions d’aperçu, de démarrage et d’ajout à la semaine. Le partage JSON inclut les consignes et définitions d’exercices nécessaires.
+Created programs appear under "My programs". Their workouts have the same preview, start and add-to-week actions. JSON sharing includes the needed instructions and exercise definitions.
 
-Les fichiers de partage restent limités à 1 Mio. Un programme exceptionnellement volumineux peut dépasser cette limite ; l’export affiche alors une erreur et conserve les données locales.
+Sharing files are limited to 1 MiB. An unusually large program can exceed this limit; export then shows an error and keeps the local data.
 
-Une étoile ajoute ou retire un programme des Favoris, y compris les programmes intégrés et importés. Le choix « Ajouter aux favoris » dans l’éditeur est enregistré avec le nouveau programme. Les favoris sont personnels : conservés dans la sauvegarde complète, ils sont exclus des fichiers partagés avec les amis.
+A star adds or removes a program from Favorites, including built-in and imported programs. "Add to favorites" in the editor is saved with the new program. Favorites are personal: kept in the full backup, they are excluded from files shared with friends.
 
-Sur téléphone, vérifier la création de deux séances, l’ordre des exercices, le clavier, Annuler/Retour et la réouverture après enregistrement. Marquer un programme comme favori, redémarrer l’application et vérifier sa présence, puis exporter/importer le programme sur une autre installation : il doit être ajouté comme copie sans reprendre le favori personnel.
+On a phone, check creating two workouts, exercise order, the keyboard, Cancel/Back and reopening after saving. Mark a program as favorite, restart the app and check it is still there, then export/import the program on another install: it must be added as a copy without the personal favorite.
 
-## Partage de séances — 1.3.0
+## Workout sharing — 1.3.0
 
-Une séance de l’historique (séance libre comprise) ou une séance de programme ouverte avant démarrage peut être exportée en JSON `performance-session`, version 1, ou partagée en texte lisible. Le fichier contient uniquement la structure : exercices, ordre, séries, répétitions cibles, repos et salle. Il exclut charges, répétitions réalisées, RIR et historique. Depuis l’historique, le nombre de séries est celui réellement effectué.
+A workout from the history (free workouts included) or a program workout opened before starting can be exported as a `performance-session` JSON, version 1, or shared as readable text. The file holds only the structure: exercises, order, sets, target reps, rest and gym. It excludes weights, reps done, RIR and history. From the history, the number of sets is the number actually done.
 
-« Refaire cette séance » (Historique) relance une séance terminée avec les mêmes exercices, dans le même ordre et avec le même nombre de séries, via la fenêtre de démarrage habituelle (salle présélectionnée sur celle utilisée). Les charges sont pré-remplies avec la dernière performance. Les séances terminées conservent désormais leur nom dans l’historique.
+"Do this workout again" (History) restarts a finished workout with the same exercises, in the same order and with the same number of sets, through the usual start window (gym preselected to the one used). Weights are prefilled with the last performance. Finished workouts now keep their name in the history.
 
-« Importer une séance » dans Programmes, ou l’ouverture d’un fichier `.json` reçu (WhatsApp, gestionnaire de fichiers), affiche un aperçu puis ajoute une copie dans le programme personnel « Mes séances », créé au besoin et limité à 100 séances. « Créer une séance » ouvre l’éditeur pour une seule séance enregistrée au même endroit. Un fichier reçu pendant une séance en cours attend la prochaine visite de Programmes.
+"Import a workout" in Programs, or opening a received `.json` file (WhatsApp, file manager), shows a preview, then adds a copy to the personal "My workouts" program, created if needed and limited to 100 workouts. "Create a workout" opens the editor for a single workout saved in the same place. A file received during a workout waits for the next visit to Programs.
 
-Sur téléphone, vérifier : envoi à soi-même sur WhatsApp du fichier et du texte ; ouverture du fichier reçu application fermée puis ouverte ; refus d’un JSON quelconque avec message ; démarrage et ajout à la semaine d’une séance de « Mes séances » ; mise à jour par-dessus 1.2.1 sans perte de données.
+On a phone, check: sending the file and the text to yourself on WhatsApp; opening the received file with the app closed then open; rejecting an arbitrary JSON with a message; starting and adding to the week a workout from "My workouts"; updating over 1.2.1 without data loss.
 
-## Mise à jour automatique et thème par salle — 1.4.0
+## Automatic update and gym theme — 1.4.0
 
-**Nouveautés.** Au premier lancement d’une nouvelle version, une fenêtre « Nouveautés de la version X » résume les changements (rédigés dans `ReleaseNotes.cs`, donc disponibles hors ligne). Elle ne s’affiche qu’une fois par version et jamais pendant une séance. Le même texte sert de description à la GitHub Release.
+**What's new.** On the first launch of a new version, a "What's new in version X" window summarizes the changes (written in `ReleaseNotes.cs`, so available offline). It shows only once per version and never during a workout. The same text is used as the GitHub Release description.
 
-**Mise à jour.** Au démarrage puis au retour au premier plan (au plus toutes les 6 h), l’application interroge `api.github.com/repos/padnom/performance-workout/releases/latest`. Si la version publiée est plus récente que la version installée, un bandeau « Nouvelle version » propose « Mettre à jour » ou « Plus tard » ; Réglages › Mises à jour permet aussi une recherche manuelle. L’APK est téléchargé dans le cache, sa taille et son empreinte SHA-256 (champ `digest` de GitHub) sont vérifiées, puis l’installateur Android s’ouvre. Android exige toujours une confirmation : une installation totalement silencieuse n’est pas possible hors Play Store. Au premier usage, Android demande d’autoriser « Performance » à installer des applications ; l’installation reprend au retour dans l’application. Hors connexion, la vérification échoue silencieusement. Permissions ajoutées : `INTERNET`, `REQUEST_INSTALL_PACKAGES`.
+**Update.** At startup and when returning to the foreground (at most every 6 h), the app queries `api.github.com/repos/padnom/performance-workout/releases/latest`. If the published version is newer than the installed one, a "New version" banner offers "Update" or "Later"; Settings › Updates also allows a manual check. The APK is downloaded to the cache, its size and SHA-256 fingerprint (GitHub's `digest` field) are checked, then the Android installer opens. Android always asks for confirmation: a fully silent install is not possible outside the Play Store. On first use, Android asks to allow "Performance" to install apps; installation resumes when you come back to the app. Offline, the check fails silently. Permissions added: `INTERNET`, `REQUEST_INSTALL_PACKAGES`.
 
-**Publier une version.** Ajouter les notes de la version dans `dotnet/src/Performance.Application/AppUpdates/ReleaseNotes.cs` (sans elles, les tests et la distribution échouent), augmenter `ApplicationDisplayVersion` et `ApplicationVersion`, puis pousser le tag `android-v<version>` (par exemple `android-v1.4.0`). Le job `distribution` signe l’APK avec le certificat existant et crée la GitHub Release `performance-<version>.apk` lue par l’application. Le tag doit correspondre exactement à la version du projet. Variante sans tag : lancer manuellement le workflow « Android Release APK » avec `distribute` coché ; il crée alors le tag `android-v<version>` et la Release sur le commit choisi. Seul un APK signé avec le même certificat peut s’installer par-dessus l’existant ; l’APK de diagnostic ne convient pas.
+**Publishing a version.** Add the version's notes in `dotnet/src/Performance.Application/AppUpdates/ReleaseNotes.cs` (without them, tests and distribution fail), bump `ApplicationDisplayVersion` and `ApplicationVersion`, then push the `android-v<version>` tag (for example `android-v1.4.0`). The `distribution` job signs the APK with the existing certificate and creates the GitHub Release `performance-<version>.apk` read by the app. The tag must match the project version exactly. Without a tag: run the "Android Release APK" workflow manually with `distribute` checked; it then creates the `android-v<version>` tag and the Release on the chosen commit. Only an APK signed with the same certificate can be installed over the existing one; the diagnostic APK will not do.
 
-**Thème par salle.** La couleur d’accent suit la salle de la séance en cours, sinon celle choisie dans Réglages : rouge et noir pour On Air, orange pour Basic-Fit, vert d’origine pour « Toutes ». Le logo et le nom de la salle s’affichent en haut à droite (`wwwroot/img/gyms/` : logo On Air, monogramme « BF » pour Basic-Fit). La salle s’affiche « On Air » ; la valeur enregistrée reste `One Air` pour garder la compatibilité des données et sauvegardes. Couleurs relevées sur les logos : On Air `#AE1D22` (accent éclairci `#D8232A` pour rester lisible sur fond noir), Basic-Fit `#F37121`. Les couleurs sont des variables CSS dans `wwwroot/css/app.css` (`.app-shell[data-gym=…]`) ; ajouter une salle = un bloc de variables et une entrée dans `GymTheme.For`.
+**Gym theme.** The accent color follows the gym of the workout in progress, otherwise the one chosen in Settings: red and black for On Air, orange for Basic-Fit, the original green for "All". The gym's logo and name show at the top right (`wwwroot/img/gyms/`: On Air logo, "BF" monogram for Basic-Fit). The gym is displayed as "On Air"; the stored value stays `One Air` to keep data and backups compatible. Colors taken from the logos: On Air `#AE1D22` (lighter accent `#D8232A` to stay readable on black), Basic-Fit `#F37121`. Colors are CSS variables in `wwwroot/css/app.css` (`.app-shell[data-gym=…]`); adding a gym means one block of variables and one entry in `GymTheme.For`.
 
-Sur téléphone, vérifier : bandeau après publication d’une release, refus puis octroi de l’autorisation d’installation, installation par-dessus 1.3.0 sans perte de données, absence de bandeau hors connexion ; passage One Air ↔ Basic-Fit dans Réglages, depuis le bouton de salle en haut à droite (hors séance et pendant une séance) et dans la séance en cours.
+On a phone, check: the banner after a release is published, denying then granting the install permission, installing over 1.3.0 without data loss, no banner offline; switching One Air ↔ Basic-Fit in Settings, from the gym button at the top right (outside and during a workout) and in the workout in progress.

@@ -1,49 +1,49 @@
-# Performance — application Android
+# Performance — Android app
 
-Application de suivi de musculation en **C# / .NET 11 MAUI Blazor Hybrid**, utilisable hors connexion et sans hébergement. L’interface, le catalogue et les données sont embarqués dans l’APK.
+Strength-training tracker in **C# / .NET 11 MAUI Blazor Hybrid**. It works offline and needs no hosting: the UI, the exercise catalog and the data all ship inside the APK.
 
-Version actuelle : **1.12.0**, code Android **19**.
+Current version: **1.12.0**, Android code **19**.
 
-## Fonctionnalités
+## Features
 
-- Accueil : activité des 7 derniers jours et démarrage rapide d’une séance libre.
-- Bibliothèque de séances : recherche par nom, exercice ou muscle, filtres (favoris, mes séances, salle, classiques, ciblées), aperçu puis démarrage ; création, import et export dans le menu ⋯.
-- Création de programmes personnels à plusieurs séances, réglage des exercices et renommage de ses séances depuis leur aperçu.
-- Catégories de séances : chaque séance peut être classée dans une ou plusieurs catégories (Jambes, Upper, Dos… ou les tiennes, comme « Upper + dos »), depuis son aperçu ; filtre par catégorie dans la bibliothèque, gestion (renommer, supprimer, ajouter) via le crayon. Les catégories sont personnelles : conservées dans la sauvegarde complète, jamais dans les partages.
-- Séances favorites : étoile sur chaque séance de l’historique et de la bibliothèque, filtre « ★ Favoris » ; une séance libre mise en favori est enregistrée dans « Mes séances ».
-- Création d’une séance seule et partage d’une séance (historique ou programme) en fichier ou en texte, par exemple sur WhatsApp ; un fichier reçu s’ouvre directement dans l’application et s’ajoute à « Mes séances ».
-- Programme de quatre séances adapté à On Air ou Basic-Fit : Push, Pull, Jambes et Upper, en 4×10 modifiable. Deux exercices d’abdos peuvent être ajoutés volontairement en fin de séance.
-- Partage JSON de programmes sélectionnés, et import de copies après aperçu, sans partager les charges ni l’historique personnel.
-- Charges et répétitions par salle, ajout ou suppression d’une série pendant la séance, remplacement/modification/réorganisation des exercices et exercices personnalisés décrits par des tags (le premier tag muscle est le muscle principal).
-- Sauvegarde et reprise de la séance en cours après interruption.
-- Barre compacte en haut : durée de la séance, séries renseignées, repos et terminaison.
-- Vibration discrète de fin de repos, optionnelle et désactivée par défaut.
-- Historique, records par salle, graphiques de progression et répartition des séries par muscle.
-- Import/export des sauvegardes Android et de l’ancien site web.
-- Diagnostics locaux exportés uniquement à la demande.
-- Mise à jour depuis l’application : détection automatique des nouvelles versions publiées sur GitHub, téléchargement vérifié puis installation confirmée par Android.
-- Interface en français ou en anglais : suit la langue du téléphone (français si le téléphone est en français, anglais sinon), modifiable dans Réglages → Langue. Les données, sauvegardes et partages restent identiques quelle que soit la langue.
-- Couleurs adaptées à la salle : rouge et noir On Air, orange Basic-Fit, selon la séance en cours ou la salle choisie.
+- Home: activity over the last 7 days and a quick start for a free workout.
+- Workout library: search by name, exercise or muscle, filters (favorites, my workouts, gym, classics, targeted), preview then start; create, import and export from the ⋯ menu.
+- Personal programs with several workouts, exercise settings, and renaming your own workouts from their preview.
+- Workout categories: each workout can belong to one or more categories (Legs, Upper, Back… or your own, such as "Upper + back"), set from its preview; filter by category in the library, manage them (rename, delete, add) with the pencil. Categories are personal: kept in the full backup, never in shared files.
+- Favorite workouts: a star on every workout in the history and the library, and a "★ Favorites" filter; a free workout marked as favorite is saved to "My workouts".
+- Create a single workout and share a workout (from the history or a program) as a file or as text, for example on WhatsApp; a received file opens directly in the app and is added to "My workouts".
+- A four-workout program suited to On Air or Basic-Fit: Push, Pull, Legs and Upper, 4×10 by default and editable. Two ab exercises can be added on purpose at the end of a workout.
+- JSON sharing of selected programs, and import of copies after a preview, without sharing loads or personal history.
+- Loads and reps per gym, adding or removing a set during the workout, replacing/editing/reordering exercises, and custom exercises described by tags (the first muscle tag is the main muscle).
+- The workout in progress is saved and resumed after an interruption.
+- Compact bar at the top: workout duration, sets filled in, rest and finish.
+- Discreet vibration at the end of a rest, optional and off by default.
+- History, records per gym, progress charts and sets per muscle.
+- Import/export of Android backups and of the old website's backups.
+- Local diagnostics, exported only on request.
+- In-app updates: new versions published on GitHub are detected automatically, downloaded and verified, then installed after Android asks for confirmation.
+- French or English UI: follows the phone's language (French if the phone is in French, English otherwise), and can be changed in Settings → Language. Data, backups and shared files are the same whatever the language.
+- Gym colors: red and black for On Air, orange for Basic-Fit, based on the current workout or the chosen gym.
 
-Le RIR, le poids cumulé soulevé et le temps cumulé en salle ne sont pas affichés. Les anciennes données restent compatibles avec les imports.
+RIR, total weight lifted and total time at the gym are not shown. Older data stays compatible with imports.
 
-## Organisation du dépôt
+## Repository layout
 
 ```text
-dotnet/               application Android, tests et scripts de livraison
-samples/sessions/     exemples de séances à importer dans l’application
-specs/android-migration/ décisions et preuves de migration
-.github/workflows/    vérification et fabrication de l’APK Android
-outputs/              APK et captures locaux, exclus de Git
+dotnet/               Android app, tests and release tools
+samples/sessions/     sample workouts to import into the app
+specs/android-migration/ migration decisions and evidence
+.github/workflows/    Android APK checks and build
+outputs/              local APKs and screenshots, ignored by Git
 ```
 
-Les couches Domain, Application et Infrastructure sont indépendantes de l’hôte Android. Les pages Blazor et les services natifs sont dans `Performance.App`.
+The Domain, Application and Infrastructure layers do not depend on the Android host. Blazor pages and native services live in `Performance.App`.
 
-## Développer et vérifier
+## Build and test
 
-Prérequis : SDK .NET 11, workload MAUI Android, JDK 21 et Android SDK avec plateforme/build-tools 36. Android API 24 (Android 7.0) minimum.
+Requirements: .NET 11 SDK, MAUI Android workload, JDK 21 and the Android SDK with platform/build-tools 36. Android API 24 (Android 7.0) minimum.
 
-Depuis la racine :
+From the repository root:
 
 ```sh
 dotnet workload restore dotnet/Performance.slnx
@@ -55,12 +55,12 @@ dotnet test dotnet/tests/Performance.App.UnitTests/Performance.App.UnitTests.csp
 dotnet test dotnet/tests/Performance.ReleaseTools.UnitTests/Performance.ReleaseTools.UnitTests.csproj -c Release
 ```
 
-Voir [le projet Android](dotnet/README.md) et [la compilation, la signature et les essais](dotnet/README-ANDROID.md).
+See [the Android project](dotnet/README.md) and [building, signing and testing](dotnet/README-ANDROID.md).
 
-## Installer et livrer
+## Install and release
 
-L’APK de cette version se trouve dans `outputs/performance-android-1.12.0.apk` après compilation et vérification. Installer une mise à jour par-dessus l’application existante pour conserver ses données ; une désinstallation les efface.
+After building and checking, this version's APK is `outputs/performance-android-1.12.0.apk`. Install an update over the existing app to keep its data; uninstalling erases it.
 
-La CI vérifie les tests, les versions, un APK Release CoreCLR (ReadyToRun) avec trimming et son lancement sur émulateur. Son APK de diagnostic utilise une clé jetable et ne met pas à jour l’installation existante. La distribution compatible nécessite les quatre secrets du certificat actuel dans l’environnement GitHub `android-release`, comme décrit dans le guide Android. Aucune clé privée ni APK n’est versionné.
+CI checks the tests, the versions, a trimmed CoreCLR (ReadyToRun) Release APK and its launch on an emulator. Its diagnostic APK uses a throwaway key and does not update an existing install. A compatible release needs the four secrets of the current certificate in the GitHub `android-release` environment, as described in the Android guide. No private key or APK is committed.
 
-L’ancien site React a été retiré du dépôt ; ses sources restent consultables [dans l’historique Git](https://github.com/padnom/performance-workout/tree/164650f/legacy/web) (commit `164650f`). Il servait de référence pour les comportements et le format des sauvegardes, toujours pris en charge.
+The old React website was removed from the repository; its sources are still available [in the Git history](https://github.com/padnom/performance-workout/tree/164650f/legacy/web) (commit `164650f`). It was the reference for behaviour and for the backup format, which is still supported.
