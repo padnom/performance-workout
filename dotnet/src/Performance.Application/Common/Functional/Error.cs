@@ -9,6 +9,8 @@ public sealed record Error(string Code)
 /// <summary>The failures Application can return. Codes match the strings already translated by the UI.</summary>
 public static class Errors
 {
+    /// <summary>A <c>default</c> result that was never set.</summary>
+    public static readonly Error Uninitialized = new("Uninitialized");
     public static readonly Error PersistenceFailed = new("PersistenceFailed");
     public static readonly Error NoActiveWorkout = new("NoActiveWorkout");
     public static readonly Error ActiveWorkoutExists = new("ActiveWorkoutExists");
