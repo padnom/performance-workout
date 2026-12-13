@@ -14,6 +14,7 @@
     <div class="exercise-toolbar" role="group" aria-label="@T("ExerciseCard.ActionsLabel", Exercise.Name)">
         <button class="icon-button move-exercise-up" disabled="@(_busy || IsFirst)" aria-label="@T("ExerciseCard.MoveUpLabel", Exercise.Name)" title="@T("ExerciseCard.MoveUpLabel", Exercise.Name)" @onclick="() => MoveAsync(-1)"><Icon Name="arrow-up" /></button>
         <button class="icon-button move-exercise-down" disabled="@(_busy || IsLast)" aria-label="@T("ExerciseCard.MoveDownLabel", Exercise.Name)" title="@T("ExerciseCard.MoveDownLabel", Exercise.Name)" @onclick="() => MoveAsync(1)"><Icon Name="arrow-down" /></button>
+        <button class="icon-button exercise-history-button" disabled="@(_busy || !History.Any())" aria-label="@T("ExerciseCard.HistoryLabel", Exercise.Name)" title="@T("ExerciseCard.HistoryLabel", Exercise.Name)" @onclick="() => _historyOpen = true"><Icon Name="history" /></button>
         <button class="icon-button replace-exercise" disabled="@_busy" aria-label="@T("ExerciseCard.Replace", Exercise.Name)" title="@T("ExerciseCard.Replace", Exercise.Name)" @onclick="() => Replace.InvokeAsync(Exercise)"><Icon Name="replace" /></button>
         <button class="icon-button edit-exercise" disabled="@_busy" aria-label="@T("ExerciseCard.Edit", Exercise.Name)" title="@T("ExerciseCard.Edit", Exercise.Name)" @onclick="() => Edit.InvokeAsync(Exercise)"><Icon Name="pencil" /></button>
         <button class="icon-button is-danger remove-exercise" disabled="@_busy" aria-label="@T("ExerciseCard.Remove", Exercise.Name)" title="@T("ExerciseCard.Remove", Exercise.Name)" @onclick="() => Remove.InvokeAsync(Exercise)"><Icon Name="trash" /></button>
@@ -27,20 +28,10 @@
                 @foreach (var gym in WorkoutUi.ExerciseGyms(Exercise)) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }
             </select>
         </label>
+        <div class="gym-record" title="@T("ExerciseCard.GymRecordTitle")"><span>@T("ExerciseCard.GymRecord")</span><strong>@(Record > 0 ? $"{WorkoutUi.Decimal(Record)} kg" : "—")</strong></div>
         @if (Exercise.Variants.FirstOrDefault(variant => variant.Gym == SelectedGym)?.MachineName is { Length: > 0 } machine)
         {
-            <p class="muted">@machine</p>
-        }
-        <div class="gym-record"><span>@T("ExerciseCard.GymRecord")</span><strong>@(Record > 0 ? $"{WorkoutUi.Decimal(Record)} kg" : "—")</strong></div>
-        @if (History.Any())
-        {
-            <details>
-                <summary>@T("ExerciseCard.LastWorkouts", WorkoutUi.GymName(SelectedGym))</summary>
-                @foreach (var item in History.Take(3))
-                {
-                    <p class="muted">@item.Date.ToLocalTime().ToString("d", DisplayLanguage.Culture) : @HistorySummary(item)</p>
-                }
-            </details>
+            <p class="muted machine-line">@machine</p>
         }
     </div>
     <div class="set-grid set-labels"><span>@T("ExerciseCard.SetCol")</span><span>@T("ExerciseCard.LastCol")</span><span>kg</span><span>@T("ExerciseCard.RepsCol")</span><span aria-hidden="true">✓</span><span></span></div>
@@ -77,6 +68,22 @@
         }
     </div>
     }
+    @if (_historyOpen)
+    {
+        <div class="modal-backdrop" @onclick="() => _historyOpen = false"><section class="panel confirm-dialog exercise-history-dialog" role="dialog" aria-modal="true" aria-labelledby="@($"history-{Exercise.Id}")" @onclick:stopPropagation="true">
+            <div class="card-heading">
+                <div><p class="eyebrow">@T("ExerciseCard.LastWorkouts", WorkoutUi.GymName(SelectedGym))</p><h2 id="@($"history-{Exercise.Id}")">@Exercise.Name</h2></div>
+                <button type="button" class="icon-button exercise-history-close" aria-label="@T("Categories.Close")" title="@T("Categories.Close")" @onclick="() => _historyOpen = false"><Icon Name="close" /></button>
+            </div>
+            <div class="gym-record"><span>@T("ExerciseCard.GymRecordTitle")</span><strong>@(Record > 0 ? $"{WorkoutUi.Decimal(Record)} kg" : "—")</strong></div>
+            <ul class="exercise-history-list">
+                @foreach (var item in History.Take(10))
+                {
+                    <li><span class="muted">@item.Date.ToLocalTime().ToString("d", DisplayLanguage.Culture)</span><span>@HistorySummary(item)</span></li>
+                }
+            </ul>
+        </section></div>
+    }
 </article>
 
 @code {
@@ -91,6 +98,7 @@
     [Parameter] public EventCallback<Exercise> Edit { get; set; }
     [Parameter] public EventCallback<Exercise> Remove { get; set; }
     private bool _collapsed;
+    private bool _historyOpen;
     private Task MoveAsync(int offset) => RunAsync(() => State.MoveExerciseAsync(Exercise.Id, offset));
     private int _pendingOperations;
     private bool _busy => _pendingOperations > 0;

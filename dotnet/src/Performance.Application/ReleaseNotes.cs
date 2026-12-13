@@ -24,6 +24,17 @@ public static class ReleaseNotes
 
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
+        new(new Version(1, 12, 0),
+        [
+            "Programmes : classe tes séances par catégorie (Jambes, Upper, Dos…), crée les tiennes et filtre la bibliothèque. Une séance peut être dans plusieurs catégories.",
+            "Séance : actions de l’exercice en icônes en haut de la carte, colonne « Préc. » plus étroite, repos et vidéo sur une seule ligne.",
+            "Séance : l’historique de l’exercice s’ouvre dans une fenêtre dédiée.",
+        ],
+        [
+            "Programs: file your workouts by category (Legs, Upper body, Back…), create your own and filter the library. A workout can be in several categories.",
+            "Workout: exercise actions as icons at the top of the card, narrower “Prev.” column, rest and video on a single line.",
+            "Workout: the exercise history opens in its own window.",
+        ]),
         new(new Version(1, 11, 0),
         [
             "Séance : nouveaux boutons ↑ et ↓ pour réorganiser les exercices.",

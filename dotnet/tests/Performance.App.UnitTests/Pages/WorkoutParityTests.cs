@@ -160,8 +160,11 @@ public sealed class WorkoutParityTests : IDisposable
 
         // Assert
         page.Find(".gym-record strong").TextContent.ShouldBe("70 kg");
-        page.Find(".gym-history details").TextContent.ShouldContain("70 kg");
-        page.Find(".gym-history details").TextContent.ShouldNotContain("42,5 kg");
+        page.Find(".exercise-history-button").Click();
+        page.Find(".exercise-history-dialog .exercise-history-list").TextContent.ShouldContain("70 kg");
+        page.Find(".exercise-history-dialog .exercise-history-list").TextContent.ShouldNotContain("42,5 kg");
+        page.Find(".exercise-history-close").Click();
+        page.FindAll(".exercise-history-dialog").ShouldBeEmpty();
     }
 
     private Task<WorkoutResult> StartAsync() => _state.StartAsync(new WorkoutSession

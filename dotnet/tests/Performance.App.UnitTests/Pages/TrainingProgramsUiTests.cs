@@ -37,6 +37,58 @@ public sealed class TrainingProgramsUiTests : IDisposable
     }
 
     [Fact]
+    public void Programs_Categories_FileFromPreviewFilterAndManage()
+    {
+        var page = _context.Render<Programs>();
+        var sessionId = page.FindAll("[data-group=push] .library-row")[0].GetAttribute("data-session")!;
+        var total = page.FindAll(".library-row").Count;
+
+        // Act: file the session in "Dos" from its preview
+        page.Find($"[data-session={sessionId}] .library-open").Click();
+        page.Find(".session-categories [data-category=back]").Click();
+
+        // Assert
+        _state.GetSessionCategoryIds(sessionId).ShouldBe(["back"]);
+        page.Find(".session-categories [data-category=back]").GetAttribute("aria-pressed").ShouldBe("true");
+
+        // Act: create a new category from the preview
+        page.Find(".category-chip-new").Click();
+        page.Find(".category-chip-input").Input("Upper + dos");
+        page.Find(".category-chip-save").Click();
+
+        // Assert
+        _state.SessionCategories[^1].DisplayName.ShouldBe("Upper + dos");
+        _state.GetSessionCategoryIds(sessionId).Count.ShouldBe(2);
+        page.Find(".start-close").Click();
+        page.Find($"[data-session={sessionId}] .library-category-names").TextContent.ShouldBe("Dos · Upper + dos");
+
+        // Act: filter by category
+        page.Find(".category-filter[data-category=back]").Click();
+
+        // Assert
+        page.FindAll(".library-row").Select(row => row.GetAttribute("data-session")).ShouldBe([sessionId]);
+
+        // Act: filter by an empty category, then clear
+        page.Find(".category-filter[data-category=legs]").Click();
+        page.Find(".library-empty").TextContent.ShouldContain("Aucune séance dans cette catégorie");
+        page.Find(".category-filter[data-category=legs]").Click();
+        page.FindAll(".library-row").Count.ShouldBe(total);
+
+        // Act: rename and delete from the manager
+        page.Find(".manage-categories").Click();
+        page.Find(".category-item[data-category=back] .category-rename").Click();
+        page.Find(".category-rename-input").Input("Dos & lombaires");
+        page.Find(".category-rename-save").Click();
+        page.Find(".category-item[data-category=legs] .category-delete").Click();
+
+        // Assert
+        _state.SessionCategories.Single(category => category.Id == "back").DisplayName.ShouldBe("Dos & lombaires");
+        page.FindAll(".category-filter[data-category=legs]").ShouldBeEmpty();
+        page.Find(".category-manager-close").Click();
+        page.FindAll(".category-manager").ShouldBeEmpty();
+    }
+
+    [Fact]
     public void Programs_Library_ListsGymProgramAndFiltersFamiliesWithoutWriting()
     {
         // Act

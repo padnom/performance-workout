@@ -74,8 +74,10 @@
   <data name="ExerciseCard.Eyebrow" xml:space="preserve"><value>EXERCICE {0}</value></data>
   <data name="ExerciseCard.Gym" xml:space="preserve"><value>Salle</value></data>
   <data name="ExerciseCard.GymOf" xml:space="preserve"><value>Salle de {0}</value></data>
-  <data name="ExerciseCard.GymRecord" xml:space="preserve"><value>Record dans cette salle</value></data>
+  <data name="ExerciseCard.GymRecord" xml:space="preserve"><value>Record</value></data>
   <data name="ExerciseCard.LastCol" xml:space="preserve"><value>Préc.</value></data>
+  <data name="ExerciseCard.GymRecordTitle" xml:space="preserve"><value>Record dans cette salle</value></data>
+  <data name="ExerciseCard.HistoryLabel" xml:space="preserve"><value>Historique de {0}</value></data>
   <data name="ExerciseCard.LastWorkouts" xml:space="preserve"><value>Dernières séances · {0}</value></data>
   <data name="ExerciseCard.MoveDownLabel" xml:space="preserve"><value>Descendre {0}</value></data>
   <data name="ExerciseCard.MoveUpLabel" xml:space="preserve"><value>Monter {0}</value></data>
@@ -541,4 +543,25 @@
   <data name="Workout.TotalTime" xml:space="preserve"><value>Temps total</value></data>
   <data name="Workout.TwoAbs" xml:space="preserve"><value>Deux exercices d’abdos</value></data>
   <data name="Workout.YesAbandon" xml:space="preserve"><value>Oui, abandonner</value></data>
+  <data name="Categories.FilterLabel" xml:space="preserve"><value>Filtrer par catégorie</value></data>
+  <data name="Categories.Manage" xml:space="preserve"><value>Gérer les catégories</value></data>
+  <data name="Categories.Empty" xml:space="preserve"><value>Aucune séance dans cette catégorie. Ouvre une séance pour la classer.</value></data>
+  <data name="Categories.Title" xml:space="preserve"><value>Catégories</value></data>
+  <data name="Categories.Close" xml:space="preserve"><value>Fermer</value></data>
+  <data name="Categories.Hint" xml:space="preserve"><value>Classe tes séances pour les retrouver vite. Une séance peut être dans plusieurs catégories.</value></data>
+  <data name="Categories.RenameLabel" xml:space="preserve"><value>Nouveau nom de {0}</value></data>
+  <data name="Categories.Save" xml:space="preserve"><value>Enregistrer</value></data>
+  <data name="Categories.Cancel" xml:space="preserve"><value>Annuler</value></data>
+  <data name="Categories.Rename" xml:space="preserve"><value>Renommer {0}</value></data>
+  <data name="Categories.Delete" xml:space="preserve"><value>Supprimer {0}</value></data>
+  <data name="Categories.NewPlaceholder" xml:space="preserve"><value>Ex. Upper + dos</value></data>
+  <data name="Categories.NewLabel" xml:space="preserve"><value>Nom de la nouvelle catégorie</value></data>
+  <data name="Categories.Add" xml:space="preserve"><value>Ajouter</value></data>
+  <data name="Categories.OfSession" xml:space="preserve"><value>Catégories de {0}</value></data>
+  <data name="Categories.Label" xml:space="preserve"><value>Catégories</value></data>
+  <data name="Categories.New" xml:space="preserve"><value>Nouvelle</value></data>
+  <data name="Error.UnknownCategory" xml:space="preserve"><value>Cette catégorie n’existe plus.</value></data>
+  <data name="Error.InvalidCategoryName" xml:space="preserve"><value>Donne un nom de 1 à 30 caractères.</value></data>
+  <data name="Error.CategoryExists" xml:space="preserve"><value>Une catégorie porte déjà ce nom.</value></data>
+  <data name="Error.TooManyCategories" xml:space="preserve"><value>30 catégories maximum.</value></data>
 </root>

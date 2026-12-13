@@ -139,8 +139,14 @@ select { color-scheme: dark; }
 .exercise-card { margin-bottom: 15px; padding: 17px 14px; }
 .exercise-card h2 { font-size: 18px; margin-bottom: 7px; }
 .card-heading { display: flex; align-items: start; justify-content: space-between; gap: 12px; }
-.gym-history { margin: 14px 0; padding: 12px; border-radius: 12px; background: #10151280; }
-.gym-history label { display: grid; grid-template-columns: 45px 1fr; align-items: center; font-size: 12px; color: var(--muted); }
+.gym-history { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; margin: 10px 0; padding: 8px 10px; border-radius: 12px; background: #10151280; }
+.gym-history label { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; font-size: 12px; color: var(--muted); }
+.gym-history select { padding: 7px 8px; }
+.gym-history .gym-record { margin-top: 0; display: grid; gap: 0; justify-items: end; }
+.gym-history .gym-record span { font-size: 10px; text-transform: uppercase; }
+.gym-history .machine-line { grid-column: 1 / -1; margin: 0; font-size: 12px; }
+.exercise-history-list { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.exercise-history-list li { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; }
 details { margin-top: 13px; }
 summary { cursor: pointer; color: var(--accent); font-size: 12px; padding: 8px 0; }
 details p { margin: 8px 0; }
@@ -335,8 +341,8 @@ details p { margin: 8px 0; }
 .program-library { margin-top: 4px; }
 .library-filters { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 6px; scrollbar-width: none; }
 .library-filters::-webkit-scrollbar { display: none; }
-.library-filter { flex-shrink: 0; border-radius: 999px; padding: 8px 13px; }
-.library-filter[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
+.library-filter, .category-filter { flex-shrink: 0; border-radius: 999px; padding: 8px 13px; }
+.library-filter[aria-pressed=true], .category-filter[aria-pressed=true] { background: var(--text); color: var(--bg); border-color: var(--text); }
 .library-empty { padding: 24px 4px; text-align: center; }
 .library-group { margin-top: 18px; }
 .library-group-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
@@ -378,3 +384,23 @@ details p { margin: 8px 0; }
 .history-details { flex: 1; min-width: 0; }
 .history-card-footer > .icon-button { margin-top: 4px; }
 @media (max-width: 380px) { .card-heading-actions { flex-direction: column; } }
+.library-categories { margin-top: -2px; align-items: center; }
+.library-categories .manage-categories { width: 36px; height: 36px; border-radius: 999px; }
+.library-categories .manage-categories .icon { width: 16px; height: 16px; }
+.library-open .library-category-names { color: var(--accent); }
+.session-categories { display: grid; gap: 8px; margin: 14px 0 12px; }
+.session-categories-label { color: var(--muted); font-size: 12px; }
+.category-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.category-chip { border: 1px solid #3b4a40; border-radius: 999px; padding: 7px 12px; background: #1b231e; color: var(--text); font-size: 13px; font-weight: 700; cursor: pointer; }
+.category-chip.is-on { border-color: var(--accent-line); background: rgba(var(--accent-rgb), .16); color: var(--accent); }
+.category-chip-new { border-style: dashed; color: var(--muted); }
+.category-chip:disabled { opacity: .5; cursor: default; }
+.category-chip-input { flex: 1 1 140px; min-width: 0; border-radius: 999px; padding: 7px 12px; }
+.category-chips .icon-button { width: 36px; height: 36px; border-radius: 999px; }
+.category-list { list-style: none; margin: 4px 0 14px; padding: 0; display: grid; gap: 6px; }
+.category-item { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-2); }
+.category-item .category-name { flex: 1; font-weight: 700; }
+.category-item .category-rename-input { flex: 1; min-width: 0; }
+.category-item .icon-button { width: 38px; height: 38px; }
+.category-add { display: flex; gap: 8px; }
+.category-add input { flex: 1; min-width: 0; }

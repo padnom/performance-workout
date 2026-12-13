@@ -39,6 +39,12 @@ else
             case "video":
                 <rect x="3" y="6" width="13" height="12" rx="2" /><path d="M16 10l5-3v10l-5-3z" />
                 break;
+            case "check":
+                <path d="M5 12.5l4.5 4.5L19 7.5" />
+                break;
+            case "history":
+                <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" /><path d="M3 4v4h4" /><path d="M12 8v4l3 2" />
+                break;
             case "close":
                 <path d="M6 6l12 12M18 6L6 18" />
                 break;
@@ -47,6 +53,6 @@ else
 }
 
 @code {
-    /// <summary>One of star, star-filled, pencil, export, text, play, close, arrow-up, arrow-down, replace, trash, timer, video.</summary>
+    /// <summary>One of star, star-filled, pencil, export, text, play, close, arrow-up, arrow-down, replace, trash, timer, video, check, history.</summary>
     [Parameter] public string Name { get; set; } = "";
 }
