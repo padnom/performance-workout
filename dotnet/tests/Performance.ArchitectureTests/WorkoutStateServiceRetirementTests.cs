@@ -13,7 +13,6 @@ public sealed partial class WorkoutStateServiceRetirementTests
     private static readonly string[] StillAllowed =
     [
         "Features/Exercises/ExerciseEditor.razor",
-        "Features/Exercises/ExercisesPage.razor",
         "Features/History/SessionHistory.razor",
         "Features/History/State/WorkoutStateHistoryGateway.cs",
         "Features/Home/Dashboard.razor",
@@ -26,11 +25,9 @@ public sealed partial class WorkoutStateServiceRetirementTests
         "Features/Progress/State/WorkoutStateProgressQueries.cs",
         "Features/Sessions/CategoryManager.razor",
         "Features/Sessions/SessionSharer.cs",
-        "Features/Settings/SettingsPage.razor",
         "Features/Workouts/Rest/RestNotificationCoordinator.cs",
         "Features/Workouts/WorkoutExerciseCard.razor",
         "Features/Workouts/WorkoutPage.razor",
-        "Shared/Data/PerformanceDataBridge.cs",
         "Shared/GymTheme.cs",
         "Shared/Layout/MainLayout.razor",
         "Shared/StoreRegistration.cs",
