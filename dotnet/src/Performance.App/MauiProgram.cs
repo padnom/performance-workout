@@ -1,8 +1,5 @@
 using Microsoft.Extensions.Logging;
 using Performance.Application;
-using Performance.Application.Common.Persistence;
-using Performance.Application.Sessions;
-using Performance.Application.Sessions.Categories;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
 using Performance.Infrastructure.Persistence;
@@ -35,22 +32,12 @@ public static class MauiProgram
             services.GetRequiredService<JsonPerformanceDataRepository>(), services.GetRequiredService<IAppDiagnostics>()));
         builder.Services.AddSingleton<ITrainingCatalog, DefaultTrainingCatalog>();
         builder.Services.AddSingleton(TimeProvider.System);
-        builder.Services.AddSingleton<IPerformanceStore>(services => new PerformanceStore(services.GetRequiredService<IPerformanceDataRepository>()));
-        // Explicit factory: WorkoutStateService has two constructors (repository or store).
-        builder.Services.AddSingleton(services => new WorkoutStateService(services.GetRequiredService<IPerformanceStore>(),
-            services.GetRequiredService<ITrainingCatalog>(), services.GetRequiredService<TimeProvider>()));
-        builder.Services.AddSingleton<ISessionCategoriesClient, SessionCategoriesClient>();
-        builder.Services.AddSingleton<ISessionsClient, SessionsClient>();
+        builder.Services.AddApplicationFeatures();
         builder.Services.AddPerformanceStore();
         builder.Services.AddSingleton<IBackupFiles, MauiBackupFiles>();
         builder.Services.AddSingleton<IProgramFiles, MauiProgramFiles>();
         builder.Services.AddSingleton<IProgramPackageCodec, JsonProgramPackageCodec>();
-        builder.Services.AddTransient<ImportWorkoutProgramsUseCase>();
-        builder.Services.AddTransient<ExportWorkoutProgramsUseCase>();
         builder.Services.AddSingleton<ISessionPackageCodec, JsonSessionPackageCodec>();
-        builder.Services.AddTransient<ImportWorkoutSessionUseCase>();
-        builder.Services.AddTransient<ExportWorkoutSessionUseCase>();
-        builder.Services.AddTransient<ReadSharedFileUseCase>();
         builder.Services.AddSingleton<IncomingShareService>();
         builder.Services.AddSingleton<IWorkoutFeedback, MauiWorkoutFeedback>();
         builder.Services.AddSingleton<IRestNotificationScheduler, AndroidRestNotificationScheduler>();
@@ -62,10 +49,6 @@ public static class MauiProgram
             services.GetRequiredService<TimeProvider>(), services.GetRequiredService<IAppDiagnostics>()));
         builder.Services.AddTransient<MainPage>();
         builder.Services.AddSingleton<IReactLocalStorageAdapter, ReactLocalStorageMigrationAdapter>();
-        builder.Services.AddTransient<LoadPerformanceDataUseCase>();
-        builder.Services.AddTransient<SavePerformanceDataUseCase>();
-        builder.Services.AddTransient<ImportPerformanceBackupUseCase>();
-        builder.Services.AddTransient<ExportPerformanceBackupUseCase>();
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
         builder.Logging.AddDebug();
