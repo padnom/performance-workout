@@ -1,31 +1,33 @@
 @attribute [Route(HistoryRoutes.Page)]
-@using Performance.Application
+@using Performance.App.Features.History.State
+@using Performance.App.Shared.Store
 @using Performance.Domain.Programs
-@inject WorkoutStateService State
+@inherits StoreComponent
 
 <PageTitle>@T("History.PageTitle")</PageTitle>
 <p class="eyebrow">@T("History.Eyebrow")</p>
 <h1>@T("History.Title")</h1>
 <p class="muted intro">@T("History.Intro")</p>
-@if (_loading) { <p class="loading">@T("History.Loading")</p> }
-@if (!string.IsNullOrEmpty(_message)) { <p class="notice" role="status">@_message</p> }
-@if (!_loading)
+@if (History.Value.Status is LoadStatus.Idle or LoadStatus.Loading && History.Value.View is null) { <p class="loading">@T("History.Loading")</p> }
+@if (History.Value.Status == LoadStatus.Failed) { <p class="notice" role="status">@T("History.LoadFailed")</p> }
+@if (History.Value.View is not null)
 {
-    <label class="field gym-field">@T("History.FilterByGym")<select @bind="_gym"><option value="">@T("History.AllGyms")</option>@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
-    <SessionHistory Gym="@_gym" Replay="ReplaySession" />
+    <label class="field gym-field">@T("History.FilterByGym")<select value="@History.Value.Gym" @onchange="@(e => Dispatch(new HistoryGymChanged(e.Value?.ToString() ?? "")))"><option value="">@T("History.AllGyms")</option>@foreach (var gym in WorkoutUi.Gyms) { <option value="@gym">@WorkoutUi.GymName(gym)</option> }</select></label>
+    <SessionHistory Gym="@History.Value.Gym" Replay="ReplaySession" />
     <SessionStart @ref="_starter" />
 }
 
 @code {
-    private bool _loading = true;
-    private string _message = "";
-    private string _gym = "";
+    private IState<HistoryState> History = default!;
     private SessionStart? _starter;
-    private void ReplaySession(WorkoutSession session) => _starter?.Select(session, preferPlanGym: true);
-    protected override async Task OnInitializedAsync()
+
+    protected override void OnInitialized()
     {
-        try { await State.InitializeAsync(); }
-        catch { _message = T("History.LoadFailed"); }
-        finally { _loading = false; }
+        History = Use<HistoryState>();
+        // The gym filter starts on "all" each time the page opens, as before the store.
+        Dispatch(new HistoryGymChanged(""));
+        Dispatch(new HistoryOpened());
     }
+
+    private void ReplaySession(WorkoutSession session) => _starter?.Select(session, preferPlanGym: true);
 }

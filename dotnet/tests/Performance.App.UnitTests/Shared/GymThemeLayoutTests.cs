@@ -22,6 +22,7 @@ public sealed class GymThemeLayoutTests : IDisposable
     {
         _state = new(new Repository(), _catalog, TimeProvider.System);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
     }
 
     [Theory]

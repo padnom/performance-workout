@@ -1,3 +1,4 @@
+using Performance.App.Shared;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ public sealed class ProgramsEnglishTests : IDisposable
         var catalog = new DefaultTrainingCatalog();
         _state = new WorkoutStateService(new FakeRepository(), catalog, TimeProvider.System);
         _context.Services.AddSingleton(_state);
+        _context.Services.AddPerformanceStore();
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IWorkoutFeedback>(new FakeWorkoutFeedback());
         _context.Services.AddSingleton<IBackupFiles>(new FakeBackupFiles());
