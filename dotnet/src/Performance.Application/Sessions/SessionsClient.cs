@@ -1,8 +1,10 @@
 using Performance.Application.Common.Functional;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Sessions.CreateSession;
 using Performance.Application.Sessions.Favorites;
 using Performance.Application.Sessions.Favorites.FavoriteHistorySession;
 using Performance.Application.Sessions.Favorites.ToggleFavorite;
+using Performance.Application.Sessions.ImportSession;
 using Performance.Application.Sessions.RenameSession;
 
 namespace Performance.Application.Sessions;
@@ -19,6 +21,12 @@ public sealed class SessionsClient(IPerformanceStore store, ITrainingCatalog cat
 
     public Task<Result<Unit>> FavoriteHistorySessionAsync(FavoriteHistorySessionRequest request, CancellationToken cancellationToken = default) =>
         store.MutateAsync(data => FavoriteHistorySessionHandler.Handle(data, catalog, request), cancellationToken);
+
+    public Task<Result<Unit>> CreateAsync(CreateSessionRequest request, CancellationToken cancellationToken = default) =>
+        store.MutateAsync(data => CreateSessionHandler.Handle(data, catalog, request), cancellationToken);
+
+    public Task<Result<Unit>> ImportAsync(ImportSessionRequest request, CancellationToken cancellationToken = default) =>
+        store.MutateAsync(data => ImportSessionHandler.Handle(data, catalog, request), cancellationToken);
 
     public Task<Result<Unit>> RenameAsync(RenameSessionRequest request, CancellationToken cancellationToken = default) =>
         store.MutateAsync(data => RenameSessionHandler.Handle(data, request), cancellationToken);
