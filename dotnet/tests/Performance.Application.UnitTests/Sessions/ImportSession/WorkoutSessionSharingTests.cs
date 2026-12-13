@@ -6,10 +6,12 @@ using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Sessions.Sharing;
+using Performance.Application.Sessions;
+using Performance.Application.Sessions.ImportSession;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Sessions.ImportSession;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(SessionsClient))]
 public sealed class WorkoutSessionSharingTests
 {
     private const string ProgramId = "my-sessions";
@@ -23,7 +25,7 @@ public sealed class WorkoutSessionSharingTests
         var service = Create(repository);
 
         // Act
-        var result = await service.ImportSessionAsync(Package());
+        var result = await service.Sessions.ImportAsync(new ImportSessionRequest(Package()));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -33,7 +35,7 @@ public sealed class WorkoutSessionSharingTests
         program.Gym.ShouldBe("Toutes");
         program.Sessions.Single().Id.ShouldStartWith("imported-session-");
         program.Sessions.Single().Id.ShouldNotBe("file-session");
-        WorkoutStateService.SessionsProgramId.ShouldBe(ProgramId);
+        MySessions.ProgramId.ShouldBe(ProgramId);
     }
 
     [Fact]
@@ -43,10 +45,10 @@ public sealed class WorkoutSessionSharingTests
         // Arrange
         var repository = new Repository { Stored = new PerformanceData { Programs = [Other] } };
         var service = Create(repository);
-        await service.ImportSessionAsync(Package());
+        await service.Sessions.ImportAsync(new ImportSessionRequest(Package()));
 
         // Act
-        await service.ImportSessionAsync(Package());
+        await service.Sessions.ImportAsync(new ImportSessionRequest(Package()));
 
         // Assert
         repository.Stored.Programs.Count.ShouldBe(2);
@@ -64,7 +66,7 @@ public sealed class WorkoutSessionSharingTests
         var service = Create(repository);
 
         // Act
-        await service.ImportSessionAsync(Package());
+        await service.Sessions.ImportAsync(new ImportSessionRequest(Package()));
 
         // Assert
         repository.Stored.Exercises.ShouldBeEmpty();
@@ -82,7 +84,7 @@ public sealed class WorkoutSessionSharingTests
         var package = Package(optional: true);
 
         // Act
-        await service.ImportSessionAsync(package);
+        await service.Sessions.ImportAsync(new ImportSessionRequest(package));
 
         // Assert
         var added = repository.Stored.Exercises.Single(exercise => exercise.Id != "press");
@@ -103,7 +105,7 @@ public sealed class WorkoutSessionSharingTests
         var service = Create(repository);
 
         // Act
-        await service.ImportSessionAsync(Package(optional: true));
+        await service.Sessions.ImportAsync(new ImportSessionRequest(Package(optional: true)));
 
         // Assert
         var optional = repository.Stored.Programs.Single().Sessions.Single().OptionalExercises.Single();
@@ -121,13 +123,13 @@ public sealed class WorkoutSessionSharingTests
         var service = Create(repository);
 
         // Act
-        await service.ImportSessionAsync(Package());
+        await service.Sessions.ImportAsync(new ImportSessionRequest(Package()));
 
         // Assert
         repository.Stored.History.ShouldBeSameAs(original.History);
         repository.Stored.ActiveWorkout.ShouldBeSameAs(original.ActiveWorkout);
         repository.Stored.Settings.ShouldBeSameAs(original.Settings);
-        service.WeekSessions.ShouldBeSameAs(original.Programs[0].Sessions);
+        service.Workouts.WeekSessions.ShouldBeSameAs(original.Programs[0].Sessions);
     }
 
     [Theory]
@@ -139,16 +141,16 @@ public sealed class WorkoutSessionSharingTests
         // Arrange
         var repository = new Repository();
         var service = Create(repository);
-        await service.InitializeAsync();
-        var original = service.Data;
+        await service.Store.InitializeAsync();
+        var original = service.Store.Data;
         var package = invalid == "kind" ? Package() with { Kind = "other" } : Package() with { Exercises = [] };
 
         // Act
-        var result = await service.ImportSessionAsync(package);
+        var result = await service.Sessions.ImportAsync(new ImportSessionRequest(package));
 
         // Assert
-        result.Error.ShouldBe("InvalidSessionPackage");
-        service.Data.ShouldBeSameAs(original);
+        result.ErrorCode().ShouldBe("InvalidSessionPackage");
+        service.Store.Data.ShouldBeSameAs(original);
         repository.Writes.ShouldBe(0);
     }
 
@@ -162,10 +164,10 @@ public sealed class WorkoutSessionSharingTests
         var service = Create(repository);
 
         // Act
-        var result = await service.ImportSessionAsync(Package());
+        var result = await service.Sessions.ImportAsync(new ImportSessionRequest(Package()));
 
         // Assert
-        result.Error.ShouldBe("SessionsProgramFull");
+        result.ErrorCode().ShouldBe("SessionsProgramFull");
         repository.Writes.ShouldBe(0);
     }
 
@@ -179,7 +181,7 @@ public sealed class WorkoutSessionSharingTests
         var service = Create(repository);
 
         // Act
-        await service.ImportSessionAsync(Package());
+        await service.Sessions.ImportAsync(new ImportSessionRequest(Package()));
 
         // Assert
         var program = repository.Stored.Programs.Single();
@@ -198,7 +200,7 @@ public sealed class WorkoutSessionSharingTests
         var draft = Draft(Plan("basic-press") with { Order = 40 }, Plan("abs") with { Order = -2 }) with { Id = "incoming", Name = "  Push  " };
 
         // Act
-        var result = await service.CreateSessionAsync(draft, "Basic Fit");
+        var result = await service.Sessions.CreateAsync(draft, "Basic Fit");
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -232,10 +234,10 @@ public sealed class WorkoutSessionSharingTests
         };
 
         // Act
-        var result = await service.CreateSessionAsync(draft, gym);
+        var result = await service.Sessions.CreateAsync(draft, gym);
 
         // Assert
-        result.Error.ShouldBe(expected);
+        result.ErrorCode().ShouldBe(expected);
         repository.Writes.ShouldBe(0);
     }
 
@@ -248,10 +250,10 @@ public sealed class WorkoutSessionSharingTests
         var service = Create(repository);
 
         // Act
-        var result = await service.CreateSessionAsync(Draft(Plan("press")), "One Air");
+        var result = await service.Sessions.CreateAsync(Draft(Plan("press")), "One Air");
 
         // Assert
-        result.Error.ShouldBe("SessionsProgramFull");
+        result.ErrorCode().ShouldBe("SessionsProgramFull");
     }
 
     [Fact]
@@ -264,13 +266,13 @@ public sealed class WorkoutSessionSharingTests
         var service = Create(repository);
 
         // Act
-        await service.CreateSessionAsync(Draft(Plan("press")), "One Air");
+        await service.Sessions.CreateAsync(Draft(Plan("press")), "One Air");
 
         // Assert
         repository.Stored.History.ShouldBeSameAs(original.History);
         repository.Stored.ActiveWorkout.ShouldBeSameAs(original.ActiveWorkout);
         repository.Stored.Settings.ShouldBeSameAs(original.Settings);
-        service.WeekSessions.ShouldBeSameAs(original.Programs[0].Sessions);
+        service.Workouts.WeekSessions.ShouldBeSameAs(original.Programs[0].Sessions);
     }
 
     [Theory]
@@ -282,19 +284,19 @@ public sealed class WorkoutSessionSharingTests
         // Arrange
         var repository = new Repository { Stored = PersonalData(), FailWrites = true };
         var service = Create(repository);
-        await service.InitializeAsync();
-        var original = service.Data;
+        await service.Store.InitializeAsync();
+        var original = service.Store.Data;
         var notifications = 0;
-        service.DataChanged += _ => notifications++;
+        service.Store.DataChanged += _ => notifications++;
 
         // Act
         var result = mutation == "import"
-            ? await service.ImportSessionAsync(Package())
-            : await service.CreateSessionAsync(Draft(Plan("press")), "One Air");
+            ? await service.Sessions.ImportAsync(new ImportSessionRequest(Package()))
+            : await service.Sessions.CreateAsync(Draft(Plan("press")), "One Air");
 
         // Assert
-        result.Error.ShouldBe("PersistenceFailed");
-        service.Data.ShouldBeSameAs(original);
+        result.ErrorCode().ShouldBe("PersistenceFailed");
+        service.Store.Data.ShouldBeSameAs(original);
         notifications.ShouldBe(0);
     }
 
@@ -305,15 +307,15 @@ public sealed class WorkoutSessionSharingTests
         // Arrange
         var repository = new Repository { Stored = PersonalData() };
         var service = Create(repository);
-        await service.CreateSessionAsync(Draft(Plan("press")), "One Air");
-        var sessionId = service.Data.Programs.Single(program => program.Id == ProgramId).Sessions.Single().Id;
+        await service.Sessions.CreateAsync(Draft(Plan("press")), "One Air");
+        var sessionId = service.Store.Data.Programs.Single(program => program.Id == ProgramId).Sessions.Single().Id;
 
         // Act
-        var result = await service.AddWeekSessionAsync(sessionId);
+        var result = await service.Workouts.AddWeekSessionAsync(sessionId);
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        service.WeekSessions.ShouldContain(session => session.Id == sessionId);
+        service.Workouts.WeekSessions.ShouldContain(session => session.Id == sessionId);
     }
 
     [Fact]
@@ -323,15 +325,15 @@ public sealed class WorkoutSessionSharingTests
         // Arrange
         var repository = new Repository();
         var service = Create(repository);
-        await service.ImportSessionAsync(Package());
-        var session = service.Data.Programs.Single().Sessions.Single();
+        await service.Sessions.ImportAsync(new ImportSessionRequest(Package()));
+        var session = service.Store.Data.Programs.Single().Sessions.Single();
 
         // Act
-        var result = await service.StartAsync(session, "One Air");
+        var result = await service.Workouts.StartAsync(session, "One Air");
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        service.Data.ActiveWorkout.ShouldNotBeNull();
+        service.Store.Data.ActiveWorkout.ShouldNotBeNull();
     }
 
     private static WorkoutExercise Plan(string id) => new() { ExerciseId = id, Sets = 4, RepTarget = "10", Rest = "1:30" };
@@ -361,7 +363,7 @@ public sealed class WorkoutSessionSharingTests
         Settings = new Dictionary<string, string> { ["training-favorite-programs"] = "[]" }
     };
 
-    private static WorkoutStateService Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
 
     private sealed class Catalog : ITrainingCatalog
     {

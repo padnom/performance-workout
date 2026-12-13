@@ -6,10 +6,12 @@ using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Programs.Sharing;
+using Performance.Application.Programs.ImportPrograms;
+using Performance.Application.Programs;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Programs.ImportPrograms;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(ProgramsClient))]
 public sealed class WorkoutProgramSharingTests
 {
     [Fact]
@@ -18,10 +20,10 @@ public sealed class WorkoutProgramSharingTests
         // Arrange
         var repository = new Repository();
         var state = Create(repository);
-        await state.InitializeAsync();
+        await state.Store.InitializeAsync();
 
         // Act
-        var result = await state.ImportProgramsAsync(Package());
+        var result = await state.Programs.ImportAsync(new ImportProgramsRequest(Package()));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -40,14 +42,14 @@ public sealed class WorkoutProgramSharingTests
         var localOverride = Press with { Name = "Mon ancienne presse" };
         var repository = new Repository { Stored = new PerformanceData { Exercises = [localOverride] } };
         var state = Create(repository);
-        await state.InitializeAsync();
+        await state.Store.InitializeAsync();
 
         // Act
-        var result = await state.ImportProgramsAsync(Package());
+        var result = await state.Programs.ImportAsync(new ImportProgramsRequest(Package()));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        state.AllExercises.Single(exercise => exercise.Id == "press").ShouldBeSameAs(localOverride);
+        state.Exercises.All.Single(exercise => exercise.Id == "press").ShouldBeSameAs(localOverride);
         var importedDefinition = repository.Stored.Exercises.Single(exercise => exercise.Id != "press");
         importedDefinition.IsCustom.ShouldBeTrue();
         importedDefinition.Name.ShouldBe(Press.Name);
@@ -72,7 +74,7 @@ public sealed class WorkoutProgramSharingTests
         };
 
         // Act
-        var result = await state.ImportProgramsAsync(package);
+        var result = await state.Programs.ImportAsync(new ImportProgramsRequest(package));
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
@@ -95,7 +97,7 @@ public sealed class WorkoutProgramSharingTests
         var state = Create(repository);
 
         // Act
-        await state.ImportProgramsAsync(Package());
+        await state.Programs.ImportAsync(new ImportProgramsRequest(Package()));
 
         // Assert
         repository.Stored.Programs[0].ShouldBeSameAs(week);
@@ -103,7 +105,7 @@ public sealed class WorkoutProgramSharingTests
         repository.Stored.ActiveWorkout.ShouldBeSameAs(active);
         repository.Stored.Settings.ShouldBeSameAs(original.Settings);
         repository.Stored.HiddenExerciseIds.ShouldBeSameAs(original.HiddenExerciseIds);
-        state.WeekSessions.ShouldBeSameAs(week.Sessions);
+        state.Workouts.WeekSessions.ShouldBeSameAs(week.Sessions);
     }
 
     [Fact]
@@ -112,17 +114,17 @@ public sealed class WorkoutProgramSharingTests
         // Arrange
         var repository = new Repository { FailWrites = true };
         var state = Create(repository);
-        await state.InitializeAsync();
-        var original = state.Data;
+        await state.Store.InitializeAsync();
+        var original = state.Store.Data;
         var notifications = 0;
-        state.DataChanged += _ => notifications++;
+        state.Store.DataChanged += _ => notifications++;
 
         // Act
-        var result = await state.ImportProgramsAsync(Package());
+        var result = await state.Programs.ImportAsync(new ImportProgramsRequest(Package()));
 
         // Assert
-        result.Error.ShouldBe("PersistenceFailed");
-        state.Data.ShouldBeSameAs(original);
+        result.ErrorCode().ShouldBe("PersistenceFailed");
+        state.Store.Data.ShouldBeSameAs(original);
         repository.Stored.ShouldBeSameAs(original);
         notifications.ShouldBe(0);
     }
@@ -135,12 +137,12 @@ public sealed class WorkoutProgramSharingTests
         var state = Create(repository);
 
         // Act
-        var result = await state.ImportProgramsAsync(Package() with { Exercises = [] });
+        var result = await state.Programs.ImportAsync(new ImportProgramsRequest(Package() with { Exercises = [] }));
 
         // Assert
-        result.Error.ShouldBe("InvalidProgramPackage");
+        result.ErrorCode().ShouldBe("InvalidProgramPackage");
         repository.Writes.ShouldBe(0);
-        state.Data.Programs.ShouldBeEmpty();
+        state.Store.Data.Programs.ShouldBeEmpty();
     }
 
     [Fact]
@@ -151,7 +153,7 @@ public sealed class WorkoutProgramSharingTests
         var state = Create(repository);
 
         // Act
-        var results = await Task.WhenAll(state.ImportProgramsAsync(Package()), state.ImportProgramsAsync(Package()));
+        var results = await Task.WhenAll(state.Programs.ImportAsync(new ImportProgramsRequest(Package())), state.Programs.ImportAsync(new ImportProgramsRequest(Package())));
 
         // Assert
         results.All(result => result.IsSuccess).ShouldBeTrue();
@@ -167,14 +169,14 @@ public sealed class WorkoutProgramSharingTests
         // Arrange
         var repository = new Repository();
         var state = Create(repository);
-        await state.ImportProgramsAsync(Package());
+        await state.Programs.ImportAsync(new ImportProgramsRequest(Package()));
         var reopened = Create(repository);
 
         // Act
-        await reopened.InitializeAsync();
+        await reopened.Store.InitializeAsync();
 
         // Assert
-        reopened.Programs.Single().ShouldBeSameAs(repository.Stored.Programs.Single());
+        reopened.Programs.Programs.Single().ShouldBeSameAs(repository.Stored.Programs.Single());
     }
 
     [Fact]
@@ -186,7 +188,7 @@ public sealed class WorkoutProgramSharingTests
         var otherMachine = Press with { Variants = [new GymVariant { Gym = "One Air", MachineName = "Hammer Chest Press" }] };
 
         // Act
-        await state.ImportProgramsAsync(Package() with { Exercises = [otherMachine] });
+        await state.Programs.ImportAsync(new ImportProgramsRequest(Package() with { Exercises = [otherMachine] }));
 
         // Assert
         var imported = repository.Stored.Exercises.Single();
@@ -203,7 +205,7 @@ public sealed class WorkoutProgramSharingTests
         var state = Create(repository);
 
         // Act
-        await state.ImportProgramsAsync(Package() with { Exercises = [Press with { IsCustom = true }] });
+        await state.Programs.ImportAsync(new ImportProgramsRequest(Package() with { Exercises = [Press with { IsCustom = true }] }));
 
         // Assert
         repository.Stored.Exercises.ShouldBeEmpty();
@@ -220,14 +222,14 @@ public sealed class WorkoutProgramSharingTests
         cancellation.Cancel();
 
         // Act / Assert
-        await Should.ThrowAsync<OperationCanceledException>(() => state.ImportProgramsAsync(Package(), cancellation.Token));
+        await Should.ThrowAsync<OperationCanceledException>(() => state.Programs.ImportAsync(new ImportProgramsRequest(Package()), cancellation.Token));
         repository.Writes.ShouldBe(0);
-        state.Data.Programs.ShouldBeEmpty();
+        state.Store.Data.Programs.ShouldBeEmpty();
     }
 
     private static readonly Exercise Press = new() { Id = "press", Name = "Presse", MuscleGroup = "Pectoraux", RepTarget = "10", Rest = "2 min", Variants = [new GymVariant { Gym = "One Air", MachineName = "Chest Press" }] };
     private static ProgramPackage Package() => new() { Exercises = [Press], Programs = [new WorkoutProgram { Id = "program", Name = "Programme", Gym = "One Air", Sessions = [new WorkoutSession { Id = "session", Name = "Push", Exercises = [new WorkoutExercise { ExerciseId = "press", Sets = 4, RepTarget = "10", Rest = "2 min" }] }] }] };
-    private static WorkoutStateService Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
+    private static TestApp Create(Repository repository) => new(repository, new Catalog(), TimeProvider.System);
     private sealed class Catalog : ITrainingCatalog
     {
         public IReadOnlyList<Exercise> Exercises => [Press];

@@ -7,10 +7,11 @@ using Performance.Domain.Workouts;
 using Shouldly;
 using Performance.Application.Common.Persistence;
 using Performance.Application.Sessions.Sharing;
+using Performance.Application.Workouts;
 
-namespace Performance.Application.UnitTests;
+namespace Performance.Application.UnitTests.Workouts;
 
-[TestSubject(typeof(WorkoutStateService))]
+[TestSubject(typeof(WorkoutsClient))]
 public sealed class GymTrainingStateTests
 {
     [Theory]
@@ -23,7 +24,7 @@ public sealed class GymTrainingStateTests
         var service = Create(new FakeRepository());
 
         // Act
-        var program = service.GetRecommendedProgram(gym);
+        var program = service.Workouts.GetRecommendedProgram(gym);
 
         // Assert
         program.ShouldNotBeNull().Id.ShouldBe(expected);
@@ -38,16 +39,16 @@ public sealed class GymTrainingStateTests
     {
         // Arrange
         var service = Create(new FakeRepository(new PerformanceData { History = [Log("one-press", "One Air", "90")] }));
-        var oneAir = service.GetRecommendedProgram("One Air")!.Sessions.Single(session => session.Id == $"one-air-{role}");
+        var oneAir = service.Workouts.GetRecommendedProgram("One Air")!.Sessions.Single(session => session.Id == $"one-air-{role}");
 
         // Act
-        var result = await service.StartAsync(oneAir, "Basic-Fit");
+        var result = await service.Workouts.StartAsync(oneAir, "Basic-Fit");
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        service.Data.ActiveWorkout.ShouldNotBeNull().Session.ShouldNotBeNull().Id.ShouldBe($"basic-fit-{role}");
-        service.GetExerciseGym("basic-press").ShouldBe("Basic-Fit");
-        service.GetSets("basic-press").ShouldAllBe(set => set.Weight == "" && set.Reps == "");
+        service.Store.Data.ActiveWorkout.ShouldNotBeNull().Session.ShouldNotBeNull().Id.ShouldBe($"basic-fit-{role}");
+        service.Workouts.GetExerciseGym("basic-press").ShouldBe("Basic-Fit");
+        service.Workouts.GetSets("basic-press").ShouldAllBe(set => set.Weight == "" && set.Reps == "");
     }
 
     [Fact]
@@ -55,18 +56,18 @@ public sealed class GymTrainingStateTests
     {
         // Arrange
         var service = Create(new FakeRepository());
-        var session = service.GetRecommendedProgram("One Air")!.Sessions[0];
+        var session = service.Workouts.GetRecommendedProgram("One Air")!.Sessions[0];
 
         // Act
-        var result = await service.StartAsync(session, "Basic Fit");
-        var optionalResult = await service.AddOptionalExercisesAsync();
+        var result = await service.Workouts.StartAsync(session, "Basic Fit");
+        var optionalResult = await service.Workouts.AddOptionalExercisesAsync();
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
         optionalResult.IsSuccess.ShouldBeTrue();
-        service.Data.ActiveWorkout.ShouldNotBeNull().DefaultGym.ShouldBe("Basic-Fit");
-        service.Data.ActiveWorkout.ExerciseGyms.Count.ShouldBe(3);
-        service.Data.ActiveWorkout.ExerciseGyms.Values.ShouldAllBe(gym => gym == "Basic-Fit");
+        service.Store.Data.ActiveWorkout.ShouldNotBeNull().DefaultGym.ShouldBe("Basic-Fit");
+        service.Store.Data.ActiveWorkout.ExerciseGyms.Count.ShouldBe(3);
+        service.Store.Data.ActiveWorkout.ExerciseGyms.Values.ShouldAllBe(gym => gym == "Basic-Fit");
     }
 
     [Fact]
@@ -77,11 +78,11 @@ public sealed class GymTrainingStateTests
         var session = new WorkoutSession { Id = "push", Name = "Ancien programme", Exercises = [] };
 
         // Act
-        var result = await service.StartAsync(session, "Basic-Fit");
+        var result = await service.Workouts.StartAsync(session, "Basic-Fit");
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        service.Data.ActiveWorkout.ShouldNotBeNull().Session.ShouldBeSameAs(session);
+        service.Store.Data.ActiveWorkout.ShouldNotBeNull().Session.ShouldBeSameAs(session);
     }
 
     [Fact]
@@ -89,20 +90,20 @@ public sealed class GymTrainingStateTests
     {
         // Arrange
         var service = Create(new FakeRepository());
-        await service.UseGymProgramWeekAsync("One Air");
-        await service.StartAsync(service.WeekSessions[0], "One Air");
-        await service.UpdateSetValueAsync("one-press", 0, TrainingSetField.Reps, "10");
-        var active = service.Data.ActiveWorkout;
-        var week = service.WeekSessions;
+        await service.Workouts.UseGymProgramWeekAsync("One Air");
+        await service.Workouts.StartAsync(service.Workouts.WeekSessions[0], "One Air");
+        await service.Workouts.UpdateSetValueAsync("one-press", 0, TrainingSetField.Reps, "10");
+        var active = service.Store.Data.ActiveWorkout;
+        var week = service.Workouts.WeekSessions;
 
         // Act
-        var result = await service.SetGymAsync("Basic-Fit");
+        var result = await service.Settings.SetGymAsync("Basic-Fit");
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        service.Data.ActiveWorkout.ShouldBeSameAs(active);
-        service.WeekSessions.ShouldBeSameAs(week);
-        service.CurrentGym.ShouldBe("Basic-Fit");
+        service.Store.Data.ActiveWorkout.ShouldBeSameAs(active);
+        service.Workouts.WeekSessions.ShouldBeSameAs(week);
+        service.Settings.CurrentGym.ShouldBe("Basic-Fit");
     }
 
     [Fact]
@@ -110,23 +111,23 @@ public sealed class GymTrainingStateTests
     {
         // Arrange
         var service = Create(new FakeRepository());
-        await service.SetGymAsync("One Air");
-        await service.StartAsync(service.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
-        await service.UpdateSetAsync("one-press", 0, new TrainingSet { Weight = "40", Reps = "10" });
-        var original = service.Data.ActiveWorkout!;
+        await service.Settings.SetGymAsync("One Air");
+        await service.Workouts.StartAsync(service.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
+        await service.Workouts.UpdateSetAsync("one-press", 0, new TrainingSet { Weight = "40", Reps = "10" });
+        var original = service.Store.Data.ActiveWorkout!;
 
         // Act
-        var result = await service.SetActiveWorkoutGymAsync("Basic-Fit");
+        var result = await service.Workouts.SetActiveWorkoutGymAsync("Basic-Fit");
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        service.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit");
-        service.Data.ActiveWorkout.Session.ShouldBeSameAs(original.Session);
-        service.GetExerciseGym("one-press").ShouldBe("One Air");
-        service.GetSets("one-press").ShouldBe(original.Draft["one-press@@One Air"]);
-        service.Data.ActiveWorkout.RestEnd.ShouldBe(original.RestEnd);
-        service.CurrentGym.ShouldBe("One Air");
-        (await service.AddOptionalExercisesAsync()).Error.ShouldBe("IncompatibleGym");
+        service.Store.Data.ActiveWorkout!.DefaultGym.ShouldBe("Basic-Fit");
+        service.Store.Data.ActiveWorkout.Session.ShouldBeSameAs(original.Session);
+        service.Workouts.GetExerciseGym("one-press").ShouldBe("One Air");
+        service.Workouts.GetSets("one-press").ShouldBe(original.Draft["one-press@@One Air"]);
+        service.Store.Data.ActiveWorkout.RestEnd.ShouldBe(original.RestEnd);
+        service.Settings.CurrentGym.ShouldBe("One Air");
+        (await service.Workouts.AddOptionalExercisesAsync()).ErrorCode().ShouldBe("IncompatibleGym");
     }
 
     [Fact]
@@ -137,12 +138,12 @@ public sealed class GymTrainingStateTests
         var service = Create(repository);
 
         // Act
-        var result = await service.UseGymProgramWeekAsync("Basic-Fit");
+        var result = await service.Workouts.UseGymProgramWeekAsync("Basic-Fit");
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        service.WeekSessions.Select(session => session.Id).ShouldBe(["basic-fit-push", "basic-fit-pull", "basic-fit-legs", "basic-fit-upper"]);
-        repository.Stored.Programs.ShouldHaveSingleItem().Sessions.ShouldBeSameAs(service.WeekSessions);
+        service.Workouts.WeekSessions.Select(session => session.Id).ShouldBe(["basic-fit-push", "basic-fit-pull", "basic-fit-legs", "basic-fit-upper"]);
+        repository.Stored.Programs.ShouldHaveSingleItem().Sessions.ShouldBeSameAs(service.Workouts.WeekSessions);
     }
 
     [Fact]
@@ -151,27 +152,27 @@ public sealed class GymTrainingStateTests
         // Arrange
         var repository = new FakeRepository(new PerformanceData { History = [Log("one-abs", "One Air", "25"), Log("one-abs", "Basic-Fit", "70")] });
         var service = Create(repository);
-        await service.StartAsync(service.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
-        await service.UpdateSetAsync("one-press", 0, new TrainingSet { Weight = "50", Reps = "10" });
-        var original = service.Data.ActiveWorkout!;
+        await service.Workouts.StartAsync(service.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
+        await service.Workouts.UpdateSetAsync("one-press", 0, new TrainingSet { Weight = "50", Reps = "10" });
+        var original = service.Store.Data.ActiveWorkout!;
         original.Session!.Exercises.Sum(exercise => exercise.Sets).ShouldBe(4);
 
         // Act
-        var result = await service.AddOptionalExercisesAsync();
+        var result = await service.Workouts.AddOptionalExercisesAsync();
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        var active = service.Data.ActiveWorkout.ShouldNotBeNull();
+        var active = service.Store.Data.ActiveWorkout.ShouldNotBeNull();
         active.Session.ShouldNotBeNull().Exercises.Select(exercise => exercise.ExerciseId).ShouldBe(["one-press", "one-abs", "reverse-crunch"]);
         active.Session.OptionalExercises.ShouldBeEmpty();
         active.Session.Exercises.Sum(exercise => exercise.Sets).ShouldBe(8);
         active.RestEnd.ShouldBe(original.RestEnd);
         active.RestExerciseId.ShouldBe(original.RestExerciseId);
-        service.GetSets("one-press").ShouldBe(original.Draft["one-press@@One Air"]);
-        service.GetSets("one-abs").Count.ShouldBe(2);
-        service.GetSets("one-abs")[0].ShouldBe(new TrainingSet { Weight = "25" });
-        service.GetSets("reverse-crunch").ShouldAllBe(set => set.Weight == "" && set.Reps == "");
-        service.GetRestSeconds("one-abs").ShouldBe(60);
+        service.Workouts.GetSets("one-press").ShouldBe(original.Draft["one-press@@One Air"]);
+        service.Workouts.GetSets("one-abs").Count.ShouldBe(2);
+        service.Workouts.GetSets("one-abs")[0].ShouldBe(new TrainingSet { Weight = "25" });
+        service.Workouts.GetSets("reverse-crunch").ShouldAllBe(set => set.Weight == "" && set.Reps == "");
+        service.Workouts.GetRestSeconds("one-abs").ShouldBe(60);
     }
 
     [Fact]
@@ -180,22 +181,22 @@ public sealed class GymTrainingStateTests
         // Arrange
         var repository = new FakeRepository();
         var service = Create(repository);
-        await service.StartAsync(service.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
-        await service.AddOptionalExercisesAsync();
-        await service.RemoveExerciseAsync("one-abs");
+        await service.Workouts.StartAsync(service.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
+        await service.Workouts.AddOptionalExercisesAsync();
+        await service.Workouts.RemoveExerciseAsync("one-abs");
         var resumed = Create(repository);
-        await resumed.InitializeAsync();
-        var before = resumed.Data;
+        await resumed.Store.InitializeAsync();
+        var before = resumed.Store.Data;
         var writes = repository.Writes;
 
         // Act
-        var result = await resumed.AddOptionalExercisesAsync();
+        var result = await resumed.Workouts.AddOptionalExercisesAsync();
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        resumed.Data.ShouldBeSameAs(before);
+        resumed.Store.Data.ShouldBeSameAs(before);
         repository.Writes.ShouldBe(writes);
-        resumed.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(2);
+        resumed.Store.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(2);
     }
 
     [Fact]
@@ -203,18 +204,18 @@ public sealed class GymTrainingStateTests
     {
         // Arrange
         var service = Create(new FakeRepository());
-        await service.StartAsync(service.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
-        await service.AddExerciseAsync("one-abs");
-        await service.UpdateSetValueAsync("one-abs", 0, TrainingSetField.Reps, "12");
+        await service.Workouts.StartAsync(service.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
+        await service.Workouts.AddExerciseAsync("one-abs");
+        await service.Workouts.UpdateSetValueAsync("one-abs", 0, TrainingSetField.Reps, "12");
 
         // Act
-        var result = await service.AddOptionalExercisesAsync();
+        var result = await service.Workouts.AddOptionalExercisesAsync();
 
         // Assert
         result.IsSuccess.ShouldBeTrue();
-        service.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(3);
-        service.GetSets("one-abs")[0].Reps.ShouldBe("12");
-        service.Data.ActiveWorkout.Session.OptionalExercises.ShouldBeEmpty();
+        service.Store.Data.ActiveWorkout!.Session!.Exercises.Count.ShouldBe(3);
+        service.Workouts.GetSets("one-abs")[0].Reps.ShouldBe("12");
+        service.Store.Data.ActiveWorkout.Session.OptionalExercises.ShouldBeEmpty();
     }
 
     [Theory]
@@ -225,18 +226,18 @@ public sealed class GymTrainingStateTests
         // Arrange
         var repository = new FakeRepository();
         var service = Create(repository);
-        await service.StartAsync(service.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
-        var before = service.Data;
+        await service.Workouts.StartAsync(service.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "One Air");
+        var before = service.Store.Data;
         repository.FailWrites = true;
         var published = 0;
-        service.DataChanged += _ => published++;
+        service.Store.DataChanged += _ => published++;
 
         // Act
-        var result = optionalBlock ? await service.AddOptionalExercisesAsync() : await service.UseGymProgramWeekAsync("Basic-Fit");
+        var result = optionalBlock ? await service.Workouts.AddOptionalExercisesAsync() : await service.Workouts.UseGymProgramWeekAsync("Basic-Fit");
 
         // Assert
-        result.Error.ShouldBe("PersistenceFailed");
-        service.Data.ShouldBeSameAs(before);
+        result.ErrorCode().ShouldBe("PersistenceFailed");
+        service.Store.Data.ShouldBeSameAs(before);
         repository.Stored.ShouldBeSameAs(before);
         published.ShouldBe(0);
     }
@@ -248,11 +249,11 @@ public sealed class GymTrainingStateTests
         var service = Create(new FakeRepository());
 
         // Act
-        var result = await service.StartAsync(service.GetRecommendedProgram("One Air")!.Sessions[0], "Unmapped gym");
+        var result = await service.Workouts.StartAsync(service.Workouts.GetRecommendedProgram("One Air")!.Sessions[0], "Unmapped gym");
 
         // Assert
-        result.Error.ShouldBe("IncompatibleGym");
-        service.Data.ActiveWorkout.ShouldBeNull();
+        result.ErrorCode().ShouldBe("IncompatibleGym");
+        service.Store.Data.ActiveWorkout.ShouldBeNull();
     }
 
     [Fact]
@@ -270,14 +271,14 @@ public sealed class GymTrainingStateTests
         };
         var repository = new FakeRepository(new PerformanceData { History = [log] });
         var service = Create(repository);
-        await service.InitializeAsync();
-        var planned = service.Programs.SelectMany(program => program.Sessions).Single(session => session.Id == log.SessionId);
-        var replay = SessionExport.FromLog(log, planned, "push", service.AllExercises);
+        await service.Store.InitializeAsync();
+        var planned = service.Programs.Programs.SelectMany(program => program.Sessions).Single(session => session.Id == log.SessionId);
+        var replay = SessionExport.FromLog(log, planned, "push", service.Exercises.All);
 
         // Act
-        var started = await service.StartAsync(replay, "One Air");
-        await service.UpdateSetAsync("one-press", 0, new TrainingSet { Weight = "92", Reps = "8" });
-        var finished = await service.FinishAsync();
+        var started = await service.Workouts.StartAsync(replay, "One Air");
+        await service.Workouts.UpdateSetAsync("one-press", 0, new TrainingSet { Weight = "92", Reps = "8" });
+        var finished = await service.Workouts.FinishAsync();
 
         // Assert
         started.IsSuccess.ShouldBeTrue();
@@ -288,7 +289,7 @@ public sealed class GymTrainingStateTests
         replayed.Exercises.Select(performance => performance.ExerciseId).ShouldContain("one-press");
     }
 
-    private static WorkoutStateService Create(FakeRepository repository) => new(repository, new FakeCatalog(),
+    private static TestApp Create(FakeRepository repository) => new(repository, new FakeCatalog(),
         new FakeTimeProvider(new DateTimeOffset(2026, 10, 3, 10, 0, 0, TimeSpan.Zero)));
 
     private static TrainingSessionLog Log(string exerciseId, string gym, string weight) => new()
