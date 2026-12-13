@@ -175,6 +175,28 @@ public sealed class JsonSessionPackageCodecTests
         action.ShouldThrow<FormatException>().Message.ShouldBe("Ce fichier n'est pas un partage Performance compatible.");
     }
 
+    [Fact]
+    public void Decode_MembersMissingFromSharedFile_KeepDomainDefaults()
+    {
+        // Arrange
+        var document = JsonNode.Parse(_codec.Encode(Package()))!.AsObject();
+        document["session"]!.AsObject().Remove("optionalExercises");
+        document["exercises"]!.AsArray().RemoveAt(1); // crunch was only referenced as optional
+        var exercise = document["exercises"]![0]!.AsObject();
+        exercise.Remove("sets");
+        exercise.Remove("tags");
+        exercise.Remove("variants");
+
+        // Act
+        var package = _codec.Decode(document.ToJsonString());
+
+        // Assert
+        package.Session.OptionalExercises.ShouldBeEmpty();
+        package.Exercises[0].Sets.ShouldBe(4);
+        package.Exercises[0].Tags.ShouldBeEmpty();
+        package.Exercises[0].Variants.ShouldBeEmpty();
+    }
+
     private static readonly Exercise Press = new() { Id = "press", Name = "Chest Press", MuscleGroup = "Pectoraux", Sets = 4, RepTarget = "10", Rest = "2 min 30", Link = "https://example.org/press" };
     private static readonly Exercise Crunch = new() { Id = "crunch", Name = "Crunch inversé", IsCustom = true, Tags = ["Abdos"], Sets = 2, RepTarget = "10–15", Rest = "1 min" };
 

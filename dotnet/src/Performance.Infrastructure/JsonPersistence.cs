@@ -42,7 +42,7 @@ public sealed class JsonPerformanceDataRepository(IJsonDocumentStore store) : IP
     {
         var json = await store.ReadAsync(cancellationToken).ConfigureAwait(false);
         if (string.IsNullOrWhiteSpace(json)) return new PerformanceData();
-        var value = PersistenceJsonDefaults.Deserialize(json);
+        var value = JsonMissingMemberDefaults.Deserialize(json, PersistenceJsonContext.Default.PerformanceData);
         return value is null ? new PerformanceData() : value with { SchemaVersion = 1 };
     }
 

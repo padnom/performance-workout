@@ -86,7 +86,7 @@ public sealed class ReactLocalStorageMigrationAdapter(ITrainingCatalog? catalog 
         RequireArray(root, "exercises");
         RequireArray(root, "history");
 
-        var data = PersistenceJsonDefaults.Deserialize(json)
+        var data = JsonMissingMemberDefaults.Deserialize(json, PersistenceJsonContext.Default.PerformanceData)
             ?? throw new JsonException("Sauvegarde vide ou invalide.");
         BackupValidation.ValidateNative(data);
         return data with { SchemaVersion = 1 };

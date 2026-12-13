@@ -217,6 +217,26 @@ public sealed class JsonProgramPackageCodecTests
                 foreach (var child in PropertyNames(item)) yield return child;
     }
 
+    [Fact]
+    public void Decode_MembersMissingFromSharedFile_KeepDomainDefaults()
+    {
+        // Arrange
+        var document = JsonNode.Parse(_codec.Encode(Package()))!.AsObject();
+        document["programs"]![0]!["sessions"]![0]!.AsObject().Remove("optionalExercises");
+        document["exercises"]!.AsArray().RemoveAt(1); // crunch was only referenced as optional
+        var exercise = document["exercises"]![0]!.AsObject();
+        exercise.Remove("sets");
+        exercise.Remove("tags");
+
+        // Act
+        var package = _codec.Decode(document.ToJsonString());
+
+        // Assert
+        package.Programs[0].Sessions[0].OptionalExercises.ShouldBeEmpty();
+        package.Exercises[0].Sets.ShouldBe(4);
+        package.Exercises[0].Tags.ShouldBeEmpty();
+    }
+
     private static ProgramPackage Package() => new()
     {
         Exercises = [new Exercise { Id = "press", Name = "Chest Press", MuscleGroup = "Pectoraux", Sets = 4, RepTarget = "10", Rest = "2 min 30", Link = "https://example.org/press", Variants = [new GymVariant { Gym = "One Air", MachineName = "Life Fitness Chest Press", Equipment = "Machine" }] },
