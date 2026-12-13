@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Performance.Application;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Sessions.Categories;
 using Performance.Infrastructure.Backup;
 using Performance.Infrastructure.Exercises;
 using Performance.Infrastructure.Persistence;
@@ -37,6 +38,7 @@ public static class MauiProgram
         // Explicit factory: WorkoutStateService has two constructors (repository or store).
         builder.Services.AddSingleton(services => new WorkoutStateService(services.GetRequiredService<IPerformanceStore>(),
             services.GetRequiredService<ITrainingCatalog>(), services.GetRequiredService<TimeProvider>()));
+        builder.Services.AddSingleton<ISessionCategoriesClient, SessionCategoriesClient>();
         builder.Services.AddPerformanceStore();
         builder.Services.AddSingleton<IBackupFiles, MauiBackupFiles>();
         builder.Services.AddSingleton<IProgramFiles, MauiProgramFiles>();

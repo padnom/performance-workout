@@ -5,6 +5,7 @@ using Performance.Domain.Workouts;
 using System.Globalization;
 using Performance.Application.Common.Functional;
 using Performance.Application.Common.Persistence;
+using Performance.Application.Sessions.Categories;
 
 namespace Performance.Application;
 
@@ -15,6 +16,7 @@ namespace Performance.Application;
 public sealed partial class WorkoutStateService
 {
     private readonly IPerformanceStore _store;
+    private SessionCategoriesClient? _categories;
     private readonly ITrainingCatalog catalog;
     private readonly TimeProvider timeProvider;
 
