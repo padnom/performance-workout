@@ -1,3 +1,4 @@
+using Performance.Application.Common.Functional;
 using System.Text.Json;
 using Performance.Application.Programs.Sharing;
 using Performance.Application.Sessions.Sharing;
@@ -19,6 +20,18 @@ public sealed class ReadSharedFileUseCase(IProgramPackageCodec programs, ISessio
         SessionPackage.DocumentKind => new SharedSession(sessions.Decode(json)),
         ProgramPackage.DocumentKind => new SharedPrograms(programs.Decode(json)),
         _ => throw new FormatException(Incompatible)
+    };
+
+    /// <summary>
+    /// Like <see cref="Execute"/>, but never throws on a bad file: an unknown kind is <see cref="Errors.IncompatibleSharedFile"/>,
+    /// a broken session or programs file is <see cref="Errors.InvalidSessionPackage"/> or <see cref="Errors.InvalidProgramPackage"/>.
+    /// Messages are the ones <see cref="Execute"/> throws.
+    /// </summary>
+    public Result<SharedFile> TryExecute(string json) => Kind(json) switch
+    {
+        SessionPackage.DocumentKind => Decoding.Try<SharedFile>(() => new SharedSession(sessions.Decode(json)), Errors.InvalidSessionPackage),
+        ProgramPackage.DocumentKind => Decoding.Try<SharedFile>(() => new SharedPrograms(programs.Decode(json)), Errors.InvalidProgramPackage),
+        _ => Errors.IncompatibleSharedFile with { Detail = Incompatible }
     };
 
     private static string? Kind(string json)

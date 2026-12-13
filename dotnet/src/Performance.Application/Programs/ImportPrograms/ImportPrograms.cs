@@ -9,7 +9,7 @@ public sealed record ImportProgramsRequest(ProgramPackage Package);
 
 public static class ImportProgramsHandler
 {
-    public static readonly Error InvalidPackage = new("InvalidProgramPackage");
+    public static readonly Error InvalidPackage = Errors.InvalidProgramPackage;
 
     public static Result<PerformanceData> Handle(PerformanceData data, ITrainingCatalog catalog, ImportProgramsRequest request)
     {

@@ -1,3 +1,4 @@
+using Performance.Application.Common.Functional;
 using Performance.Domain.Exercises;
 using Performance.Domain.Programs;
 namespace Performance.Application.Programs.Sharing;
@@ -21,6 +22,9 @@ public interface IProgramPackageCodec
 public sealed class ImportWorkoutProgramsUseCase(IProgramPackageCodec codec)
 {
     public ProgramPackage Execute(string json) => codec.Decode(json);
+
+    /// <summary>Like <see cref="Execute"/>, but a bad file is an <see cref="Errors.InvalidProgramPackage"/> instead of an exception.</summary>
+    public Result<ProgramPackage> TryExecute(string json) => Decoding.Try(() => codec.Decode(json), Errors.InvalidProgramPackage);
 }
 
 public sealed class ExportWorkoutProgramsUseCase(IProgramPackageCodec codec)
