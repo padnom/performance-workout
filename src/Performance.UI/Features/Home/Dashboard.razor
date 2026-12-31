@@ -1,0 +1,30 @@
+
+<section class="dashboard" aria-label="@T("Dashboard.Aria")">
+    <div class="dashboard-metrics">
+        <section class="dashboard-metric weekly-metric" aria-label="@T("Dashboard.WeekAria")">
+            <p class="eyebrow">@T("Dashboard.ThisWeek")</p>
+            <strong>@WeekWorkouts <small>@(WeekWorkouts == 1 ? T("Dashboard.WorkoutOne") : T("Dashboard.WorkoutMany"))</small></strong>
+            <span>@(WeekWorkouts >= 4 ? T("Dashboard.GoalReached") : T("Dashboard.ToGoal", 4 - WeekWorkouts))</span>
+        </section>
+        <section class="dashboard-metric sets-metric" aria-label="@T("Dashboard.SetsAria")">
+            <p class="eyebrow">@T("Dashboard.SetsEyebrow")</p>
+            <strong>@WeekSets <small>@T("Dashboard.Sets")</small></strong>
+            <span>@(WeekSets == 0 ? T("Dashboard.StartFirst") : T("Dashboard.SetsRecorded"))</span>
+        </section>
+    </div>
+    <button class="free-workout-card" disabled="@Disabled" @onclick="() => Free.InvokeAsync()">
+        <span class="free-icon" aria-hidden="true">＋</span>
+        <span><strong>@T("Dashboard.FreeWorkout")</strong><small>@T("Dashboard.FreeWorkoutHint")</small></span>
+        <b aria-hidden="true">→</b>
+    </button>
+    <a class="action-link choose-session" href="@ProgramsRoutes.Page">@T("Dashboard.ChooseWorkout")</a>
+</section>
+
+@code {
+    [Parameter] public EventCallback Free { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    /// <summary>Workouts saved this calendar week.</summary>
+    [Parameter] public int WeekWorkouts { get; set; }
+    /// <summary>Completed sets saved this calendar week.</summary>
+    [Parameter] public int WeekSets { get; set; }
+}

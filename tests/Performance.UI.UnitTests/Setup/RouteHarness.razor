@@ -1,0 +1,8 @@
+@namespace Performance.UI.UnitTests.Setup
+@using Microsoft.AspNetCore.Components.Routing
+@using Performance.UI.Features.Home
+
+<Router AppAssembly="typeof(HomePage).Assembly">
+    <Found Context="routeData"><RouteView RouteData="routeData" /></Found>
+    <NotFound><p>Écran introuvable</p></NotFound>
+</Router>

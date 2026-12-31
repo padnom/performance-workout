@@ -1,0 +1,54 @@
+@attribute [Route(ProgramsRoutes.Page)]
+@using Performance.UI.Features.Programs.State
+@using Performance.UI.Shared.Store
+@using Performance.Domain.Programs
+@inherits StoreComponent
+
+<PageTitle>@T("Programs.PageTitle")</PageTitle>
+<div class="page-heading programs-heading">
+    <div><p class="eyebrow library-heading">@T("Programs.LibraryHeading", LibraryCount)</p><h1>@T("Programs.Title")</h1><p class="muted">@T("Programs.Intro")</p></div>
+    @if (!_loading)
+    {
+        <ProgramsMenu Disabled="false" CreateProgram="() => _editor?.Open()" CreateSession="() => _editor?.Open(singleSession: true)"
+            ImportPrograms="() => _sharing?.PickAsync() ?? Task.CompletedTask" ImportSession="() => _sharing?.PickSessionAsync() ?? Task.CompletedTask"
+            Export="() => _sharing?.OpenExport()" />
+    }
+</div>
+@if (_loading) { <p class="loading" role="status">@T("Programs.Loading")</p> }
+@if (Message.Length > 0) { <p class="notice" role="status">@Message</p> }
+@if (!_loading && Programs.View is { } view)
+{
+    @if (view.ActiveSessionName is { } active)
+    {
+        <a class="resume-workout" href="@WorkoutsRoutes.Page"><span>@T("Programs.ActiveWorkout")<strong>@active</strong></span><b>@T("Programs.ResumeWorkout")</b></a>
+    }
+    <ProgramLibrary Snapshot="view" Selected="SelectSession" Started="StartSession" Changed="Refresh" Disabled="false" />
+    <ProgramSharing @ref="_sharing" Snapshot="view.Data" Changed="Refresh" />
+    <SessionStart @ref="_starter" Renamed="Refresh" FavoriteChanged="Refresh" />
+    <ProgramEditor @ref="_editor" Changed="Refresh" />
+}
+
+@code {
+    private IState<ProgramsState> _programs = default!;
+    private ProgramsState Programs => _programs.Value;
+    private bool _loading => Programs.Status is LoadStatus.Idle or LoadStatus.Loading;
+    private string _message = "";
+    private string Message => Programs.Status == LoadStatus.Failed ? T("Programs.LoadFailed") : _message;
+    private SessionStart? _starter;
+    private ProgramEditor? _editor;
+    private ProgramSharing? _sharing;
+    private int LibraryCount => Programs.View is { } view ? ProgramLibrary.Groups(view).Sum(group => group.Sessions.Count) : 0;
+    protected override void OnInitialized()
+    {
+        _programs = Use<ProgramsState>();
+        Dispatch(new ProgramsOpened());
+    }
+    private void Refresh() => StateHasChanged();
+    private void SelectSession(WorkoutSession session) => Open(session, false);
+    private void StartSession(WorkoutSession session) => Open(session, true);
+    private void Open(WorkoutSession session, bool confirmOnly)
+    {
+        if (Programs.View?.HasActiveWorkout == true) { _message = WorkoutUi.Error("ActiveWorkoutExists"); return; }
+        _starter?.Select(session, confirmOnly);
+    }
+}

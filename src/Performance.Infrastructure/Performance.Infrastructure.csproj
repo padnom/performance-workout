@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Performance.Domain/Performance.Domain.csproj" />
+    <ProjectReference Include="../Performance.Application/Performance.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Exercises/default-training-catalog.json" LogicalName="Performance.Infrastructure.default-training-catalog.json" />
+  </ItemGroup>
+</Project>

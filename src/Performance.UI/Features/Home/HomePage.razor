@@ -1,0 +1,33 @@
+@attribute [Route(HomeRoutes.Page)]
+@using Performance.UI.Features.Home.State
+@using Performance.UI.Shared.Store
+@using Performance.Domain.Programs
+@inherits StoreComponent
+
+<PageTitle>@T("Home.PageTitle")</PageTitle>
+<p class="eyebrow">@T("Home.Eyebrow")</p>
+<div class="page-heading"><div><h1>@T("Home.Title")</h1><p class="muted">@T("Home.Tagline")</p></div></div>
+@if (Home.Status is LoadStatus.Idle or LoadStatus.Loading) { <p class="loading" role="status">@T("Home.Loading")</p> }
+else
+{
+    var view = Home.View;
+    @if (view?.ActiveSessionName is { } active)
+    {
+        <a class="resume-workout" href="@WorkoutsRoutes.Page"><span>@T("Home.InProgress")<strong>@(active == "Séance libre" ? T("Home.FreeWorkoutName") : active)</strong></span><b>@T("Home.Resume")</b></a>
+    }
+    <Dashboard Free="FreeWorkout" Disabled="@(view?.HasActiveWorkout ?? false)" WeekWorkouts="@(view?.WeekWorkouts ?? 0)" WeekSets="@(view?.WeekSets ?? 0)" />
+    <SessionStart @ref="_starter" />
+}
+@if (Home.Status == LoadStatus.Failed) { <p class="notice" role="status">@T("Home.LoadFailed")</p> }
+
+@code {
+    private IState<HomeState> _home = default!;
+    private HomeState Home => _home.Value;
+    private SessionStart? _starter;
+    protected override void OnInitialized()
+    {
+        _home = Use<HomeState>();
+        Dispatch(new HomeOpened());
+    }
+    private void FreeWorkout() => _starter?.Select(new WorkoutSession { Id = "free", Name = "Séance libre", Focus = T("Home.FreeWorkoutFocus") }, confirmOnly: true);
+}

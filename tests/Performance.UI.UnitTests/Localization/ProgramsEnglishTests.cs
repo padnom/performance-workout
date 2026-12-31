@@ -1,0 +1,80 @@
+using Performance.Tests.Shared;
+using Performance.UI.UnitTests.Setup;
+using Performance.UI.Shared;
+using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.DependencyInjection;
+using Performance.Application;
+using Performance.Infrastructure.Backup;
+using Performance.Infrastructure.Exercises;
+using Shouldly;
+using Xunit;
+using Performance.UI.Features.Programs;
+using Performance.UI.Features.Settings;
+using Performance.UI.Features.Workouts.Rest;
+using Performance.Application.Common.Persistence;
+using Performance.Application.Backup;
+using Performance.Application.Settings;
+
+namespace Performance.UI.UnitTests.Localization;
+
+public sealed class ProgramsEnglishTests : IDisposable
+{
+    private readonly BunitContext _context = new();
+    private readonly ApplicationClients _state;
+
+    public ProgramsEnglishTests()
+    {
+        var catalog = new DefaultTrainingCatalog();
+        _state = TestApp.Register(_context.Services, new FakeRepository(), catalog, TimeProvider.System);
+        _context.Services.AddSingleton(TimeProvider.System);
+        _context.Services.AddSingleton<IWorkoutFeedback>(new FakeWorkoutFeedback());
+        _context.Services.AddSingleton<IBackupFiles>(new FakeBackupFiles());
+        _context.Services.AddSingleton<IBackupCodec>(new ReactLocalStorageMigrationAdapter(catalog));
+        _context.Services.AddTransient<ImportPerformanceBackupUseCase>();
+        _context.Services.AddTransient<ExportPerformanceBackupUseCase>();
+        _context.Services.GetRequiredService<NavigationManager>().NavigateTo("/programs");
+    }
+
+    [Fact]
+    public void Programs_InEnglish_ShowsEnglishTexts()
+    {
+        using (DisplayLanguage.Use("en-US"))
+        {
+            // Act
+            var page = _context.Render<ProgramsPage>();
+            page.WaitForAssertion(() => page.FindAll(".library-row").Count.ShouldBeGreaterThan(0));
+
+            // Assert
+            page.Find("h1").TextContent.ShouldBe("Pick your workout");
+            page.Find(".library-heading").TextContent.ShouldContain("workouts");
+            page.Find(".library-search").GetAttribute("aria-label").ShouldBe("Search workouts");
+            page.Find("[data-filter=mine]").TextContent.ShouldBe("My workouts");
+            page.Find(".library-row .library-start").GetAttribute("aria-label").ShouldStartWith("Start ");
+        }
+    }
+
+    public void Dispose() => _context.Dispose();
+
+    private sealed class FakeRepository : IPerformanceDataRepository
+    {
+        private PerformanceData _data = new();
+        public ValueTask<PerformanceData> LoadAsync(CancellationToken cancellationToken = default) => ValueTask.FromResult(_data);
+        public ValueTask SaveAsync(PerformanceData data, CancellationToken cancellationToken = default)
+        {
+            _data = data;
+            return ValueTask.CompletedTask;
+        }
+    }
+
+    private sealed class FakeWorkoutFeedback : IWorkoutFeedback
+    {
+        public void NotifyRestCompleted() { }
+    }
+
+    private sealed class FakeBackupFiles : IBackupFiles
+    {
+        public Task<string?> PickBackupAsync(CancellationToken cancellationToken = default) => Task.FromResult<string?>(null);
+        public Task ShareBackupAsync(string json, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    }
+}
