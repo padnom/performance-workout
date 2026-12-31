@@ -24,6 +24,13 @@ public static class ReleaseNotes
 
     public static IReadOnlyList<ReleaseNote> All { get; } =
     [
+        new(new Version(1, 13, 0),
+        [
+            "Séance : un exercice dont toutes les séries sont remplies se replie, passe en vert et remonte en haut ; l’écran se place sur l’exercice en cours. Touche ⌄ pour le rouvrir.",
+        ],
+        [
+            "Workout: an exercise whose sets are all filled in collapses, turns green and moves to the top; the screen goes to the current exercise. Tap ⌄ to reopen it.",
+        ]),
         new(new Version(1, 12, 0),
         [
             "Programmes : classe tes séances par catégorie (Jambes, Upper, Dos…), crée les tiennes et filtre la bibliothèque. Une séance peut être dans plusieurs catégories.",

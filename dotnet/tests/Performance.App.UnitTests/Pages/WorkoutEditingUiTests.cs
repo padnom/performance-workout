@@ -191,6 +191,77 @@ public sealed class WorkoutEditingUiTests : IDisposable
         });
     }
 
+    [Fact]
+    public async Task FinishedExercise_CollapsesMovesToTopAndRevealsCurrentOne()
+    {
+        // Arrange
+        await StartTwoAsync();
+        var reveal = _context.JSInterop.SetupVoid("performanceWorkout.revealExercise", First.Id).SetVoidResult();
+        var page = _context.Render<Workout>();
+        var card = $".exercise-card[data-exercise='{Other.Id}']";
+        page.Find($"{card} input[aria-label^='Charge']").Change("40");
+
+        // Act: the first digit alone must not close the card
+        page.Find($"{card} input[aria-label^='Répétitions']").Input("1");
+        page.FindAll($"{card} .set-row").Count.ShouldBe(1);
+        page.Find($"{card} input[aria-label^='Répétitions']").Input("12");
+        page.Find($"{card} .set-row").FocusOut();
+
+        // Assert
+        page.WaitForAssertion(() =>
+        {
+            page.FindAll(".exercise-card").Select(item => item.GetAttribute("data-exercise")).ShouldBe([Other.Id, First.Id]);
+            page.Find(card).ClassList.ShouldContain("is-finished");
+            page.FindAll($"{card} .set-row").ShouldBeEmpty();
+            reveal.Invocations.Count.ShouldBe(1);
+        }, TimeSpan.FromSeconds(5));
+        _state.GetSets(Other.Id)[0].Reps.ShouldBe("12");
+
+        // Reopening keeps the values editable
+        page.Find($"{card} .collapse-exercise").Click();
+        page.Find($"{card} input[aria-label^='Répétitions']").GetAttribute("value").ShouldBe("12");
+    }
+
+    [Fact]
+    public async Task FinishedExercise_WithoutLeavingField_CollapsesAfterTypingPause()
+    {
+        await StartTwoAsync();
+        var page = _context.Render<Workout>();
+        var card = $".exercise-card[data-exercise='{First.Id}']";
+        page.Find($"{card} input[aria-label^='Charge']").Change("40");
+        page.Find($"{card} input[aria-label^='Répétitions']").Input("8");
+
+        page.WaitForAssertion(() => page.Find(card).ClassList.ShouldContain("is-finished"), TimeSpan.FromSeconds(8));
+    }
+
+    [Fact]
+    public async Task FinishedExercise_MovingToAnotherFieldOfTheCard_StaysOpen()
+    {
+        await StartTwoAsync();
+        var page = _context.Render<Workout>();
+        var card = $".exercise-card[data-exercise='{First.Id}']";
+        page.Find($"{card} input[aria-label^='Charge']").Change("40");
+        page.Find($"{card} input[aria-label^='Répétitions']").Input("8");
+        page.Find($"{card} .set-row").FocusOut();
+        page.Find(card).FocusIn();
+
+        await Task.Delay(700);
+
+        page.FindAll($"{card} .set-row").Count.ShouldBe(1);
+    }
+
+    [Fact]
+    public async Task ReopenedWorkout_ShowsFinishedExerciseCollapsed()
+    {
+        await StartTwoAsync();
+        await _state.UpdateSetAsync(First.Id, 0, new TrainingSet { Weight = "40", Reps = "8" });
+
+        var page = _context.Render<Workout>();
+
+        page.FindAll(".exercise-card.is-finished").Count.ShouldBe(1);
+        page.FindAll(".set-row").Count.ShouldBe(1);
+    }
+
     [Theory]
     [InlineData("", "○", "0 / 4")]
     [InlineData("0", "✓", "1 / 4")]
@@ -342,6 +413,11 @@ public sealed class WorkoutEditingUiTests : IDisposable
     private Task<WorkoutResult> StartAsync() => _state.StartAsync(new WorkoutSession
     {
         Id = "free", Name = "Séance libre", Exercises = [new WorkoutExercise { ExerciseId = First.Id, Sets = 4, Order = 0 }]
+    }, "One Air");
+    private Task<WorkoutResult> StartTwoAsync() => _state.StartAsync(new WorkoutSession
+    {
+        Id = "free", Name = "Séance libre",
+        Exercises = [new WorkoutExercise { ExerciseId = First.Id, Sets = 1, Order = 0 }, new WorkoutExercise { ExerciseId = Other.Id, Sets = 1, Order = 1 }]
     }, "One Air");
     public void Dispose() => _context.Dispose();
     private sealed class Feedback : IWorkoutFeedback { public void NotifyRestCompleted() { } }

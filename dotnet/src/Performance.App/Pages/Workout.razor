@@ -3,10 +3,12 @@
 @using Performance.Application
 @using Performance.Domain
 @using Performance.App.Services
+@using Microsoft.JSInterop
 @inject WorkoutStateService State
 @inject IWorkoutFeedback Feedback
 @inject NavigationManager Navigation
 @inject IServiceProvider Services
+@inject IJSRuntime Script
 
 <PageTitle>@T("Workout.PageTitle")</PageTitle>
 @if (_loading) { <p class="loading" role="status">@T("Workout.Loading")</p> }
@@ -36,7 +38,7 @@
             var exercise = State.AllExercises.FirstOrDefault(item => item.Id == plan.ExerciseId);
             @if (exercise is not null)
             {
-                <WorkoutExerciseCard @key="exercise.Id" Exercise="exercise" Plan="plan" Number="@(plan.Order + 1)" IsFirst="isFirst" IsLast="isLast" Error="SetMessage" Changed="RefreshWorkout" Replace="OpenReplace" Edit="OpenEdit" Remove="OpenRemove" />
+                <WorkoutExerciseCard @key="exercise.Id" Exercise="exercise" Plan="plan" Number="@(plan.Order + 1)" IsFirst="isFirst" IsLast="isLast" Error="SetMessage" Changed="RefreshWorkout" Finished="MoveFinishedAsync" Replace="OpenReplace" Edit="OpenEdit" Remove="OpenRemove" />
             }
             else { <p class="notice">@T("Workout.ExerciseUnavailable", plan.ExerciseId)</p> }
         }
@@ -95,7 +97,7 @@
     private string _search = "", _message = "", _editorError = "";
     private Exercise? _editing, _replacing, _removing;
     private IDisposable? _backRegistration;
-    private bool _disposed;
+    private bool _disposed, _revealCurrent;
     private ActiveWorkout? Active => State.Data.ActiveWorkout;
     private WorkoutExercise? EditingPlan => Active?.Session?.Exercises.FirstOrDefault(plan => plan.ExerciseId == _editing?.Id);
     private int CompletedCount => Active?.Session?.Exercises.Sum(plan => State.GetSets(plan.ExerciseId).Count(WorkoutUi.IsWorkoutSetCompleted)) ?? 0;
@@ -115,9 +117,36 @@
     {
         State.DataChanged += DataChanged;
         if (Services.GetService(typeof(AppNavigationService)) is AppNavigationService navigation) _backRegistration = navigation.RegisterBackHandler(HandleBackAsync, 10);
-        try { await State.InitializeAsync(); _pickerOpen = Navigation.Uri.Contains("ajouter=1", StringComparison.Ordinal) && Active is not null; }
+        try { await State.InitializeAsync(); _pickerOpen = Navigation.Uri.Contains("ajouter=1", StringComparison.Ordinal) && Active is not null; _revealCurrent = CompletedCount > 0; }
         catch { _message = T("Workout.LoadFailed"); }
         finally { _loading = false; }
+    }
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_revealCurrent || _loading) return;
+        _revealCurrent = false;
+        if (OrderedPlans.FirstOrDefault(plan => !IsFinished(plan)) is not { } current) return;
+        try { await Script.InvokeVoidAsync("performanceWorkout.revealExercise", current.ExerciseId); } catch (Exception) { /* scrolling is a convenience only */ }
+    }
+    private IEnumerable<WorkoutExercise> OrderedPlans => Active?.Session?.Exercises.OrderBy(plan => plan.Order) ?? Enumerable.Empty<WorkoutExercise>();
+    private bool IsFinished(WorkoutExercise plan) => WorkoutUi.IsExerciseCompleted(State.GetSets(plan.ExerciseId));
+    /// <summary>Puts a finished exercise above the first unfinished one, then brings that one into view.</summary>
+    private async Task MoveFinishedAsync(Exercise exercise)
+    {
+        var plans = OrderedPlans.ToList();
+        var from = plans.FindIndex(plan => plan.ExerciseId == exercise.Id);
+        var to = plans.FindIndex(plan => !IsFinished(plan));
+        if (to >= 0 && to < from)
+        {
+            try
+            {
+                var result = await State.MoveExerciseAsync(exercise.Id, to - from);
+                if (!result.IsSuccess) _message = WorkoutUi.Error(result.Error);
+            }
+            catch { _message = WorkoutUi.Error(null); }
+        }
+        _revealCurrent = true;
+        StateHasChanged();
     }
     private void SetMessage(string message) => _message = message;
     private void RefreshWorkout() => StateHasChanged();

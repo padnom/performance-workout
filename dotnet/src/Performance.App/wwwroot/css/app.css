@@ -227,6 +227,12 @@ details p { margin: 8px 0; }
 .workout-toolbar .rest-banner div { min-width: 80px; }
 .workout-toolbar .rest-banner span { max-width: 170px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 9px; }
 .exercise-completion { margin-top: 8px; }
+.exercise-card.is-finished { margin-bottom: 8px; padding: 6px 8px 6px 14px; border-color: #3f7a4f; background: #17301f; }
+.exercise-card.is-finished .card-heading { align-items: center; }
+.exercise-card.is-finished .card-heading > div { display: flex; flex: 1; min-width: 0; align-items: center; gap: 8px; }
+.exercise-card.is-finished h2 { flex: 1; color: #b5cdbb; min-width: 0; margin: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.exercise-card.is-finished .finished-mark { color: #6fd58a; }
+.exercise-card.is-finished .exercise-completion { flex-shrink: 0; margin: 0; font-size: 11px; }
 .collapse-exercise { flex-shrink: 0; width: 44px; padding: 0; }
 .exercise-toolbar { display: flex; gap: 6px; margin: 4px 0 10px; }
 .exercise-toolbar .icon-button { width: 40px; height: 40px; border-radius: 10px; }

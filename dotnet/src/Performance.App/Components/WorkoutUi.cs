@@ -32,6 +32,7 @@ public static class WorkoutUi
     public static int RestSeconds(string? rest) => Performance.Application.RestDuration.Parse(rest);
     public static bool HasData(TrainingSet set) => !string.IsNullOrWhiteSpace(set.Weight) || !string.IsNullOrWhiteSpace(set.Reps);
     public static bool IsWorkoutSetCompleted(TrainingSet set) => !string.IsNullOrWhiteSpace(set.Weight) && Number(set.Reps) > 0;
+    public static bool IsExerciseCompleted(IReadOnlyList<TrainingSet> sets) => sets.Count > 0 && sets.All(IsWorkoutSetCompleted);
     public static IEnumerable<string> ExerciseGyms(Exercise exercise) => exercise.Variants.Count == 0 || exercise.Variants.Any(variant => variant.Gym == "Toutes") ? Gyms : exercise.Variants.Select(variant => variant.Gym).Distinct();
     public static IEnumerable<TrainingSet> CompletedSets(TrainingSessionLog log) => log.Exercises.SelectMany(exercise => exercise.Sets).Where(set => Number(set.Reps) > 0);
     public static decimal Volume(IEnumerable<TrainingSet> sets) => sets.Sum(set => Number(set.Weight) * Number(set.Reps));
